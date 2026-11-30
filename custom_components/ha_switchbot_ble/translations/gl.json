@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Semibloquear"
             },
+            "full_lock": {
+                "name": "Bloqueo completo"
+            },
             "light_sensor": {
                 "name": "Sensor de luz"
             },

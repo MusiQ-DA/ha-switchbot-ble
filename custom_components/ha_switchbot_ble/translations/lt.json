@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Pus\u0117 u\u017erakto"
             },
+            "full_lock": {
+                "name": "U\u017erakinti iki galo"
+            },
             "light_sensor": {
                 "name": "\u0160viesos jutiklis"
             },

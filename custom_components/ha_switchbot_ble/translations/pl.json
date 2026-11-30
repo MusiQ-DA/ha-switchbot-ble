@@ -278,6 +278,9 @@
             "half_lock": {
                 "name": "Zamknij cz\u0119\u015bciowo"
             },
+            "full_lock": {
+                "name": "Zamknij do ko\u0144ca"
+            },
             "light_sensor": {
                 "name": "Czujnik \u015bwiat\u0142a"
             },

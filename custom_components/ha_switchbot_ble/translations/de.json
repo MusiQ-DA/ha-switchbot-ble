@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Teilverriegeln"
             },
+            "full_lock": {
+                "name": "Vollst\u00e4ndig verriegeln"
+            },
             "light_sensor": {
                 "name": "Lichtsensor"
             },

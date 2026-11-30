@@ -32,6 +32,12 @@
       },
       "toggle": {
         "default": "mdi:swap-vertical"
+      },
+      "half_lock": {
+        "default": "mdi:lock-minus-outline"
+      },
+      "full_lock": {
+        "default": "mdi:lock"
       }
     },
     "climate": {

@@ -278,6 +278,9 @@
             "half_lock": {
                 "name": "Half lock"
             },
+            "full_lock": {
+                "name": "Full lock"
+            },
             "light_sensor": {
                 "name": "Light sensor"
             },

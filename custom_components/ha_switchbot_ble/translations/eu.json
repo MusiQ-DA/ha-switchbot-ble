@@ -50,6 +50,9 @@
         "button": {
             "half_lock": {
                 "name": "Erdi-blokeatuta"
+            },
+            "full_lock": {
+                "name": "Guztiz blokeatu"
             }
         },
         "climate": {

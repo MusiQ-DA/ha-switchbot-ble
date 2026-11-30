@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Poollukk"
             },
+            "full_lock": {
+                "name": "T\u00e4islukk"
+            },
             "light_sensor": {
                 "name": "Valgusandur"
             },

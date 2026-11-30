@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Delimi\u010dno zaklju\u010daj"
             },
+            "full_lock": {
+                "name": "Potpuno zaklju\u010daj"
+            },
             "light_sensor": {
                 "name": "Senzor svetlosti"
             },

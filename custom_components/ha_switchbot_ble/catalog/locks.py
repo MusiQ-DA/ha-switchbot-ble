@@ -12,7 +12,7 @@ from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import DEGREE, Platform
 
 from ..button import refresh_button
-from ..const import CONF_LOCK_NIGHTLATCH, DEFAULT_LOCK_NIGHTLATCH
+from ..const import CONF_LOCK_NIGHTLATCH
 from ..entity import ButtonDesc, EventDesc
 from ..event import HistoryEvent
 from ..lock import SwitchBotLock
@@ -188,10 +188,13 @@ SPECS = (
         binary("half_locked", cat=None, add="always",
                value_fn=lambda dev, _: None if (s := dev.status) is None
                else s is LockStatus.HALF_LOCKED),
-        ButtonDesc(
-            key="half_lock", translation_key="half_lock", uid="_half_lock",
-            press_fn=lambda dev: dev.half_lock(),
-            add=lambda c: c.config_entry.options.get(CONF_LOCK_NIGHTLATCH, DEFAULT_LOCK_NIGHTLATCH),
+        # the lock entity always locks fully; these pick the position explicitly and
+        # show up only once the half-lock position is calibrated
+        *(
+            ButtonDesc(key=key, translation_key=key, uid=f"_{key}", press_fn=press,
+                       add="dynamic", add_when=lambda d: bool(d.get("half_lock_calibration")))
+            for key, press in (("half_lock", lambda dev: dev.half_lock()),
+                               ("full_lock", lambda dev: dev.lock()))
         ),
     ),
 )

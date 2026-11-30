@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "F\u00e9lz\u00e1r"
             },
+            "full_lock": {
+                "name": "Teljes z\u00e1r\u00e1s"
+            },
             "light_sensor": {
                 "name": "F\u00e9ny\u00e9rz\u00e9kel\u0151"
             },

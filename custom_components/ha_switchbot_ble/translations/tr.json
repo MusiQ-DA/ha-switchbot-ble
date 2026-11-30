@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Yar\u0131m kilit"
             },
+            "full_lock": {
+                "name": "Tam kilit"
+            },
             "light_sensor": {
                 "name": "I\u015f\u0131k sens\u00f6r\u00fc"
             },

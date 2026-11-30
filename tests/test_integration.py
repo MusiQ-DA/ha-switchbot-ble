@@ -310,3 +310,29 @@ def test_classic_lock_calibration_frames() -> None:
     assert commands == ["570e01001e00008101", "570e00", "570e01001e00008101"]
     with pytest.raises(OperationError):
         act(action="auto_record_unlocked")  # a Lock 2 step the first generation does not have
+
+
+def test_lock_ultra_position_buttons_wait_for_half_lock_calibration() -> None:
+    """Half lock / full lock appear only once the half-lock position is calibrated."""
+    from custom_components.ha_switchbot_ble import entity as entity_mod
+
+    items = [i for i in BY_MODEL[M.LOCK_ULTRA].items(entity_mod.Platform.BUTTON)
+             if getattr(i, "key", None) in ("half_lock", "full_lock")]
+    assert {i.key for i in items} == {"half_lock", "full_lock"}
+    listeners: list = []
+    device = SimpleNamespace(
+        data={"half_lock_calibration": False},
+        subscribe=lambda cb: listeners.append(cb) or (lambda: None),
+    )
+    coordinator = SimpleNamespace(device=device)
+    entry = SimpleNamespace(async_on_unload=lambda _unsub: None)
+    added: list = []
+    cls = MagicMock(side_effect=lambda _coord, item: item.key)
+    entity_mod._async_add_when_reported(coordinator, entry, items, cls,
+                                        lambda ents: added.extend(ents))
+    assert added == []
+    device.data["half_lock_calibration"] = True
+    listeners[0]()
+    assert sorted(added) == ["full_lock", "half_lock"]
+    listeners[0]()  # added once
+    assert len(added) == 2

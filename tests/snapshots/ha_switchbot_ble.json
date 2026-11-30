@@ -4219,6 +4219,22 @@
   },
   {
    "class": "DescribedButton",
+   "entity_registry_enabled_default": true,
+   "key": "full_lock",
+   "platform": "button",
+   "translation_key": "full_lock",
+   "unique_id": "aabbccddeeff_full_lock"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_registry_enabled_default": true,
+   "key": "half_lock",
+   "platform": "button",
+   "translation_key": "half_lock",
+   "unique_id": "aabbccddeeff_half_lock"
+  },
+  {
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
    "key": "refresh_settings",

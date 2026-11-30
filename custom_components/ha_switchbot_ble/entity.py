@@ -213,12 +213,15 @@ class SbDescription(EntityDescription):
                  a setting the firmware lacks never shows up)
       "always"   unconditionally
       callable   ``rule(coordinator)``
+    add_when: with "dynamic", add once ``add_when(data)`` is true instead of
+      once the key has a value
     """
 
     platform: ClassVar[Platform]
     data_key: str | None = None  # parsed-data key, default ``key``
     uid: str = "-{key}"  # unique_id suffix; "-{channel}" appended per channel
     add: AddRule = "data"
+    add_when: Callable[[dict[str, Any]], bool] | None = None
     per_channel: bool = True  # created once per channel on multi-channel relays
     cls: type[Entity] | None = None  # default: the platform's generic class
     value_fn: ValueFn = _raw
@@ -398,13 +401,16 @@ def _async_add_when_reported(
     default_cls: type[DescribedEntity],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add each entity once its key has a value (now or after a later read)."""
-    waiting = {item.dkey: item for item in pending}
+    """Add each entity once its key has a value or its ``add_when`` holds (now or later)."""
+    waiting = {item.key: item for item in pending}
+
+    def _ready(item: SbDescription, data: dict[str, Any]) -> bool:
+        return item.add_when(data) if item.add_when else data.get(item.dkey) is not None
 
     @callback
     def _add_new() -> None:
         data = coordinator.device.data
-        if new := [key for key in waiting if data.get(key) is not None]:
+        if new := [key for key, item in waiting.items() if _ready(item, data)]:
             async_add_entities(
                 (waiting[key].cls or default_cls)(coordinator, waiting.pop(key))
                 for key in new

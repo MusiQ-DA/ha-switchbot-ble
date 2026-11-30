@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Polovi\u010dn\u00fd z\u00e1mok"
             },
+            "full_lock": {
+                "name": "\u00daplne zamkn\u00fa\u0165"
+            },
             "light_sensor": {
                 "name": "Sveteln\u00fd sn\u00edma\u010d"
             },

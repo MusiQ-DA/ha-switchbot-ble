@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Meia tranca"
             },
+            "full_lock": {
+                "name": "Trancar totalmente"
+            },
             "light_sensor": {
                 "name": "Sensor de luz"
             },

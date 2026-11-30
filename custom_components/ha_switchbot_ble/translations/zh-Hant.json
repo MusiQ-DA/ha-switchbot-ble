@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "\u534a\u9396"
             },
+            "full_lock": {
+                "name": "\u5b8c\u5168\u4e0a\u9396"
+            },
             "light_sensor": {
                 "name": "\u5149\u611f\u6e2c\u5668"
             },

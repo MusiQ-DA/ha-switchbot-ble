@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "\ubc18\uc7a0\uae08"
             },
+            "full_lock": {
+                "name": "\uc644\uc804 \uc7a0\uae08"
+            },
             "light_sensor": {
                 "name": "\uad11\uc13c\uc11c"
             },

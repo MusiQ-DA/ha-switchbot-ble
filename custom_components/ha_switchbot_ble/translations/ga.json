@@ -119,6 +119,9 @@
             "half_lock": {
                 "name": "Leathghlas"
             },
+            "full_lock": {
+                "name": "Glas ioml\u00e1n"
+            },
             "light_sensor": {
                 "name": "Braiteoir solais"
             },

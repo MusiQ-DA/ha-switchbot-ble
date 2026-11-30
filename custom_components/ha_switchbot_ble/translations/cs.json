@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Nap\u016fl z\u00e1mek"
             },
+            "full_lock": {
+                "name": "\u00dapln\u011b zamknout"
+            },
             "light_sensor": {
                 "name": "Sv\u011bteln\u00fd senzor"
             },

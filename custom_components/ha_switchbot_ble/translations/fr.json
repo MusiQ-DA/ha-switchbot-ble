@@ -108,6 +108,9 @@
             "half_lock": {
                 "name": "Demi-verrouiller"
             },
+            "full_lock": {
+                "name": "Verrouiller compl\u00e8tement"
+            },
             "light_sensor": {
                 "name": "Capteur de luminosit\u00e9"
             },

@@ -120,6 +120,9 @@
             "half_lock": {
                 "name": "Medio cierre"
             },
+            "full_lock": {
+                "name": "Cierre completo"
+            },
             "light_sensor": {
                 "name": "Sensor de luz"
             },

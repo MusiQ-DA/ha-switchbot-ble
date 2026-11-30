@@ -27,5 +27,5 @@ class LockUltra(Lock2):
     async def half_lock(self) -> bool:
         """Drive to the half-lock position (EU locks, after its calibration)."""
         if not self.half_lock_calibrated:
-            raise OperationError("half lock is not calibrated")
+            raise OperationError("calibrate the half-lock position first (SwitchBot panel)")
         return await self._operate(HALF_LOCK, {LockStatus.HALF_LOCKED, LockStatus.LOCKING})

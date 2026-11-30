@@ -5512,6 +5512,7 @@
   "force_auto_lock_delay_utc",
   "force_auto_lock_enabled",
   "force_auto_lock_enabled_utc",
+  "half_lock_calibration",
   "half_lock_enabled",
   "half_lock_enabled_utc",
   "horizontal_oscillation_angle",
