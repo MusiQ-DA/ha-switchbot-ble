@@ -396,6 +396,9 @@
         "device_without_config_entry": {
             "message": "Seadme ID {device_id} ei ole seotud konfiguratsioonikandega."
         },
+        "half_lock_from_full_lock": {
+            "message": "Lukk on t\u00e4ielikult lukus. Ava see esmalt ja kasuta siis \u201ePoollukk\u201c."
+        },
         "not_keypad_vision_device": {
             "message": "Seda teenust toetatakse ainult SwitchBot Keypad Vision seadmete puhul."
         },

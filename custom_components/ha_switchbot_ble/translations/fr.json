@@ -356,6 +356,9 @@
         "device_without_config_entry": {
             "message": "L'identifiant d'appareil {device_id} n'est associ\u00e9 \u00e0 aucune entr\u00e9e de configuration."
         },
+        "half_lock_from_full_lock": {
+            "message": "La serrure est enti\u00e8rement verrouill\u00e9e. D\u00e9verrouillez-la d'abord, puis utilisez \u00ab Demi-verrouiller \u00bb."
+        },
         "not_keypad_vision_device": {
             "message": "Cette action n'est prise en charge que pour les appareils SwitchBot Keypad Vision."
         },

@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "ID za\u0159\u00edzen\u00ed {device_id} nen\u00ed spojeno s polo\u017ekou nastaven\u00ed."
         },
+        "half_lock_from_full_lock": {
+            "message": "Z\u00e1mek je zcela zam\u010den\u00fd. Nejprve ho odemkn\u011bte a potom pou\u017eijte \u201eNap\u016fl z\u00e1mek\u201c."
+        },
         "model_not_determined_error": {
             "message": "Nepoda\u0159ilo se ur\u010dit model Switchbot {sensor_type} s adresou {address} z jeho Bluetooth; m\u016f\u017ee b\u00fdt vy\u017eadov\u00e1n aktivn\u011b skenuj\u00edc\u00ed Bluetooth adapt\u00e9r nebo proxy v dosahu: {reason}"
         },

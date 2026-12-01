@@ -1115,6 +1115,9 @@
         "device_without_config_entry": {
             "message": "Urz\u0105dzenie {device_id} nie jest powi\u0105zane z \u017cadnym wpisem konfiguracji."
         },
+        "half_lock_from_full_lock": {
+            "message": "Zamek jest ca\u0142kowicie zamkni\u0119ty. Najpierw go otw\u00f3rz, a potem u\u017cyj \u201eZamknij cz\u0119\u015bciowo\u201d."
+        },
         "model_not_determined_error": {
             "message": "Nie uda\u0142o si\u0119 ustali\u0107 modelu urz\u0105dzenia Switchbot {sensor_type} o adresie {address} na podstawie rozg\u0142osze\u0144 Bluetooth; mo\u017ce by\u0107 potrzebny aktywnie skanuj\u0105cy adapter lub proxy Bluetooth w zasi\u0119gu: {reason}"
         },

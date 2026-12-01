@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "Die Ger\u00e4te-ID {device_id} ist keinem Konfigurationseintrag zugeordnet."
         },
+        "half_lock_from_full_lock": {
+            "message": "Das Schloss ist vollst\u00e4ndig verriegelt. Entriegle es zuerst und nutze dann \u201eTeilverriegeln\u201c."
+        },
         "model_not_determined_error": {
             "message": "Das Modell des Switchbot {sensor_type} mit der Adresse {address} konnte anhand seiner Bluetooth-Advertisements nicht ermittelt werden; m\u00f6glicherweise ist ein aktiv scannender Bluetooth-Adapter oder -Proxy in Reichweite erforderlich: {reason}"
         },

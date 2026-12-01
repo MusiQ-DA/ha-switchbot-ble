@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "Enhets-ID:t {device_id} \u00e4r inte kopplat till n\u00e5gon konfigurationspost."
         },
+        "half_lock_from_full_lock": {
+            "message": "L\u00e5set \u00e4r helt l\u00e5st. L\u00e5s upp det f\u00f6rst och anv\u00e4nd sedan \u201dHalvl\u00e5s\u201d."
+        },
         "not_keypad_vision_device": {
             "message": "Denna tj\u00e4nst st\u00f6ds endast f\u00f6r SwitchBot Keypad Vision-enheter."
         },

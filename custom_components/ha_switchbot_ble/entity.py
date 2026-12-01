@@ -122,6 +122,8 @@ def exception_handler[EntityT: SwitchbotEntity, **P](
         try:
             await func(self, *args, **kwargs)
         except WRITE_ERRORS as error:
+            if key := getattr(error, "key", None):
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key) from error
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="operation_error",

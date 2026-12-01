@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "A(z) {device_id} eszk\u00f6zazonos\u00edt\u00f3 nincs konfigur\u00e1ci\u00f3s bejegyz\u00e9shez rendelve."
         },
+        "half_lock_from_full_lock": {
+            "message": "A z\u00e1r teljesen be van z\u00e1rva. El\u0151bb nyisd ki, majd haszn\u00e1ld a \u201eF\u00e9lz\u00e1r\u201d gombot."
+        },
         "model_not_determined_error": {
             "message": "Nem siker\u00fclt meghat\u00e1rozni a(z) {address} c\u00edmmel rendelkez\u0151 Switchbot {sensor_type} modellj\u00e9t a Bluetooth-hirdet\u00e9sei alapj\u00e1n; el\u0151fordulhat, hogy hat\u00f3t\u00e1vols\u00e1gon bel\u00fcl akt\u00edvan p\u00e1szt\u00e1z\u00f3 Bluetooth-adapterre vagy proxyra van sz\u00fcks\u00e9g: {reason}"
         },

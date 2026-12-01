@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "\u88dd\u7f6e ID {device_id} \u672a\u8207\u8a2d\u5b9a\u689d\u76ee\u5efa\u7acb\u95dc\u806f\u3002"
         },
+        "half_lock_from_full_lock": {
+            "message": "\u9580\u9396\u5df2\u5b8c\u5168\u4e0a\u9396\u3002\u8acb\u5148\u89e3\u9396\uff0c\u518d\u4f7f\u7528\u300c\u534a\u9396\u300d\u3002"
+        },
         "model_not_determined_error": {
             "message": "\u7121\u6cd5\u7531\u85cd\u82bd\u5ee3\u64ad\u4e2d\u78ba\u5b9a\u5730\u5740\u70ba {address} \u7684 Switchbot {sensor_type} \u578b\u865f\uff1b\u53ef\u80fd\u9700\u8981\u5728\u7bc4\u570d\u5167\u6709\u4e3b\u52d5\u6383\u63cf\u7684\u85cd\u82bd\u4ecb\u9762\u5361\u6216\u4ee3\u7406\uff1a{reason}"
         },

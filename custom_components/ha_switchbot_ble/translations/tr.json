@@ -422,6 +422,9 @@
         "device_without_config_entry": {
             "message": "Cihaz kimli\u011fi {device_id} Herhangi bir yap\u0131land\u0131rma girdisiyle ili\u015fkilendirilmemi\u015ftir."
         },
+        "half_lock_from_full_lock": {
+            "message": "Kilit tamamen kilitli. \u00d6nce kilidi a\u00e7\u0131n, ard\u0131ndan \u201cYar\u0131m kilit\u201d se\u00e7ene\u011fini kullan\u0131n."
+        },
         "not_keypad_vision_device": {
             "message": "Bu hizmet yaln\u0131zca SwitchBot Keypad Vision cihazlar\u0131 i\u00e7in desteklenmektedir."
         },

@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "ID zariadenia {device_id} nie je priraden\u00e9 k polo\u017eke konfigur\u00e1cie."
         },
+        "half_lock_from_full_lock": {
+            "message": "Z\u00e1mok je \u00faplne zamknut\u00fd. Najprv ho odomknite a potom pou\u017eite \u201ePolovi\u010dn\u00fd z\u00e1mok\u201c."
+        },
         "model_not_determined_error": {
             "message": "Nepodarilo sa ur\u010di\u0165 model Switchbota {sensor_type} s adresou {address} z jeho rekl\u00e1m Bluetooth; m\u00f4\u017ee by\u0165 potrebn\u00fd akt\u00edvne skenuj\u00faci adapt\u00e9r Bluetooth alebo proxy v dosahu: {reason}"
         },

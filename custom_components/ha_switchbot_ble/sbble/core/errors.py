@@ -8,7 +8,14 @@ class SwitchbotError(Exception):
 
 
 class OperationError(SwitchbotError):
-    """The device rejected a command or answered something unexpected."""
+    """The device rejected a command or answered something unexpected.
+
+    ``key`` names a translated message for errors a user can act on.
+    """
+
+    def __init__(self, message: str, *, key: str | None = None) -> None:
+        super().__init__(message)
+        self.key = key
 
 
 class CharacteristicMissingError(SwitchbotError):

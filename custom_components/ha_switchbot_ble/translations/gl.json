@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "O ID de dispositivo {device_id} non est\u00e1 asociado a ningunha entrada de configuraci\u00f3n."
         },
+        "half_lock_from_full_lock": {
+            "message": "A pechadura est\u00e1 completamente bloqueada. Desbloqu\u00e9aa primeiro e despois usa \u00abSemibloquear\u00bb."
+        },
         "not_keypad_vision_device": {
             "message": "Este servizo s\u00f3 \u00e9 compatible cos dispositivos SwitchBot Keypad Vision."
         },

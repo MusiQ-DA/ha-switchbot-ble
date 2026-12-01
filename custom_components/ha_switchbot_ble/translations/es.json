@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "El ID del dispositivo {device_id} no est\u00e1 asociado con una entrada de configuraci\u00f3n."
         },
+        "half_lock_from_full_lock": {
+            "message": "La cerradura est\u00e1 completamente cerrada. \u00c1brela primero y luego usa \u00abMedio cierre\u00bb."
+        },
         "model_not_determined_error": {
             "message": "No se ha podido determinar el modelo de Switchbot {sensor_type} con direcci\u00f3n {address} a partir de sus anuncios Bluetooth. Es posible que se necesite un adaptador o proxy Bluetooth con escaneo activo dentro del alcance: {reason}"
         },

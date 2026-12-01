@@ -336,3 +336,28 @@ def test_lock_ultra_position_buttons_wait_for_half_lock_calibration() -> None:
     assert sorted(added) == ["full_lock", "half_lock"]
     listeners[0]()  # added once
     assert len(added) == 2
+
+
+def test_operation_error_with_key_gets_its_own_translation() -> None:
+    """An OperationError with a key becomes that translated message, not the generic one."""
+    import asyncio
+
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.ha_switchbot_ble import entity as entity_mod
+
+    async def fail(_self, key):
+        raise OperationError("english detail", key=key)
+
+    wrapped = entity_mod.exception_handler(fail)
+    with pytest.raises(HomeAssistantError) as err:
+        asyncio.run(wrapped(None, "half_lock_from_full_lock"))
+    assert err.value.translation_key == "half_lock_from_full_lock"
+    with pytest.raises(HomeAssistantError) as err:
+        asyncio.run(wrapped(None, None))
+    assert err.value.translation_key == "operation_error"
+    assert err.value.translation_placeholders == {"error": "english detail"}
+    root = Path(__file__).parents[1] / "custom_components/ha_switchbot_ble/translations"
+    for lang in ("en", "pl"):
+        exceptions = json.loads((root / f"{lang}.json").read_text())["exceptions"]
+        assert exceptions["half_lock_from_full_lock"]["message"]

@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "O ID de dispositivo {device_id} n\u00e3o est\u00e1 associado a uma entrada de configura\u00e7\u00e3o."
         },
+        "half_lock_from_full_lock": {
+            "message": "A fechadura est\u00e1 totalmente trancada. Destranque-a primeiro e depois use \u00abMeia tranca\u00bb."
+        },
         "not_keypad_vision_device": {
             "message": "Este servi\u00e7o s\u00f3 \u00e9 suportado para dispositivos SwitchBot Keypad Vision."
         },

@@ -426,6 +426,9 @@
         "device_without_config_entry": {
             "message": "N\u00edl an ID gl\u00e9is {device_id} bainteach le hiontr\u00e1il chumra\u00edochta."
         },
+        "half_lock_from_full_lock": {
+            "message": "T\u00e1 an glas faoi ghlas go hioml\u00e1n. D\u00edghlas\u00e1il ar dt\u00fas \u00e9, ansin \u00fas\u00e1id \u201eLeathghlas\u201c."
+        },
         "not_keypad_vision_device": {
             "message": "N\u00ed thaca\u00edtear leis an tseirbh\u00eds seo ach le haghaidh gl\u00e9asanna SwitchBot Keypad Vision."
         },

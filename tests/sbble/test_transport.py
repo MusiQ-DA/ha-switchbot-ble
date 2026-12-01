@@ -319,3 +319,25 @@ def test_roller_shade_abort_depends_on_the_wizard() -> None:
     assert device.calibration_abort_frames() == ("570f47010a01",)
     assert [c.args[0] for c in device.request.call_args_list] == [
         "570f470501", "570f4704020001", "570f47010b010100"]
+
+
+def test_lock_ultra_half_lock_refused_from_full_lock() -> None:
+    """From full lock the lock ignores 0x08 but reports half locked; refuse like the app."""
+    import pytest
+
+    from custom_components.ha_switchbot_ble.sbble import OperationError
+
+    async def run() -> None:
+        lock = LockUltra(BLE, key_id="ab", encryption_key=KEY)
+        lock.merge({"half_lock_calibration": True, "status": LockStatus.LOCKED})
+        lock._operate = AsyncMock(return_value=True)
+        with pytest.raises(OperationError, match="unlock it first"):
+            await lock.half_lock()
+        lock.merge({"status": LockStatus.UNLOCKING_STOP})
+        with pytest.raises(OperationError):
+            await lock.half_lock()
+        lock._operate.assert_not_awaited()
+        lock.merge({"status": LockStatus.UNLOCKED})
+        assert await lock.half_lock()
+        lock._operate.assert_awaited_once()
+    asyncio.run(run())

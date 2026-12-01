@@ -210,6 +210,9 @@
         }
     },
     "exceptions": {
+        "half_lock_from_full_lock": {
+            "message": "Sarraila guztiz blokeatuta dago. Desblokeatu lehenik, eta erabili gero \u00abErdi-blokeatuta\u00bb."
+        },
         "set_fan_state_failed": {
             "message": "Haizagailuari agindua bidaltzeak huts egin du."
         }

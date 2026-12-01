@@ -428,6 +428,9 @@
         "device_without_config_entry": {
             "message": "ID ure\u0111aja {device_id} nije povezan sa konfiguracionim unosom."
         },
+        "half_lock_from_full_lock": {
+            "message": "Brava je potpuno zaklju\u010dana. Prvo je otklju\u010dajte, a zatim koristite \u201eDelimi\u010dno zaklju\u010daj\u201c."
+        },
         "model_not_determined_error": {
             "message": "Nije mogu\u0107e utvrditi model Switchbot ure\u0111aja {sensor_type} sa adresom {address} iz njegovih Bluetooth ogla\u0161avanja; mo\u017eda je potreban aktivno skeniraju\u0107i Bluetooth adapter ili proksi u dometu: {reason}"
         },
