@@ -9,7 +9,8 @@ Advertisement: service data [0] 0x00, [1] bit 5 encrypted, [3] bit 0 pairing,
 
 * [7] bit 0 calibrated, bit 1 group master, bits 6-7 and 4-5 two temperature
   states (master / slave?) — 2 too high, 1 too low (?)
-* [8] position (0 open); [9] bits 0-3 chain length; [10] bits 0-3 == 7 too hot
+* [8] bit 7 moving (set while travelling either way), bits 0-6 position
+  (0 open); [9] bits 0-3 chain length; [10] bits 0-3 == 7 too hot
 * [11] bits 0-3 ear type (Curtain 3 mapping?), bits 5-6 SKU (?), bit 7 kit
 * [12] built-in battery; [13] bit 7 Extended Battery installed
 
@@ -73,6 +74,7 @@ def parse_curtain_track_4(service: bytes | None, mfr: bytes | None) -> dict[str,
         "group_master": bool(mfr[7] & 0x02),
         **temperature_alarms(mfr[7] >> 6, (mfr[7] >> 4) & 0x03),
         "position": 100 - clamp(mfr[8] & 0x7F),
+        "moving": bool(mfr[8] & 0x80),
         "chain_length": mfr[9] & 0x0F,
         "overheating": mfr[10] & 0x0F == 7,
         "mount_type": mount_type(mfr[11] & 0x0F),

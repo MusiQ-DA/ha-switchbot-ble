@@ -27,6 +27,7 @@ Service data: [0] `0x00`, [1] bit 5 encrypted, [3] bit 0 pairing mode, [4..6] pr
 | 7 | 0 | **calibrated** |
 | 7 | 1 | group master |
 | 7 | 6-7, 4-5 | two 2-bit temperature states (master / slave **(?)**): `2` too high, `1` too low |
+| 8 | 7 | **moving** (either direction; measured, the app does not read it) |
 | 8 | 0-6 | position % (0 open) |
 | 9 | 0-3 | chain length; `> 1` in a group |
 | 10 | 0-3 | `== 7` too-hot alarm |
@@ -36,7 +37,7 @@ Service data: [0] `0x00`, [1] bit 5 encrypted, [3] bit 0 pairing mode, [4..6] pr
 | 12 | 0-6 | battery % |
 | 13 | 7 | Extended Battery installed |
 
-There is no motion bit. Our `curtain_base.parse_curtain` "13+ byte" branch (position mfr[8], battery mfr[12]) matches this layout.
+The app reads no motion bit, but bit 7 of byte 8 is set while the motor travels in either direction and cleared after each stop (measured on five U-rail motors with firmware 0.6, sblibs/pySwitchbot#632); ha_switchbot_ble starts its motion polling on it. Our `curtain_base.parse_curtain` "13+ byte" branch (position mfr[8], battery mfr[12]) matches this layout.
 
 ## 2. Control differences
 

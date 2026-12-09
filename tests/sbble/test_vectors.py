@@ -1253,6 +1253,24 @@ def test_curtain_track_4_identified_by_product_id() -> None:
     assert CLOUD_MODELS["W1100000"] is Model.CURTAIN_TRACK_4
 
 
+def test_curtain_track_4_moving_bit() -> None:
+    """mfr[8] bit 7 while travelling either way (5 motors, firmware 0.6, pySwitchbot #632)."""
+    service = "00 20 00 00 10 c8 e0"
+    for mfr, moving, position in (("00 01 64 00 00 00 50 80", False, 0),
+                                  ("00 01 d2 00 00 00 50 80", True, 0),  # 0x52 = 82 closed
+                                  ("00 01 4a 00 00 00 50 80", False, 26)):
+        adv = _adv(service, mfr)
+        assert adv is not None and adv.data["moving"] is moving
+        if not moving:
+            assert adv.data["position"] == position
+    # moved from elsewhere: the flag starts the motion polling before the position changes
+    dev = _cover(CurtainTrack4)
+    dev.update_from_advertisement(_adv(service, "00 01 64 00 00 00 50 80"))
+    dev.follow_motion.reset_mock()
+    dev.update_from_advertisement(_adv(service, "00 01 e4 00 00 00 50 80"))  # still at 100
+    dev.follow_motion.assert_called_once()
+
+
 def test_curtain_track_4_home_info_and_battery() -> None:
     assert combined_battery(80, 68) == 71 and combined_battery(80, None) == 80
     reply = bytes.fromhex("01 50 c4 16 01 a5 00 00 1e 00 00 00 00 00 00 20 00")

@@ -84,8 +84,10 @@ class CoverBase(Device):
         motion = adv.data.get("motion")
         if motion is not None:  # the device says it (roller shade)
             self._set_motion(motion)
-        elif self._motion_task is None and self.position_key in adv.data \
-                and previous.get(self.position_key) not in (None, adv.data[self.position_key]):
+        elif self._motion_task is None and (
+                adv.data.get("moving")  # the device flags a move (Track 4)
+                or (self.position_key in adv.data
+                    and previous.get(self.position_key) not in (None, adv.data[self.position_key]))):
             # moved by the app, a button or by hand: watch it until it stops
             self._set_motion(self._direction(previous.get(self.position_key),
                                              adv.data[self.position_key]))
