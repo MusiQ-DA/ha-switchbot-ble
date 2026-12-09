@@ -1268,12 +1268,31 @@ def test_curtain_track_4_home_info_and_battery() -> None:
     assert sent(dev) == ["570f460403", "570f45010401001e"]
 
 
-def test_curtain_track_4_status_when_home_info_is_refused() -> None:
-    """Status 0x81 to the home info (issue #5): 570F460402 + 570F468101 instead.
+def test_curtain_track_4_home_info_with_status_81() -> None:
+    """Firmware 0.6 (issue #5): status 0x81, fields two bytes later. Real replies, closed."""
+    a = bytes.fromhex("81112145e40600c4000064000000000000")
+    b = bytes.fromhex("81112149e4060084000063000000000000")
+    dev = _cover(CurtainTrack4, [a, b])
+    data = run(dev.read_home_info())
+    assert sent(dev) == ["570f460403"]  # no status reads needed
+    assert data["builtin_battery"] == 69 and data["extended_battery"] == 100
+    assert data["battery"] == 92 and data["extended_battery_installed"] is True
+    assert data["firmware"] == 0.6 and data["charge_status"] == "not_charging"
+    assert data["battery_charging"] is False and data["solar_panel"] is False
+    assert data["calibration"] is True and data["open_direction"] == "right"
+    assert data["touch_and_go"] is True and data["motion_status"] == "stopped"
+    assert data["position"] == 0 and data["timers"] == 0
+    assert data["motion_mode"] is None  # would be byte 17, past the reply
+    data = run(dev.read_home_info())
+    assert data["builtin_battery"] == 73 and data["battery"] == 93
+    assert data["open_direction"] == "left" and data["position"] == 1
+    moving = bytes.fromhex("81112145e40600e4000025000000000000")  # A while closing
+    assert dev.parse_home_info(moving, dev.HOME_81)["motion_status"] != "stopped"
 
-    Reply layouts from the app (docs/curtain-track-4.md); the 0x81 status as reported.
-    """
-    refused = bytes.fromhex("81" + "00" * 19)
+
+def test_curtain_track_4_status_when_home_info_is_refused() -> None:
+    """Any other refused home info: 570F460402 + 570F468101 (layouts from the app)."""
+    refused = b"\x07"
     advanced = bytes.fromhex("01 49 c4 16 02 00 00 00 00")  # built-in 73, ext 68, fw 2.2, solar
     status = bytes.fromhex("01 00 00 00 9e 49 c4 00 00 00")  # solar used, position 30 (0 open)
     dev = _cover(CurtainTrack4, [refused, advanced, status, refused, advanced, status])

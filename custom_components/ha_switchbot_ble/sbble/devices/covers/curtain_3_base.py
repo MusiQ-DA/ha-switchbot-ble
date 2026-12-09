@@ -162,8 +162,8 @@ class Curtain3Base(CurtainBase):
 
     # --- reads ---------------------------------------------------------------------------------
 
-    def parse_home_info(self, reply: bytes) -> dict[str, Any]:
-        h = self.HOME
+    def parse_home_info(self, reply: bytes, layout: HomeLayout | None = None) -> dict[str, Any]:
+        h = layout or self.HOME
         flags, charge = reply[h.flags], reply[h.charge]
         data: dict[str, Any] = {
             "firmware": reply[h.firmware] / 10.0,
@@ -178,11 +178,12 @@ class Curtain3Base(CurtainBase):
             "position": self._adjust(clamp(reply[h.position])),
             "motion_mode": MOTION_MODES.get(reply[h.mode] >> 4) if len(reply) > h.mode else None,
         }
-        data.update(self._battery_fields(reply, flags, charge))
+        data.update(self._battery_fields(reply, flags, charge, h))
         return data
 
-    def _battery_fields(self, reply: bytes, flags: int, charge: int) -> dict[str, Any]:
-        return {"battery": reply[self.HOME.battery] & 0x7F, "solar_panel": charge in SOLAR}
+    def _battery_fields(self, reply: bytes, flags: int, charge: int,
+                        layout: HomeLayout) -> dict[str, Any]:
+        return {"battery": reply[layout.battery] & 0x7F, "solar_panel": charge in SOLAR}
 
     async def read_home_info(self) -> dict[str, Any]:
         reply = await self.request(HOME_INFO)

@@ -20,10 +20,13 @@ firmware, [4] charge status, [5] flags (bit 0 solar panel used), [6] timers,
 ``round(0.73 × extended + 0.27 × built-in)`` while the Extended Battery is
 connected, else the built-in level.
 
-Some motors answer the home info with status 0x81 (issue #5); then the status
-comes from ``570F460402`` (batteries, firmware, charge status) and
-``570F468101`` (position, solar panel) instead, without the flags, timers and
-motion mode of the home info.
+Firmware 0.6 (issue #5) answers the home info with status 0x81 and the same
+fields two bytes later: ``81 11 21`` ([1] 0x11 = 17, the reply length?), [3]
+built-in battery, [4] Extended Battery, [5] firmware, [6] charge status, [7]
+flags, [8] timers (?), [10] position; the motion mode byte would be [17], past
+the 17-byte reply. Any other refused home info falls back to ``570F460402``
+(batteries, firmware, charge status) and ``570F468101`` (position, solar
+panel), without the flags, timers and motion mode.
 """
 
 from __future__ import annotations
@@ -87,6 +90,9 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
     parse = staticmethod(parse_curtain_track_4)
     HOME = HomeLayout(battery=1, firmware=3, charge=4, flags=5, timers=6, position=8, mode=15,
                       min_length=12, extended=2)
+    # firmware 0.6: status 0x81, every field two bytes later (issue #5)
+    HOME_81 = HomeLayout(battery=3, firmware=5, charge=6, flags=7, timers=8, position=10,
+                         mode=17, min_length=11, extended=4)
     _home_info_warned = False  # the 0x81 home info is logged once per device
 
     # mounting side before a calibration: open mode 0 + logo inside (0) / outside (1)
@@ -99,9 +105,11 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
     def supports_new_auto(self) -> bool:
         return True
 
-    def _battery_fields(self, reply: bytes, flags: int, charge: int) -> dict[str, Any]:
-        builtin = reply[self.HOME.battery] & 0x7F
-        ext = reply[self.HOME.extended]
+    def _battery_fields(self, reply: bytes, flags: int, charge: int,
+                        layout: HomeLayout) -> dict[str, Any]:
+        assert layout.extended is not None
+        builtin = reply[layout.battery] & 0x7F
+        ext = reply[layout.extended]
         connected = bool(ext & 0x80)
         return {
             "builtin_battery": builtin,
@@ -115,6 +123,8 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
         reply = await self.request(HOME_INFO)
         if len(reply) >= self.HOME.min_length and reply[0] in OK:
             return self.parse_home_info(reply)
+        if len(reply) >= self.HOME_81.min_length and reply[0] == 0x81:
+            return self.parse_home_info(reply, self.HOME_81)
         if not self._home_info_warned:
             self._home_info_warned = True
             _LOGGER.warning("%s: home info answered %s, reading the status instead",
