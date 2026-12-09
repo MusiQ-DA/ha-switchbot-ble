@@ -206,11 +206,22 @@ def test_curtain_track_4_is_added_like_a_lock() -> None:
     result = asyncio.run(flow._async_next_step(adv, confirm=True))
     assert result["type"] == "menu" and result["step_id"] == "encrypted_choose_method"
 
+    from custom_components.ha_switchbot_ble.sbble import KeyRejectedError
     from custom_components.ha_switchbot_ble.sbble.devices.covers.curtain_track_4 import (
         CurtainTrack4,
     )
+
     home = bytes.fromhex("01 50 00 16 00 80 00 00 00 00 00 00 00 00 00 20 00")
-    for reply, ok in ((home, True), (b"\x07", False)):
-        with (patch.object(CurtainTrack4, "request", AsyncMock(return_value=reply)),
+    cases = (
+        (AsyncMock(return_value=home), None),
+        # session works, every status read refused: not reported as a wrong key
+        (AsyncMock(return_value=b"\x07"), "key_not_confirmed"),
+        (AsyncMock(side_effect=KeyRejectedError("session request rejected")),
+         "encryption_key_invalid"),
+        (AsyncMock(side_effect=TimeoutError), "cannot_connect"),
+    )
+    for request, error in cases:
+        with (patch.object(CurtainTrack4, "request", request),
               patch.object(CurtainTrack4, "disconnect", AsyncMock())):
-            assert asyncio.run(config_flow.verify_key(adv, "ab", "00" * 16)) is ok
+            assert asyncio.run(config_flow.verify_key(adv, "ab", "00" * 16)) == error
+    assert asyncio.run(config_flow.verify_key(adv, "ab", "xyz")) == "encryption_key_invalid"

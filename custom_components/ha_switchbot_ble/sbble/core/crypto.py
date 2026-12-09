@@ -20,7 +20,7 @@ from enum import IntEnum
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-from .errors import OperationError
+from .errors import KeyRejectedError, OperationError
 
 SESSION_REQUEST = bytes.fromhex("570000000f2103")
 
@@ -53,7 +53,7 @@ class Session:
     @classmethod
     def from_reply(cls, key: bytes, reply: bytes) -> Session:
         if len(reply) < 3 or reply[0] != 0x01:
-            raise OperationError(f"session request rejected ({reply.hex()})")
+            raise KeyRejectedError(f"session request rejected ({reply.hex()})")
         try:
             mode = AesMode(reply[2])
         except ValueError as err:

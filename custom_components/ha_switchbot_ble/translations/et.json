@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Tuvastamine nurjus: {error_detail}",
+            "cannot_connect": "Seadmega \u00fchendamine eba\u00f5nnestus",
             "encryption_key_invalid": "V\u00f5tme ID v\u00f5i kr\u00fcptov\u00f5ti on sobimatu",
+            "key_not_confirmed": "Seade aktsepteeris v\u00f5tme ID, kuid keeldus olekut lugemast. Kr\u00fcpteerimisv\u00f5ti v\u00f5ib olla vale. Kui see p\u00e4rineb teie SwitchBoti kontolt, teatage sellest koos Home Assistanti logi hoiatusega.",
             "unknown": "Ootamatu t\u00f5rge"
         },
         "flow_title": "{name} ({address})",

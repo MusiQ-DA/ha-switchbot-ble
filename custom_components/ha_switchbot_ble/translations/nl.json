@@ -8,7 +8,9 @@
         },
         "error": {
             "auth_failed": "Authenticatie mislukt: {error_detail}",
+            "cannot_connect": "Verbinding met het apparaat mislukt",
             "encryption_key_invalid": "Sleutel-ID of encryptiesleutel is ongeldig",
+            "key_not_confirmed": "Het apparaat accepteerde de sleutel-ID maar weigerde de status te lezen. De versleutelingssleutel is mogelijk onjuist. Als deze uit je SwitchBot-account komt, meld dit dan samen met de waarschuwing uit het Home Assistant-logboek.",
             "unknown": "Onverwachte fout"
         },
         "flow_title": "{name} ({address})",

@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Autentisering misslyckades: {error_detail}",
+            "cannot_connect": "Det gick inte att ansluta till enheten",
             "encryption_key_invalid": "Nyckel-ID eller krypteringsnyckel \u00e4r ogiltig",
+            "key_not_confirmed": "Enheten accepterade nyckel-ID:t men v\u00e4grade l\u00e4sa statusen. Krypteringsnyckeln kan vara fel. Om den kommer fr\u00e5n ditt SwitchBot-konto, rapportera detta tillsammans med varningen fr\u00e5n Home Assistant-loggen.",
             "unknown": "Ov\u00e4ntat fel"
         },
         "flow_title": "{name} ({address})",

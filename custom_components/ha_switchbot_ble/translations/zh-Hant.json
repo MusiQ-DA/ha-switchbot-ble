@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "\u9a57\u8b49\u5931\u6557\uff1a{error_detail}",
+            "cannot_connect": "\u7121\u6cd5\u9023\u7dda\u5230\u88dd\u7f6e",
             "encryption_key_invalid": "\u91d1\u9470 ID \u6216\u52a0\u5bc6\u91d1\u9470\u7121\u6548",
+            "key_not_confirmed": "\u88dd\u7f6e\u63a5\u53d7\u4e86\u91d1\u9470 ID\uff0c\u4f46\u62d2\u7d55\u8b80\u53d6\u72c0\u614b\u3002\u52a0\u5bc6\u91d1\u9470\u53ef\u80fd\u6709\u8aa4\u3002\u5982\u679c\u91d1\u9470\u4f86\u81ea\u60a8\u7684 SwitchBot \u5e33\u6236\uff0c\u8acb\u9023\u540c Home Assistant \u8a18\u9304\u4e2d\u7684\u8b66\u544a\u4e00\u8d77\u56de\u5831\u3002",
             "unknown": "\u672a\u9810\u671f\u932f\u8aa4"
         },
         "flow_title": "{name} ({address})",

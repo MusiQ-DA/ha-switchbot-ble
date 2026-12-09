@@ -1268,6 +1268,30 @@ def test_curtain_track_4_home_info_and_battery() -> None:
     assert sent(dev) == ["570f460403", "570f45010401001e"]
 
 
+def test_curtain_track_4_status_when_home_info_is_refused() -> None:
+    """Status 0x81 to the home info (issue #5): 570F460402 + 570F468101 instead.
+
+    Reply layouts from the app (docs/curtain-track-4.md); the 0x81 status as reported.
+    """
+    refused = bytes.fromhex("81" + "00" * 19)
+    advanced = bytes.fromhex("01 49 c4 16 02 00 00 00 00")  # built-in 73, ext 68, fw 2.2, solar
+    status = bytes.fromhex("01 00 00 00 9e 49 c4 00 00 00")  # solar used, position 30 (0 open)
+    dev = _cover(CurtainTrack4, [refused, advanced, status, refused, advanced, status])
+    data = run(dev.read_home_info())
+    assert sent(dev) == ["570f460403", "570f460402", "570f468101"]
+    assert data["builtin_battery"] == 73 and data["extended_battery"] == 68
+    assert data["battery"] == 69 and data["extended_battery_installed"] is True
+    assert data["firmware"] == 2.2 and data["charge_status"] == "solar_charging"
+    assert data["battery_charging"] is True and data["solar_panel"] is True
+    assert data["position"] == 70
+    run(dev.read_home_info())  # the home info is tried again every time
+    assert sent(dev)[3:] == ["570f460403", "570f460402", "570f468101"]
+
+    dev = _cover(CurtainTrack4, [refused, b"\x81", b"\x81"])
+    with pytest.raises(OperationError):
+        run(dev.read_home_info())
+
+
 def test_roller_shade_advertisement() -> None:
     adv = _adv("2c 00 33", "05 02 9e 61 03 4b a0")
     assert adv is not None and adv.model is Model.ROLLER_SHADE

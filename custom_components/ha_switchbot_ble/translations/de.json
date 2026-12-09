@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Authentifizierung fehlgeschlagen: {error_detail}",
+            "cannot_connect": "Verbindung zum Ger\u00e4t fehlgeschlagen",
             "encryption_key_invalid": "Code-ID oder Verschl\u00fcsselungscode ist ung\u00fcltig",
+            "key_not_confirmed": "Das Ger\u00e4t hat die Schl\u00fcssel-ID akzeptiert, aber das Lesen des Status verweigert. Der Verschl\u00fcsselungsschl\u00fcssel ist m\u00f6glicherweise falsch. Wenn er aus deinem SwitchBot-Konto stammt, melde dies bitte zusammen mit der Warnung aus dem Home-Assistant-Protokoll.",
             "unknown": "Unerwarteter Fehler"
         },
         "flow_title": "{name} ({address})",

@@ -19,7 +19,9 @@
         },
         "error": {
             "auth_failed": "Uwierzytelnianie nie powiod\u0142o si\u0119: {error_detail}",
+            "cannot_connect": "Nie uda\u0142o si\u0119 po\u0142\u0105czy\u0107 z urz\u0105dzeniem",
             "encryption_key_invalid": "Nieprawid\u0142owy identyfikator klucza lub klucz szyfrowania",
+            "key_not_confirmed": "Urz\u0105dzenie przyj\u0119\u0142o identyfikator klucza, ale odm\u00f3wi\u0142o odczytu stanu. Klucz szyfrowania mo\u017ce by\u0107 nieprawid\u0142owy. Je\u015bli pochodzi z konta SwitchBot, zg\u0142o\u015b to razem z ostrze\u017ceniem z logu Home Assistant.",
             "unknown": "Nieoczekiwany b\u0142\u0105d"
         },
         "flow_title": "{name} ({address})",

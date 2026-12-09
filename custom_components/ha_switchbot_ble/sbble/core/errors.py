@@ -18,6 +18,10 @@ class OperationError(SwitchbotError):
         self.key = key
 
 
+class KeyRejectedError(OperationError):
+    """The device refused the encrypted session for this key ID."""
+
+
 class CharacteristicMissingError(SwitchbotError):
     """The device has no SwitchBot command characteristics (stale GATT cache)."""
 

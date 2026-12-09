@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Prijava nije uspela: {error_detail}",
+            "cannot_connect": "Povezivanje sa ure\u0111ajem nije uspelo",
             "encryption_key_invalid": "ID klju\u010da ili klju\u010d za \u0161ifrovanje je neispravan",
+            "key_not_confirmed": "Ure\u0111aj je prihvatio ID klju\u010da, ali je odbio \u010ditanje stanja. Klju\u010d za \u0161ifrovanje je mo\u017eda pogre\u0161an. Ako poti\u010de sa va\u0161eg SwitchBot naloga, prijavite ovo zajedno sa upozorenjem iz Home Assistant dnevnika.",
             "unknown": "Neo\u010dekivana gre\u0161ka"
         },
         "flow_title": "{name} ({address})",

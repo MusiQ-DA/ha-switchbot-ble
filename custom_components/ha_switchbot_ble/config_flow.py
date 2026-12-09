@@ -53,6 +53,8 @@ from .sbble import (
     ApiError,
     AuthenticationError,
     EncryptedDevice,
+    KeyRejectedError,
+    OperationError,
     parse as parse_advertisement,
 )
 from .sbble.core.cloud import Account
@@ -85,21 +87,34 @@ def name_from_discovery(discovery: Advertisement) -> str:
     return f"{discovery.name} {short_address(discovery.address)}"
 
 
-async def verify_key(adv: Advertisement, key_id: str, encryption_key: str) -> bool:
-    """True when the device answers with this key pair."""
+async def verify_key(adv: Advertisement, key_id: str, encryption_key: str) -> str | None:
+    """None when the device answers with this key pair, else a config flow error key.
+
+    ``encryption_key_invalid``: malformed, or the device refused the session for
+    this key ID. ``key_not_confirmed``: the session works but the device refused
+    the status read (a wrong key, or a reply this model is not known to give).
+    ``cannot_connect``: the device could not be reached.
+    """
     cls = BY_MODEL[adv.model].device_cls
     assert issubclass(cls, EncryptedDevice)
     try:
         device = cls(adv.ble_device, key_id=key_id, encryption_key=encryption_key)
     except ValueError:
-        return False
+        return "encryption_key_invalid"
     try:
-        return await device.verify_key()
-    except Exception:  # any failure: the key is not usable
+        await device.verify_key()
+    except KeyRejectedError as err:
+        _LOGGER.debug("%s: the device refused the key ID: %s", adv.address, err)
+        return "encryption_key_invalid"
+    except OperationError as err:
+        _LOGGER.warning("%s: the key ID was accepted but the status read failed: %s", adv.address, err)
+        return "key_not_confirmed"
+    except Exception:  # BLE / connection errors
         _LOGGER.debug("%s: verifying the key failed", adv.address, exc_info=True)
-        return False
+        return "cannot_connect"
     finally:
         await device.disconnect()
+    return None
 
 
 def _credentials_schema(username: str | None = None) -> vol.Schema:
@@ -293,10 +308,11 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         self._method_chosen = False
         errors: dict[str, str] = {}
         if user_input is not None:
-            if await verify_key(self._adv, user_input[CONF_KEY_ID],
-                                user_input[CONF_ENCRYPTION_KEY]):
+            error = await verify_key(self._adv, user_input[CONF_KEY_ID],
+                                     user_input[CONF_ENCRYPTION_KEY])
+            if error is None:
                 return await self._async_create(user_input)
-            errors = {"base": "encryption_key_invalid"}
+            errors = {"base": error}
         return self._show("encrypted_key", vol.Schema({
             vol.Required(CONF_KEY_ID): str,
             vol.Required(vol.Secret(CONF_ENCRYPTION_KEY)): str,

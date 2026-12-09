@@ -16,6 +16,7 @@ from .core.errors import (
     ApiError,
     AuthenticationError,
     CloudError,
+    KeyRejectedError,
     OperationError,
     SwitchbotError,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "CloudError",
     "Device",
     "EncryptedDevice",
+    "KeyRejectedError",
     "LockStatus",
     "Model",
     "OperationError",

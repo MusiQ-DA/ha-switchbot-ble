@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Ov\u011b\u0159en\u00ed se nezda\u0159ilo: {error_detail}",
+            "cannot_connect": "Nepoda\u0159ilo se p\u0159ipojit k za\u0159\u00edzen\u00ed",
             "encryption_key_invalid": "ID kl\u00ed\u010de nebo \u0161ifrovac\u00ed kl\u00ed\u010d je neplatn\u00fd",
+            "key_not_confirmed": "Za\u0159\u00edzen\u00ed p\u0159ijalo ID kl\u00ed\u010de, ale odm\u00edtlo \u010dten\u00ed stavu. \u0160ifrovac\u00ed kl\u00ed\u010d m\u016f\u017ee b\u00fdt nespr\u00e1vn\u00fd. Pokud poch\u00e1z\u00ed z va\u0161eho \u00fa\u010dtu SwitchBot, nahlaste to pros\u00edm spolu s varov\u00e1n\u00edm z protokolu Home Assistant.",
             "unknown": "Neo\u010dek\u00e1van\u00e1 chyba"
         },
         "flow_title": "{name} ({address})",

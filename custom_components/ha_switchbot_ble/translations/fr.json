@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "\u00c9chec de l'authentification : {error_detail}",
+            "cannot_connect": "\u00c9chec de la connexion \u00e0 l'appareil",
             "encryption_key_invalid": "L'identifiant de cl\u00e9 ou la cl\u00e9 de chiffrement est invalide",
+            "key_not_confirmed": "L'appareil a accept\u00e9 l'ID de cl\u00e9 mais a refus\u00e9 la lecture de l'\u00e9tat. La cl\u00e9 de chiffrement est peut-\u00eatre incorrecte. Si elle provient de votre compte SwitchBot, veuillez le signaler avec l'avertissement du journal de Home Assistant.",
             "unknown": "Erreur inattendue"
         },
         "flow_title": "{name} ({address})",

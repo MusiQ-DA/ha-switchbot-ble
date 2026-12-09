@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Overenie zlyhalo: {error_detail}",
+            "cannot_connect": "Nepodarilo sa pripoji\u0165 k zariadeniu",
             "encryption_key_invalid": "ID k\u013e\u00fa\u010da alebo \u0161ifrovac\u00ed k\u013e\u00fa\u010d je neplatn\u00fd",
+            "key_not_confirmed": "Zariadenie prijalo ID k\u013e\u00fa\u010da, ale odmietlo \u010d\u00edtanie stavu. \u0160ifrovac\u00ed k\u013e\u00fa\u010d m\u00f4\u017ee by\u0165 nespr\u00e1vny. Ak poch\u00e1dza z v\u00e1\u0161ho \u00fa\u010dtu SwitchBot, nahl\u00e1ste to pros\u00edm spolu s varovan\u00edm z denn\u00edka Home Assistant.",
             "unknown": "Neo\u010dak\u00e1van\u00e1 chyba"
         },
         "flow_title": "{name} ({address})",

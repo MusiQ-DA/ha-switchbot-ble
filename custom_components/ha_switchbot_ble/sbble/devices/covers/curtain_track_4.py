@@ -1,9 +1,8 @@
 """Curtain Track 4 (cloud type W1100000): always encrypted, see docs/curtain-track-4.md.
 
 The app drives it with the Curtain 3 plugin and the Curtain 3 frames, sent
-encrypted with the key pair from the SwitchBot account (as for the locks).
-Whether the account's key endpoint returns the key of this model is not
-proven (?). The key setup frames (``570F20…``, ``570F21…``) are never sent.
+encrypted with the key pair from the SwitchBot account (as for the locks;
+confirmed on two motors in issue #5). The key setup frames (``570F20…``, ``570F21…``) are never sent.
 
 Advertisement: service data [0] 0x00, [1] bit 5 encrypted, [3] bit 0 pairing,
 [4..6] product id 10 C8 E0. Manufacturer data:
@@ -20,23 +19,38 @@ firmware, [4] charge status, [5] flags (bit 0 solar panel used), [6] timers,
 [8] position, [15] bits 4-7 motion mode. Battery shown by the app:
 ``round(0.73 × extended + 0.27 × built-in)`` while the Extended Battery is
 connected, else the built-in level.
+
+Some motors answer the home info with status 0x81 (issue #5); then the status
+comes from ``570F460402`` (batteries, firmware, charge status) and
+``570F468101`` (position, solar panel) instead, without the flags, timers and
+motion mode of the home info.
 """
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import EncryptedDevice
+from ...core.device import OK, EncryptedDevice
+from ...core.errors import OperationError
 from .cover_base import clamp
 from .curtain_3_base import (
     CALIBRATION,
+    CHARGE_STATUS,
+    CHARGING,
+    HOME_INFO,
     Curtain3Base,
     HomeLayout,
     mount_type,
     temperature_alarms,
 )
+
+_LOGGER = logging.getLogger(__name__)
+
+ADVANCED = "570f460402"
+STATUS = "570f468101"
 
 
 def combined_battery(builtin: int, extended: int | None) -> int:
@@ -73,6 +87,7 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
     parse = staticmethod(parse_curtain_track_4)
     HOME = HomeLayout(battery=1, firmware=3, charge=4, flags=5, timers=6, position=8, mode=15,
                       min_length=12, extended=2)
+    _home_info_warned = False  # the 0x81 home info is logged once per device
 
     # mounting side before a calibration: open mode 0 + logo inside (0) / outside (1)
     calibration_steps = {**CALIBRATION, "mount_side": ("570f4504060100{v}",)}
@@ -94,4 +109,38 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
             "extended_battery": ext & 0x7F if connected else None,
             "battery": combined_battery(builtin, ext & 0x7F if connected else None),
             "solar_panel": bool(flags & 0x01),
+        }
+
+    async def read_home_info(self) -> dict[str, Any]:
+        reply = await self.request(HOME_INFO)
+        if len(reply) >= self.HOME.min_length and reply[0] in OK:
+            return self.parse_home_info(reply)
+        if not self._home_info_warned:
+            self._home_info_warned = True
+            _LOGGER.warning("%s: home info answered %s, reading the status instead",
+                            self.name, reply.hex() or "empty")
+        return await self.read_status()
+
+    async def read_status(self) -> dict[str, Any]:
+        """Batteries, firmware, charge status and position without the home info."""
+        advanced = await self.request(ADVANCED)
+        status = await self.request(STATUS)
+        if (len(advanced) < 5 or advanced[0] not in OK or advanced[3] in (0, 0xFF)
+                or len(status) < 7 or status[0] not in OK):
+            raise OperationError(f"{self.name}: reading the status failed "
+                                 f"({advanced.hex() or 'empty'}, {status.hex() or 'empty'})")
+        charge = advanced[4]
+        builtin = advanced[1] & 0x7F
+        ext = advanced[2]
+        connected = bool(ext & 0x80)
+        return {
+            "firmware": advanced[3] / 10.0,
+            "charge_status": CHARGE_STATUS.get(charge),
+            "battery_charging": charge in CHARGING,
+            "position": self._adjust(clamp(status[4] & 0x7F)),
+            "builtin_battery": builtin,
+            "extended_battery_installed": connected,
+            "extended_battery": ext & 0x7F if connected else None,
+            "battery": combined_battery(builtin, ext & 0x7F if connected else None),
+            "solar_panel": bool(status[4] & 0x80),
         }

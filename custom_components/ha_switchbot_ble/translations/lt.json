@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Autentifikavimas nepavyko: {error_detail}",
+            "cannot_connect": "Nepavyko prisijungti prie \u012frenginio",
             "encryption_key_invalid": "Rakto ID arba \u0161ifravimo raktas neteisingas",
+            "key_not_confirmed": "\u012erenginys pri\u0117m\u0117 rakto ID, bet atsisak\u0117 nuskaityti b\u016bsen\u0105. \u0160ifravimo raktas gali b\u016bti neteisingas. Jei jis gautas i\u0161 j\u016bs\u0173 SwitchBot paskyros, prane\u0161kite apie tai kartu su \u012fsp\u0117jimu i\u0161 Home Assistant \u017eurnalo.",
             "unknown": "Netik\u0117ta klaida"
         },
         "flow_title": "{name} ({address})",

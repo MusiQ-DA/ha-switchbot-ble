@@ -19,7 +19,9 @@
         },
         "error": {
             "auth_failed": "Authentication failed: {error_detail}",
+            "cannot_connect": "Failed to connect to the device",
             "encryption_key_invalid": "Key ID or encryption key is invalid",
+            "key_not_confirmed": "The device accepted the key ID but refused the status read. The encryption key may be wrong. If it came from your SwitchBot account, please report this with the warning from the Home Assistant log.",
             "unknown": "Unexpected error"
         },
         "flow_title": "{name} ({address})",

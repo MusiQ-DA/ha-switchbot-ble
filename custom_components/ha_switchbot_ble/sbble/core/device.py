@@ -286,13 +286,14 @@ class EncryptedDevice(Device):
         self._session_generation = -1
         super().__init__(ble_device, retry_count=retry_count)
 
-    async def verify_key(self) -> bool:
-        """True when the device answers with this key."""
-        try:
-            await self.read_basic_info()
-        except OperationError:
-            return False
-        return True
+    async def verify_key(self) -> None:
+        """Read the status with this key pair.
+
+        Raises KeyRejectedError when the device refuses the session (key ID),
+        OperationError when it refuses the read itself, BLE errors when it cannot
+        be reached.
+        """
+        await self.read_basic_info()
 
     async def _exchange(self, payload: bytes) -> bytes:
         conn = self._conn
@@ -306,6 +307,7 @@ class EncryptedDevice(Device):
         reply = await conn.exchange(bytes((payload[0], self._key_id)) + header + ciphertext)
         plain = reply[:1] + session.decrypt(reply[4:])
         session.advance()
+        _LOGGER.debug("%s: <- decrypted %s", self.name, plain.hex())
         return plain
 
     def _decrypt_notification(self, payload: bytes) -> bytes | None:

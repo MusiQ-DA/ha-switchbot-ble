@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Hiteles\u00edt\u00e9s sikertelen: {error_detail}",
+            "cannot_connect": "Nem siker\u00fclt csatlakozni az eszk\u00f6zh\u00f6z",
             "encryption_key_invalid": "A kulcs azonos\u00edt\u00f3ja vagy a titkos\u00edt\u00e1si kulcs \u00e9rv\u00e9nytelen",
+            "key_not_confirmed": "Az eszk\u00f6z elfogadta a kulcsazonos\u00edt\u00f3t, de megtagadta az \u00e1llapot olvas\u00e1s\u00e1t. A titkos\u00edt\u00e1si kulcs hib\u00e1s lehet. Ha a SwitchBot-fi\u00f3kodb\u00f3l sz\u00e1rmazik, k\u00e9rj\u00fck, jelentsd a Home Assistant napl\u00f3j\u00e1ban tal\u00e1lhat\u00f3 figyelmeztet\u00e9ssel egy\u00fctt.",
             "unknown": "V\u00e1ratlan hiba"
         },
         "flow_title": "{name} ({address})",

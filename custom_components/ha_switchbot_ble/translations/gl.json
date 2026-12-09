@@ -9,7 +9,9 @@
         },
         "error": {
             "auth_failed": "Fallou a autenticaci\u00f3n: {error_detail}",
+            "cannot_connect": "Non se puido conectar co dispositivo",
             "encryption_key_invalid": "O ID da clave ou a clave de cifrado non son v\u00e1lidos",
+            "key_not_confirmed": "O dispositivo aceptou o ID da chave pero rexeitou a lectura do estado. A chave de cifrado pode ser incorrecta. Se procede da t\u00faa conta de SwitchBot, inf\u00f3rmao xunto co aviso do rexistro de Home Assistant.",
             "unknown": "Erro inesperado"
         },
         "flow_title": "{name} ({address})",
