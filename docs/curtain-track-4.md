@@ -2,11 +2,20 @@
 
 Product: SwitchBot Curtain 4 for tracks (cloud type `W1100000`). Built-in battery plus an optional clip-on **Extended Battery** ("long-range model") or solar panel; hook wheels instead of the Curtain 3 rail ears.
 
-Analysis of 2026-11-24. Source: the SwitchBot app 10.10; nothing was tested on a device. **(?)** marks items that are not proven. The app has no separate Curtain 4 control screens: it drives the Curtain 4 with the Curtain 3 screens and frames and only branches where noted below.
+Analysis of 2026-11-24, from the SwitchBot app 10.10; checked on hardware since then (see below). **(?)** marks items that are still not proven. The app has no separate Curtain 4 control screens: it drives the Curtain 4 with the Curtain 3 screens and frames and only branches where noted below.
 
 This document lists only what differs from the Curtain 3. Every frame, reply and wizard not mentioned here is as in [curtain-3.md](curtain-3.md) (same `570F45` / `570F46` families, same positions 0 = open / 100 = closed, same motion modes).
 
-**Our code:** nothing yet (no `Model` for `W1100000` in `sbble/core/const.py`).
+**Our code:** `sbble/devices/covers/curtain_track_4.py` (model `CURTAIN_TRACK_4`), status at the end of section 9.
+
+**Confirmed on hardware** (U-rail motors with firmware 0.6: two in issue #5, with Extended Battery and no solar panel; five in sblibs/pySwitchbot#632):
+
+- product id `00 10 C8 E0` / `01 10 C8 E0` (pairing) in the service data;
+- control needs encryption: the Curtain 3 move / stop frames work when encrypted with the key pair from the SwitchBot account, which ha_switchbot_ble fetches the same way as for the locks (password or OAuth sign-in);
+- advertisement position mfr[8] bits 0-6 and the moving flag mfr[8] bit 7;
+- the home info with status `0x81` (firmware 0.6), section 9.
+
+`W1100000` is the app's internal type code (product id 1100000 = `0x10C8E0`); the public Open API names the same device `Curtain4` / `WoCurtain4`, as it uses `Curtain3` / `WoCurtain3` for the Curtain 3.
 
 ## 0. Model ids
 
@@ -105,7 +114,7 @@ Timers, delay, light rules, Touch & Go and default motion mode use the Curtain 3
 
 The app sets up the device's encryption key once, when the device is added, together with the SwitchBot cloud; from then on every frame is encrypted with that key. These setup frames (`570F20…`, `570F21…` and the unencrypted `57000000 0F21…` reads) can reset or replace the keys and are **never** sent by ha_switchbot_ble.
 
-For our integration this means: get the key id + key from the cloud the way the other encrypted models do (`sbble/core/cloud.py` `encryption_key`). Whether the `wonder/keys/v1/communicate` endpoint returns the key for `W1100000` is not proven **(?)**.
+For our integration this means: get the key id + key from the cloud the way the other encrypted models do (`sbble/core/cloud.py` `encryption_key`). Confirmed on hardware (issue #5): the account returns a working key pair for `W1100000`.
 
 ### Pairing two units
 
@@ -125,7 +134,6 @@ Everything listed for the Curtain 3, plus:
 ## 8. Open questions
 
 - Which temperature pair in byte 7 belongs to which unit, SKU-type values, whether the ear type uses the Curtain 3 mapping **(?)**.
-- The cloud endpoint that returns the communication key for an already added Curtain 4 **(?)**.
 - Whether an unencrypted frame is ignored or rejected **(?)**.
 - `570F4601` move-status values (2 = reversing to close?) **(?)**.
 
