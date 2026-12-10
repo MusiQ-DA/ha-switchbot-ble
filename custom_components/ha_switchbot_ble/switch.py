@@ -84,7 +84,7 @@ class BotSwitch(SwitchbotSwitchedEntity, SwitchEntity, RestoreEntity):
     @property
     @override
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {**super().extra_state_attributes, "switch_mode": self._device.switch_mode()}
+        return {**(super().extra_state_attributes or {}), "switch_mode": self._device.switch_mode()}
 
 
 async_setup_entry = platform_setup(Platform.SWITCH, DescribedSwitch)
