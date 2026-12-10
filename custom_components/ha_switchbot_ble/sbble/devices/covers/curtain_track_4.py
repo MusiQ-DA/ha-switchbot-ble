@@ -1,6 +1,6 @@
 """Curtain Track 4 (cloud type W1100000): always encrypted, see docs/curtain-track-4.md.
 
-The app drives it with the Curtain 3 plugin and the Curtain 3 frames, sent
+The app drives it like a Curtain 3, with the Curtain 3 frames, sent
 encrypted with the key pair from the SwitchBot account (as for the locks;
 confirmed on two motors in issue #5). The key setup frames (``570F20…``, ``570F21…``) are never sent.
 
@@ -102,7 +102,7 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
     calibration_values = {"mount_side": (0, 1)}
 
     def supports_modes(self) -> bool:
-        return True  # every firmware gate of the plugin is bypassed for the Track 4
+        return True  # the app offers every mode on the Track 4, whatever the firmware
 
     def supports_new_auto(self) -> bool:
         return True

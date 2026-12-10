@@ -15,7 +15,7 @@ pairs are not supported.
 * ``570f450401 01 <mode>``            default motion mode
 * ``570f450403 01 <on> <on>``         Touch & Go
 
-Calibration (docs/curtain-3.md section 4, the plugin's wizard pages):
+Calibration (docs/curtain-3.md section 4, the app's wizard):
 
 * ``570f45050a <1 auto | 2 manual | 5 new auto>``  start (clears "calibrated")
 * ``570f450508 01 <1 open | 2 closed>``            drive to an end / record it

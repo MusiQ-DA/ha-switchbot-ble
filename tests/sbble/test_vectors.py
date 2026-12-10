@@ -289,7 +289,7 @@ def test_calibration_commands() -> None:
 
 
 def test_calibration_rejects_other_models() -> None:
-    # Lock Vision / Vision Pro are calibrated by another app plugin, not by us
+    # Lock Vision / Vision Pro calibrate differently in the app; not supported here
     assert not hasattr(LockVision, "calibration_command")
     assert not hasattr(LockVisionPro, "calibration_command")
 

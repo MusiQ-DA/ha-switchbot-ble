@@ -1,8 +1,8 @@
 """Settings, calibration and history shared by Lock Pro and the Lock 2 family.
 
 Settings are read with ``570f4f <sub>`` and written with ``570f4e <sub> …``
-(the same sub-command and layout). Calibration steps are the app's Lock2 RN
-plugin services; see docs/lockpro-calibration.md and docs/lock2-calibration.md.
+(the same sub-command and layout). Calibration steps follow the app; see
+docs/lockpro-calibration.md and docs/lock2-calibration.md.
 History: lock_history.py (records) and core/history.py (reading).
 """
 
