@@ -124,6 +124,15 @@ def _describe(platform: str, ent) -> dict:
     desc = getattr(ent, "entity_description", None)
     if desc is not None:
         out["key"] = desc.key
+    # what Home Assistant reads when it writes the state: a failure here keeps the
+    # entity from registering
+    try:
+        attributes = ent.extra_state_attributes
+    except Exception as err:
+        out["error"] = repr(err)
+    else:
+        if attributes:
+            out["attributes"] = sorted(attributes)
     return {k: v for k, v in out.items() if v is not None}
 
 

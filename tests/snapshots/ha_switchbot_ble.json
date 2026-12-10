@@ -874,6 +874,9 @@
    "unique_id": "aabbccddeeff-rssi"
   },
   {
+   "attributes": [
+    "switch_mode"
+   ],
    "class": "BotSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,
@@ -5705,6 +5708,9 @@
    "unique_id": "aabbccddeeff-rssi"
   },
   {
+   "attributes": [
+    "switch_mode"
+   ],
    "class": "BotSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,
@@ -5767,6 +5773,9 @@
    "unique_id": "aabbccddeeff-wifi_rssi"
   },
   {
+   "attributes": [
+    "switch_mode"
+   ],
    "class": "BotSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,
@@ -5820,6 +5829,9 @@
    "unique_id": "aabbccddeeff-wifi_rssi"
   },
   {
+   "attributes": [
+    "switch_mode"
+   ],
    "class": "BotSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,
@@ -5937,6 +5949,9 @@
    "unique_id": "aabbccddeeff-rssi"
   },
   {
+   "attributes": [
+    "switch_mode"
+   ],
    "class": "BotSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,
@@ -5978,6 +5993,9 @@
    "unique_id": "aabbccddeeff-rssi"
   },
   {
+   "attributes": [
+    "switch_mode"
+   ],
    "class": "BotSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,

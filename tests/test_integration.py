@@ -73,7 +73,12 @@ def test_entity_snapshot() -> None:
         env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(ROOT), os.environ.get("PYTHONPATH")]))},
     ).stdout
     expected = json.loads((SNAPSHOTS / "ha_switchbot_ble.json").read_text())
-    assert json.loads(out) == expected
+    actual = json.loads(out)
+    # no platform setup and no entity's state attributes raise (#6)
+    errors = {(t, e["platform"], e.get("key")): e["error"]
+              for t, ents in actual.items() for e in ents if "error" in e}
+    assert not errors
+    assert actual == expected
 
 
 # --- values ---------------------------------------------------------------------
