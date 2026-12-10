@@ -1,0 +1,123 @@
+name: Bug report
+description: Something doesn't work as it should with a supported device.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Before you start, please update to the latest release and search the [existing issues](https://github.com/KifKick/ha-switchbot-ble/issues?q=is%3Aissue).
+        One problem per issue, please.
+
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      description: "*Settings → Devices & services → SwitchBot BLE (extended)*, or the Marketplace page."
+      placeholder: "1.0.6"
+    validations:
+      required: true
+
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: "*Settings → About*."
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: family
+    attributes:
+      label: Device family
+      options:
+        - Thermo-hygrometers / meters
+        - Sensors (contact, motion, presence, water leak)
+        - Locks
+        - Keypads
+        - Curtains and shades
+        - Switches and plugs (Bot, Plug Mini, Relay Switch, Garage Door Opener)
+        - Lights
+        - Climate (radiator thermostat, Climate Panel)
+        - Air (purifiers, fans, humidifiers)
+        - Hubs and remotes
+        - Robot vacuums
+        - Not device-specific (setup, panel, options)
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: Device model and firmware
+      description: Exact model as shown on the device page, and the firmware version from the device page or the SwitchBot app.
+      placeholder: "Curtain Track 4, firmware 0.6"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: setup
+    attributes:
+      label: How was the device added?
+      options:
+        - Sign in with SwitchBot (OAuth)
+        - Sign in with e-mail and password
+        - Encryption key entered manually
+        - Continue without signing in (no key needed)
+        - Taken over from the built-in SwitchBot integration
+        - The device isn't added yet (setup fails)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: bluetooth
+    attributes:
+      label: Bluetooth path to the device
+      description: Which adapter or proxy reaches the device. Several can apply.
+      multiple: true
+      options:
+        - Local adapter (built-in or USB)
+        - ESPHome Bluetooth proxy (active)
+        - ESPHome Bluetooth proxy (passive)
+        - Shelly Bluetooth proxy
+        - Other / don't know
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you did, what you see (errors, wrong values, entities missing or unavailable) and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+        3. …
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug log
+      description: |
+        Turn on *Enable debug logging* on the integration page, reproduce the problem, then turn it off: the log downloads by itself. Paste the lines around the problem.
+        Debug logs hold Bluetooth addresses and decrypted device frames. They never contain the encryption key, but keypad codes you add or change while logging can be in them.
+      render: text
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: "*Download diagnostics* on the device page and drag the file here. Encryption keys are redacted."
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Screenshots, what the SwitchBot app shows, whether it worked in an earlier version.

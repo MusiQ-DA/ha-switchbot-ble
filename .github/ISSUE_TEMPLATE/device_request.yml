@@ -1,0 +1,53 @@
+name: New device or missing device feature
+description: A SwitchBot model that isn't supported, or a setting / state the SwitchBot app has but the integration doesn't.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [supported devices](https://github.com/KifKick/ha-switchbot-ble#supported-devices) first.
+        Only Bluetooth is in scope: features the app offers only through the SwitchBot cloud or a hub can't be added.
+
+  - type: input
+    id: model
+    attributes:
+      label: Device model and firmware
+      description: Model name as in the SwitchBot app, and the firmware version shown there.
+      placeholder: "Lock Ultra, firmware 1.3"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request
+      options:
+        - Model not supported at all
+        - Model supported, a setting or state is missing
+        - Model supported, an action is missing (e.g. a mode, a command)
+    validations:
+      required: true
+
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What should the integration offer?
+      description: Describe the setting, state or action and where it is in the SwitchBot app. App screenshots help a lot.
+    validations:
+      required: true
+
+  - type: textarea
+    id: advertisement
+    attributes:
+      label: Advertisement data (for an unsupported model)
+      description: |
+        *Settings → Devices & services → Bluetooth → Configure → Advertisement monitor*: find the device and copy its manufacturer data and service data.
+        Or download the Bluetooth integration's diagnostics and paste the entry for the device's address.
+      render: text
+
+  - type: checkboxes
+    id: testing
+    attributes:
+      label: Testing
+      options:
+        - label: I own this device and can test a development version and share debug logs.

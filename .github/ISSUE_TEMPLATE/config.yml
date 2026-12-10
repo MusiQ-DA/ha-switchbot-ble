@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/KifKick/ha-switchbot-ble#troubleshooting
+    about: Debug logging, diagnostics and common Bluetooth problems.
+  - name: Supported devices
+    url: https://github.com/KifKick/ha-switchbot-ble#supported-devices
+    about: Models and features the integration covers today.
