@@ -225,3 +225,31 @@ def test_curtain_track_4_is_added_like_a_lock() -> None:
               patch.object(CurtainTrack4, "disconnect", AsyncMock())):
             assert asyncio.run(config_flow.verify_key(adv, "ab", "00" * 16)) == error
     assert asyncio.run(config_flow.verify_key(adv, "ab", "xyz")) == "encryption_key_invalid"
+
+
+def test_candle_warmer_lamp_cloud_import_creates_an_entry() -> None:
+    """W1123000 in the account list is the Candle; the key fetched from the
+    account is confirmed with the status read and the entry is created."""
+    from custom_components.ha_switchbot_ble.sbble.devices.lights.candle_warmer_lamp import (
+        CandleWarmerLamp,
+    )
+
+    account = Account(MagicMock(), "tok")
+    items = {"Items": [{"device_mac": "AABBCCDDEEFF",
+                        "device_detail": {"device_type": "W1123000"}}]}
+    with (patch.object(Account, "_region_host", AsyncMock(return_value="host")),
+          patch.object(Account, "_call", AsyncMock(return_value=items))):
+        assert asyncio.run(account.devices()) == {"AA:BB:CC:DD:EE:FF": Model.CANDLE_WARMER_LAMP}
+
+    flow = _flow()
+    flow._adv = Advertisement(BLE.address, Model.CANDLE_WARMER_LAMP, "Candle Warmer Lamp", {},
+                              -60, True, BLE)
+    key = {"key_id": "ab", "encryption_key": "00" * 16}
+    request = AsyncMock(return_value=bytes.fromhex("06 80 1e"))
+    with (patch.object(CandleWarmerLamp, "request", request),
+          patch.object(CandleWarmerLamp, "disconnect", AsyncMock())):
+        result = asyncio.run(flow.async_step_encrypted_key(key))
+    assert request.call_args_list[0].args == ("570F4A01",)
+    assert result["type"] == "create_entry"
+    assert result["data"]["sensor_type"] == "candle_warmer_lamp"
+    assert result["data"]["key_id"] == "ab"

@@ -1668,7 +1668,7 @@ def test_light_settings_read_per_family() -> None:
     # Candle: no music, no speed
     dev = _light(CandleWarmerLamp, [bytes.fromhex("01 00 0a"), bytes.fromhex("01 01"), TIMER_REPLY])
     run(dev.read_settings())
-    assert sent(dev) == ["570003", "570f4a02", "570f4a05"] and dev.data["power_on_state"] == "on"
+    assert sent(dev) == ["57000300", "570f4a02", "570f4a05"] and dev.data["power_on_state"] == "on"
 
 
 def test_light_settings_writes() -> None:
@@ -1886,3 +1886,86 @@ def test_light_segment_mode_is_colour() -> None:
     for cls in (StripLight3, RgbicwwStripLight, LightStrip):
         assert _light(cls, data={"color_mode": 1}).color_mode is ColorMode.RGB
 
+
+# --- Candle Warmer Lamp (docs/candle-warmer-lamp.md; app 10.12, no device tested) ------
+
+
+def test_candle_frames() -> None:
+    # on / off: the 570F49 form we always sent; the app sends 570101 / 570102 (?)
+    dev = _light(CandleWarmerLamp, [b"\x01", bytes.fromhex("01 80 1e")] * 2)
+    run(dev.turn_on())
+    run(dev.turn_off())
+    assert sent(dev) == ["570f490101", "570f4a01", "570f490102", "570f4a01"]
+    # brightness: the reply is the 3-byte status, no read afterwards
+    dev = _light(CandleWarmerLamp, [bytes.fromhex("01 80 4b")])
+    assert run(dev.set_brightness(75))
+    assert sent(dev) == ["570f4901144b"] and dev.data == {"isOn": True, "brightness": 75}
+    # no colour, no colour temperature, no effects
+    for method, args in (("set_rgb", (50, 1, 2, 3)), ("set_color_temp", (50, 3000))):
+        with pytest.raises(OperationError):
+            run(getattr(_light(CandleWarmerLamp), method)(*args))
+    assert _light(CandleWarmerLamp).effect_keys() == []
+
+
+def test_candle_firmware_read() -> None:
+    # 57000300 as the app (WoFloorLampFirmwareInfoCase); the other lights keep 570003
+    dev = _light(CandleWarmerLamp, [bytes.fromhex("01 00 0b")])
+    assert run(dev.read_firmware()) == 1.1
+    assert sent(dev) == ["57000300"]
+    dev = _light(CandleWarmerLamp, [bytes.fromhex("01 00 0b"), bytes.fromhex("01 80 1e")])
+    assert run(dev.get_basic_info()) == {"isOn": True, "brightness": 30, "firmware": 1.1}
+    assert sent(dev) == ["57000300", "570f4a01"]
+    for cls in (LightStrip, StripLight3, FloorLamp, NeonLamp, *RGBIC_LIGHTS):
+        assert cls.firmware_command == "570003" and cls.basic_info_commands[0] == "570003"
+
+
+def test_candle_short_status() -> None:
+    # 3 bytes are enough ([1] bit 7 on, [2] brightness); the rest is ignored
+    for reply, data in (("01 80 1e", {"isOn": True, "brightness": 30}),
+                        ("06 64", None),  # too short
+                        ("80 00 64 ff ff", {"isOn": False, "brightness": 100})):
+        dev = _light(CandleWarmerLamp, [bytes.fromhex(reply)])
+        assert run(dev.read_status()) == data
+
+
+@pytest.mark.parametrize(("status", "ok"), [
+    (0x01, True), (0x06, True), (0x0C, True), (0x80, True), (0xFE, True),
+    (0x00, False), (0x05, False), (0x07, False), (0x7F, False), (0xFF, False)])
+def test_candle_reply_acceptance(status: int, ok: bool) -> None:
+    dev = _light(CandleWarmerLamp, [bytes((status, 0x80, 0x1E))])
+    assert run(dev.read_status()) == ({"isOn": True, "brightness": 30} if ok else None)
+
+
+def test_candle_power_loss() -> None:
+    dev = _light(CandleWarmerLamp, [bytes.fromhex("01 00 0a"), bytes.fromhex("01 02"),
+                                    TIMER_REPLY, b"\x01", b"\x01", b"\x01"])
+    run(dev.read_settings())
+    assert dev.data["power_on_state"] == "off"
+    for state in ("last_state", "on", "off"):
+        run(dev.set_power_on_state(state))
+    assert sent(dev)[3:] == ["570f490200", "570f490201", "570f490202"]
+    dev = _light(CandleWarmerLamp, [b"\x05"])
+    with pytest.raises(OperationError):
+        run(dev.set_power_on_state("on"))
+
+
+def test_candle_advertisement_timer_flag() -> None:
+    adv = _strip_adv("011122b8", "09" "1e" "00")
+    assert adv.model is Model.CANDLE_WARMER_LAMP
+    assert adv.data == {"sequence_number": 9, "isOn": False, "brightness": 30,
+                        "timer_running": False}
+    assert _strip_adv("001122b8", "09" "e4" "80").data["timer_running"] is True
+
+
+def test_candle_key_check_reads_the_status() -> None:
+    # the Candle confirms a key with 570F4A01 and its own acceptance, not 5702
+    dev = make(CandleWarmerLamp, [bytes.fromhex("06 80 1e")])
+    run(dev.verify_key())
+    assert sent(dev) == ["570f4a01"]
+    dev = make(CandleWarmerLamp, [b"\x05"])
+    with pytest.raises(OperationError):
+        run(dev.verify_key())
+    # the strips are unchanged: 5702
+    dev = make(StripLight3, [bytes.fromhex("01 64 0a")])
+    run(dev.verify_key())
+    assert sent(dev) == ["5702"]

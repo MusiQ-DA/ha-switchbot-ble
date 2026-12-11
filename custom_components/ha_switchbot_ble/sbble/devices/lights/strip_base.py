@@ -395,11 +395,22 @@ class EncryptedStripBase(LightStripBase, EncryptedDevice):
 
     status_replies = frozenset({"03", "11", "12", "14"})
     timer_end_time = False
+    # confirm a new key with the status read (570F4A01, the light's own reply
+    # acceptance) instead of 5702, which the app does not send to these lights
+    # (?); only where the model's note asks for it (Candle Warmer Lamp)
+    verify_with_status: ClassVar[bool] = False
 
     def _accepted(self, reply: bytes) -> bool:
         if not reply:
             raise OperationError(f"{self.name}: no reply")
         return bool(floor_lamp_accepted(reply[0]))
+
+    async def verify_key(self) -> None:
+        if not self.verify_with_status:
+            await super().verify_key()
+            return
+        if await self.read_status() is None:
+            raise OperationError(f"{self.name}: reading the status failed")
 
 
 def parse_strip_cw(offset: int):
