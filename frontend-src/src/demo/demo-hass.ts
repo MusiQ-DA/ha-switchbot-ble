@@ -1,11 +1,12 @@
 /**
- * Demo mode: simulated locks, keypad, plug and sensors that live only in the
+ * Demo mode: simulated locks, keypad, plug, lights and sensors that live only in the
  * browser. Every SwitchBot websocket call, entity state and service of the
  * panel is answered here; real devices are not shown and nothing is sent to
  * any device.
  */
 
 import { WS } from "../api";
+import { LIGHT_DEVICES, lightEffectLabel, lightService, setupLightDemo } from "./demo-lights";
 import { COVER_DEVICES, coverAction, coverEvent, coverService, coverSubscribe, setupCoverDemo } from "./demo-covers";
 import {
   LOCK_DEVICES,
@@ -53,7 +54,7 @@ const FEATURES = {
 /** Product names as the backend sends them (``model_name``), by the demo devices' model. */
 const PRODUCT_NAMES: Record<string, string> = {
   keypad: "Keypad", plug_mini_eu: "Plug Mini (EU)", garage_door_opener: "Garage Door Opener",
-  bulb: "Color Bulb", strip_light_3: "Strip Light 3", bot: "Bot", relay_switch_1pm: "Relay Switch 1PM",
+  bulb: "Color Bulb", bot: "Bot", relay_switch_1pm: "Relay Switch 1PM",
   evaporative_humidifier: "Evaporative Humidifier", circulator_fan: "Circulator Fan",
   standing_fan: "Standing Fan", circulator_fan_pro: "Circulator Fan Pro", air_purifier_us: "Air Purifier US",
   air_purifier_table_us: "Air Purifier Table US", k10_pro_vacuum: "K10+ Pro Vacuum",
@@ -77,7 +78,6 @@ const DEVICES: SwitchbotDevice[] = ([
     [
       ["garage", "Garage Door Opener", "garage_door_opener", "switch"],
       ["bulb", "Color Bulb", "bulb", "light"],
-      ["strip", "Strip Light 3", "strip_light_3", "light"],
       ["bot", "Bot", "bot", "switch"],
       ["relay", "Relay Switch 1PM", "relay_switch_1pm", "switch"],
       ["humidifier", "Evaporative Humidifier", "evaporative_humidifier", "appliance"],
@@ -100,6 +100,7 @@ const DEVICES: SwitchbotDevice[] = ([
     }),
   ),
   ...COVER_DEVICES,
+  ...LIGHT_DEVICES,
   {
     entry_id: "demo_hub2", device_id: "demo-hub2", name: "Hub 2 (demo)", model: "hub2",
     address: "DE:MO:00:00:00:08", available: true, kind: "sensor", features: { ...FEATURES, correction: true },
@@ -194,7 +195,7 @@ setupLockDemo({ setEntity: (id, st, attrs) => setEntity(id, st, attrs) });
 setupCoverDemo({ entity, setEntity: (id, st, attrs) => setEntity(id, st, attrs), getEntity: (id) => ENTITIES[id] });
 entity("cover.garage_demo", "demo-garage", "", "closed", { supported_features: 3, device_class: "garage" });
 entity("light.bulb_demo", "demo-bulb", "", "on", { brightness: 180, color_mode: "rgb", supported_color_modes: ["rgb"] });
-entity("light.strip_demo", "demo-strip", "", "off", { color_mode: "rgb", supported_color_modes: ["rgb"] });
+setupLightDemo({ entity, setEntity: (id, st, attrs) => setEntity(id, st, attrs), getEntity: (id) => ENTITIES[id] });
 entity("switch.bot_demo", "demo-bot", "", "off");
 entity("sensor.bot_demo_battery", "demo-bot", ["Battery", "Bateria"], "95", BATTERY);
 entity("switch.relay_demo", "demo-relay", "", "on");
@@ -671,6 +672,7 @@ function demoService(domain: string, service: string, data: Record<string, any>)
   const e = ENTITIES[id];
   if (!e) return false;
   if ((domain === "cover" || domain === "button") && coverService(domain, service, data)) return true;
+  if (lightService(domain, service, data)) return true;
   if (domain === "switch") setEntity(id, service === "turn_on" ? "on" : "off");
   else if (domain === "select") setEntity(id, data.option);
   else if (domain === "number") {
@@ -801,6 +803,16 @@ export function demoHass(real: HomeAssistant): HomeAssistant {
     return unit ? `${value} ${unit}` : value;
   };
 
+  const formatEntityAttributeValue = (stateObj: HassEntityState, attribute: string, value?: unknown): string => {
+    const v = value ?? stateObj.attributes[attribute];
+    const label = attribute === "effect" ? lightEffectLabel(stateObj.entity_id, String(v)) : undefined;
+    if (label) return tr(label);
+    if (real.formatEntityAttributeValue && !ENTITIES[stateObj.entity_id]) {
+      return real.formatEntityAttributeValue(stateObj, attribute, value);
+    }
+    return String(v ?? "");
+  };
+
   const connection = new Proxy(real.connection, {
     get(c, p) {
       if (p === "subscribeMessage") return subscribeMessage;
@@ -822,6 +834,8 @@ export function demoHass(real: HomeAssistant): HomeAssistant {
           return entities;
         case "formatEntityState":
           return formatEntityState;
+        case "formatEntityAttributeValue":
+          return formatEntityAttributeValue;
         case "sbDemo":
           return true;
         case "sbDemoEvent":

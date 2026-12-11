@@ -1,6 +1,6 @@
 # SwitchBot light strips: app protocol
 
-Products: Light Strip (legacy, model `r`), Strip Light 3 (W1102001), Floor Lamp (W1102000), RGB Neon Rope Light / "Neon Lamp" (W1102002, **not supported yet**), RGBICWW Strip Light, RGBICWW Floor Lamp, RGBICWW Light Bars (W1163000), Permanent Outdoor Light, RGBIC Neon Rope Light, RGBIC Neon Wire Rope Light (W1102003-W1102007). Candle Warmer Lamp (W1123000) reuses the floor-lamp frames but is a separate family (`impl/candlelamp` in the app); it is covered here only where it shares them.
+Products: Light Strip (legacy, model `r`), Strip Light 3 (W1102001), Floor Lamp (W1102000), RGB Neon Rope Light / "Neon Lamp" (W1102002), RGBICWW Strip Light, RGBICWW Floor Lamp, RGBICWW Light Bars (W1163000), Permanent Outdoor Light, RGBIC Neon Rope Light, RGBIC Neon Wire Rope Light (W1102003-W1102007). Candle Warmer Lamp (W1123000) reuses the floor-lamp frames but is a separate family (`impl/candlelamp` in the app); it is covered here only where it shares them.
 
 Analysis of 2026-12-10. Source: the SwitchBot app 10.12 (native code, packages `striplight`, `floorlamp`, `candlelamp`; advertisement rules in `assets/jsCode/ble_parse_rule.json`). There is no RN plugin for these lights. Nothing was tested on a device. **(?)** marks items that are not proven.
 
@@ -9,6 +9,18 @@ Encryption: the legacy Light Strip is plain; every other model here is always en
 **Our code:**
 - Library: `sbble/devices/lights/` (`light_base.py`, `strip_base.py`, `rgbic_base.py`, one module per model).
 - Integration: `light.py`.
+
+## Status (2026-12-11)
+
+Done after this analysis (none of it tested on a device; **(?)** items stay open):
+- **Bugs 1-6 fixed.** Unknown modes map to UNKNOWN (no exception). Mode 1 (segments) is shown as colour (RGB), as in the app **(?)**. Scenes go out with the current brightness. The floor-lamp family accepts 01/06/0C/80-FE. RGBIC effects send their colours, then the speed once, with the cloud's values. The running scene/effect is read back after start-up, every 6 h and with the *Refresh settings* button. An unknown effect is `None`. CT is reported only with a white mode on CT models. Built-in scenes and effects are data in `sbble/devices/lights/presets.py` (app order, the cloud's colours and speeds). A test parses section 5 of this file against them.
+- **Neon Lamp (W1102002)** added: Strip Light 3 protocol, RGB only. `CLOUD_MODELS` now has W1102002/5/6/7 and W1123000.
+- **Advertisements:** colour temperature, timer flag and colour preview (the light's `color_preview` attribute) are parsed.
+- **Status from replies:** a set command's reply is parsed as the status only for the sub-commands where that is confirmed (03, 14; encrypted family also 11, 12); otherwise the status is read as before.
+- **Settings entities** (`catalog/lights.py`): power-on state, off timer (minutes, 0 cancels) with fade, timer running, music mode with sensitivity, scene speed (scene strips), effect speed and music style (RGBIC), LED count (RGBICWW Strip Light, Permanent Outdoor Light, firmware raw ≥ 7), *Refresh settings*. The Candle Warmer Lamp gets power-on state, timer and refresh only.
+- **Panel:** a card with the device drawn in its colours, brightness and effect list; demo devices for every family.
+- Not done: segment control, custom scenes/effects (app editors), schedules (cloud). The mismatches below are unchanged and need a device.
+- Open (?) in the code: legacy timer is an end time and the others a duration; music off returns to the last colour; scene speed resends the running built-in scene; legacy scenes might take 4 colours per packet; the music sensitivity default (100).
 
 ## Summary: our code against the app
 

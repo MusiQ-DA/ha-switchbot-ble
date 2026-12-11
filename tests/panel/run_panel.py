@@ -120,6 +120,56 @@ async def main(out: Path) -> int:
             await c(page, "[data-act=home]")
             return ok
 
+        # ------------------------------------------------- demo lights
+        LIGHTS = ["demo_lightstrip", "demo_striplight3", "demo_floorlamp", "demo_neonlamp", "demo_rgbicwwstrip",
+                  "demo_lightbars", "demo_outdoor", "demo_neonrope", "demo_candle"]
+
+        async def light_state(page, entity_id):
+            return await page.evaluate(f"document.getElementById('p')._h.states['{entity_id}']")
+
+        async def light_demos(page, theme):
+            for entry in LIGHTS:
+                await open_device(page, entry)
+                await page.wait_for_timeout(300)
+                check(await page.locator("#p sb-light-card svg.lightart").count() == 1, f"{entry} has its drawing", failures)
+                await shot(page, f"40_{entry}_overview_{theme}")
+                if theme == "light" and entry in ("demo_striplight3", "demo_rgbicwwstrip"):
+                    await tab(page, "settings")
+                    await shot(page, f"41_{entry}_settings_{theme}")
+                    await tab(page, "overview")
+                await back(page)
+            if theme != "light":
+                return
+            # RGBIC effect from the list, brightness, music mode
+            await open_device(page, "demo_neonrope")
+            card = "#p sb-light-card"
+            opts = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.value)")
+            check(opts[1:4] == ["romance", "energy", "heartbeat"] and len(opts) == 27,
+                  f"RGBIC effects in app order ({opts[:4]}, {len(opts)})", failures)
+            await page.locator(f"{card} select").select_option("rainbow")
+            await page.wait_for_timeout(500)
+            st = await light_state(page, "light.neonrope_demo")
+            check(st["state"] == "on" and st["attributes"]["effect"] == "rainbow"
+                  and len(set(st["attributes"]["color_preview"])) > 1, f"effect starts the rope ({st['attributes']})", failures)
+            await page.locator(f"{card} input[type=range]").evaluate(
+                "e => { e.value = 30; e.dispatchEvent(new Event('change')); }")
+            await page.wait_for_timeout(500)
+            st = await light_state(page, "light.neonrope_demo")
+            check(st["attributes"]["brightness"] == 77, f"brightness 30 % ({st['attributes']['brightness']})", failures)
+            await shot(page, f"42_demo_neonrope_rainbow_{theme}")
+            await page.locator('#p sb-entity-row sb-switch').nth(1).click()
+            await page.wait_for_timeout(500)
+            music = await light_state(page, "switch.neonrope_demo_music")
+            st = await light_state(page, "light.neonrope_demo")
+            check(music["state"] == "on" and st["attributes"]["effect"] is None, f"music mode on ({music['state']})", failures)
+            await shot(page, f"42_demo_neonrope_music_{theme}")
+            await back(page)
+            # scenes: Strip Light 3 list and names
+            await open_device(page, "demo_striplight3")
+            labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
+            check(labels[1] == "Boże Narodzenie" and len(labels) == 17, f"scenes labelled in Polish ({labels[:3]})", failures)
+            await back(page)
+
         async def cover_wizards(page, theme):
             # Curtain 3, U rail: Smart (firmware 2.2: pull to start), then Smart Correction
             await open_wizard(page, "demo_c3u", "smart", theme)
@@ -1012,7 +1062,7 @@ async def main(out: Path) -> int:
         await p.wait_for_timeout(300)
         await shot(p, "17_demo_devices")
         names = await p.locator("#p a.item .headline").all_inner_texts()
-        check(all(n.endswith("(demo)") for n in names) and len(names) == 40, f"demo shows only demo devices ({len(names)})", failures)
+        check(all(n.endswith("(demo)") for n in names) and len(names) == 48, f"demo shows only demo devices ({len(names)})", failures)
         groups = await p.locator("#p h2.card-header").all_inner_texts()
         check(groups == ["Zamki", "Klawiatury", "Zasłony i rolety", "Oświetlenie", "Przełączniki", "Gniazdka",
                          "Urządzenia domowe", "Czujniki"], f"demo groups {groups}", failures)
@@ -1118,6 +1168,7 @@ async def main(out: Path) -> int:
         await p.locator('#p sb-lock-calibration [data-act="cancel"]').click()
         await p.wait_for_timeout(400)
         await back(p)
+        await light_demos(p, "light")
         await lock_wizards(p, "light")
         await cover_wizards(p, "light")
         await p.locator("#p .demo-toggle").click()
@@ -1133,6 +1184,7 @@ async def main(out: Path) -> int:
         await shot(p, "21_dark_narrow_auto")
         await p.locator("#p .demo-toggle").click()
         await p.wait_for_timeout(300)
+        await light_demos(p, "dark")
         await lock_wizards(p, "dark")
         await cover_wizards(p, "dark")
         await shot(p, "32_dark_narrow_cover_list")

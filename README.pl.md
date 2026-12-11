@@ -12,7 +12,7 @@
 
 ---
 
-**SwitchBot BLE (extended)** (domena `ha_switchbot_ble`) to samodzielna integracja urządzeń SwitchBot przez Bluetooth. Obsługuje 71 modeli: czujniki, zamki i keypady, zasłony i rolety, gniazdka i przekaźniki, oświetlenie, oczyszczacze, wentylatory, nawilżacze, termostaty grzejnikowe, huby i odkurzacze.
+**SwitchBot BLE (extended)** (domena `ha_switchbot_ble`) to samodzielna integracja urządzeń SwitchBot przez Bluetooth. Obsługuje 72 modele: czujniki, zamki i keypady, zasłony i rolety, gniazdka i przekaźniki, oświetlenie, oczyszczacze, wentylatory, nawilżacze, termostaty grzejnikowe, huby i odkurzacze.
 
 W porównaniu z wbudowaną integracją SwitchBot ma:
 
@@ -81,7 +81,7 @@ Opcja **Przejmij z wbudowanej integracji SwitchBot** przenosi urządzenie razem 
 | Keypady | Keypad, Keypad Touch, Keypad Vision, Keypad Vision Pro | alarmy i blokady, ustawienia, historia z nazwami kodów, kody PIN i karty NFC w panelu |
 | Zasłony i rolety | Curtain, Curtain 3 (szyna U, szyna I, drążek), Curtain Track 4, Roller Shade, Blind Tilt | ruch jak w aplikacji, tryby ruchu (wydajny, QuietDrift, cichy), kierunek ruchu na żywo, Touch & Go, ładowanie i panel słoneczny, alarmy, typ montażu, kierunek zwijania, układ lameli; kreatory kalibracji i korekty trasy w panelu |
 | Przełączniki i gniazdka | Bot, Plug Mini (EU, US, JP), Relay Switch 1, Relay Switch 1PM, Relay Switch 2PM, Garage Door Opener | Plug Mini (EU): LED i stan po zaniku zasilania |
-| Oświetlenie | Color Bulb, Light Strip, Strip Light 3, Ceiling Light, Ceiling Light Pro, Floor Lamp, Candle Warmer Lamp, RGBICWW Strip Light, RGBICWW Floor Lamp, RGBICWW Light Bars, Permanent Outdoor Light, RGBIC Neon Rope Light, RGBIC Neon Wire Rope Light | — |
+| Oświetlenie | Color Bulb, Light Strip, Strip Light 3, Ceiling Light, Ceiling Light Pro, Floor Lamp, RGB Neon Rope Light (Neon Lamp), Candle Warmer Lamp, RGBICWW Strip Light, RGBICWW Floor Lamp, RGBICWW Light Bars, Permanent Outdoor Light, RGBIC Neon Rope Light, RGBIC Neon Wire Rope Light | taśmy LED: sceny i efekty z nazwami, kolorami i kolejnością z aplikacji, bieżący efekt odczytywany z urządzenia, temperatura barwy i podgląd kolorów z rozgłoszeń, stan po zaniku prądu, wyłącznik czasowy z wygaszaniem, tryb muzyki (czułość; RGBIC: styl), tempo scen i prędkość efektów, liczba diod (RGBICWW Strip Light, Permanent Outdoor Light); w panelu rysunek urządzenia w jego kolorach |
 | Klimat | Smart Radiator Thermostat, Climate Panel | termostat: temperatury trybów, kalibracja, szybkie grzanie, wykrywanie okna, zawór, usterki |
 | Powietrze | Air Purifier (US, JP), Air Purifier Table (US, JP), Circulator Fan, Circulator Fan Pro, Standing Fan, Humidifier, Evaporative Humidifier | sygnał dźwiękowy, wyłącznik czasowy, blokada rodzicielska, wyświetlacz, czujniki usterek, cisza nocna… |
 | Huby i piloty | Hub 2, Hub 3, Hub Mini (Matter), Remote, Universal Remote | — |

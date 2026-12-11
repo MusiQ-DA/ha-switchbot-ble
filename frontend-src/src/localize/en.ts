@@ -98,6 +98,11 @@ export const en = {
       lowbatt: "Low battery",
     } as Record<string, string>,
   },
+  light: {
+    brightness: "Brightness",
+    effect: "Effect",
+    no_effect: "— none —",
+  },
   sensor: {
     intro:
       "Correct readings that differ from a trusted reference. The offset is added in Home Assistant to the value the sensor sends; the device and the SwitchBot app are not changed.",
