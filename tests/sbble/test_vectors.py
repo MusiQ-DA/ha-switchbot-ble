@@ -8,6 +8,8 @@ Commands are captured at ``Device._exchange`` (plain payloads, above encryption)
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
+import re
 from typing import Any
 from unittest.mock import AsyncMock, Mock
 
@@ -61,6 +63,36 @@ from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_history imp
     parse_keypad_record,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_touch import KeypadTouch
+from custom_components.ha_switchbot_ble.sbble.devices.lights.candle_warmer_lamp import (
+    CandleWarmerLamp,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.floor_lamp import FloorLamp
+from custom_components.ha_switchbot_ble.sbble.devices.lights.light_base import ColorMode
+from custom_components.ha_switchbot_ble.sbble.devices.lights.light_strip import LightStrip
+from custom_components.ha_switchbot_ble.sbble.devices.lights.permanent_outdoor_light import (
+    PermanentOutdoorLight,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.presets import (
+    RGBIC_EFFECTS,
+    STRIP_SCENES,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbic_neon_rope_light import (
+    RgbicNeonRopeLight,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbic_neon_wire_rope_light import (
+    RgbicNeonWireRopeLight,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_floor_lamp import (
+    RgbicwwFloorLamp,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_light_bars import (
+    RgbicwwLightBars,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_strip_light import (
+    RgbicwwStripLight,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.strip_base import StripLightColorMode
+from custom_components.ha_switchbot_ble.sbble.devices.lights.strip_light_3 import StripLight3
 from custom_components.ha_switchbot_ble.sbble.devices.locks.lock import Lock
 from custom_components.ha_switchbot_ble.sbble.devices.locks.lock2 import night_mode
 from custom_components.ha_switchbot_ble.sbble.devices.locks.lock_base import (
@@ -1431,3 +1463,188 @@ def test_cover_settings_reads() -> None:
     assert sent(bt) == ["5702", "570f460100", "570f460402", "570f46040300"]
     assert bt.data["charge_status"] == "solar_full" and bt.data["solar_panel"] is True
     assert bt.data["motor_mode"] == "quiet" and bt.data["move_state"] == "stopped"
+
+
+# ============================================================================
+# light strips (docs/light-strips.md; app 10.12, no device tested)
+# ============================================================================
+
+DOC = Path(__file__).parents[2] / "docs" / "light-strips.md"
+RGBIC_LIGHTS = (RgbicwwStripLight, RgbicwwFloorLamp, RgbicwwLightBars, PermanentOutdoorLight,
+                RgbicNeonRopeLight, RgbicNeonWireRopeLight)
+SCENE_LIGHTS = (LightStrip, StripLight3, FloorLamp)
+FAMILY = (StripLight3, FloorLamp, CandleWarmerLamp, *RGBIC_LIGHTS)  # the app's floor-lamp family
+
+
+def _light(cls, replies=(), data: dict[str, Any] | None = None):
+    """A light with its own update() (operations read the status themselves)."""
+    device = make(cls, replies, data, encrypted=cls is not LightStrip)
+    del device.update  # the class's update again
+    return device
+
+
+def _doc_rows(heading: str) -> list[tuple[str, int, int, list[str]]]:
+    """(our key, id / animation, speed, colours) of a section 5 table, in list order."""
+    if not DOC.exists():
+        pytest.skip("docs/ not available")
+    text = DOC.read_text()
+    part = text[text.index(heading):]
+    part = part[:part.find("\n### ", 1) if "\n### " in part[1:] else None]
+    rows = []
+    for line in part.splitlines():
+        if m := re.match(r"\| \d+ \| [^|]+ \| `(\w+)` \| (\d+)[^|]*\| (\d+) \| (.*) \|$", line):
+            rows.append((m[1], int(m[2]), int(m[3]), re.findall(r"`([0-9A-F]{6})`", m[4])))
+    return rows
+
+
+def _chunks(colours: list[str]) -> list[tuple[int, str]]:
+    return [(i, "".join(colours[i:i + 3]).lower()) for i in range(0, len(colours), 3)]
+
+
+def test_light_effects_match_the_doc_tables() -> None:
+    """All 26 RGBIC effects: colour packets, then the speed once (cloud rate)."""
+    rows = _doc_rows("### Default RGBIC effects")
+    assert len(rows) == 26
+    for cls in RGBIC_LIGHTS:
+        assert _light(cls).effect_keys() == [r[0] for r in rows]  # the app's order
+    for key, effect_id, speed, colours in rows:
+        dev = _light(RgbicwwStripLight, [b"\x01"] * 8, {"brightness": 40})
+        assert run(dev.set_effect(key))
+        n = len(colours)
+        expected = [f"570f490d01{effect_id & 0xFF:02x}{(effect_id >> 8) << 4 | n:02x}{o:02x}{rgb}"
+                    for o, rgb in _chunks(colours)]
+        expected.append(f"570f490d03{speed:02x}")
+        assert sent(dev)[:-1] == expected, key
+        assert sent(dev)[-1] == "570f4a01"  # the effect reply carries no status
+
+
+def test_light_scenes_match_the_doc_tables() -> None:
+    """All 16 scenes: header with the current brightness, then 3-colour packets."""
+    rows = _doc_rows("### Default strip scenes")
+    assert len(rows) == 16
+    for cls in SCENE_LIGHTS:
+        assert _light(cls).effect_keys() == [r[0] for r in rows]
+    for key, anim, rate, colours in rows:
+        for cls in SCENE_LIGHTS:
+            dev = _light(cls, [b"\x01"] * 8, {"brightness": 35})
+            assert run(dev.set_effect(key))
+            n = len(colours)
+            expected = [f"570f49070200{anim:02x}23{rate:02x}",
+                        *(f"570f49070100{n:02x}{o:02x}{rgb}" for o, rgb in _chunks(colours))]
+            assert sent(dev)[:-1] == expected, (cls.__name__, key)
+
+
+def test_light_preset_tables_against_literal_frames() -> None:
+    """A few frames written out (sunset scene at 60 %, Christmas effect)."""
+    sunset = next(p for p in STRIP_SCENES if p.key == "sunset")
+    christmas = next(p for p in RGBIC_EFFECTS if p.key == "christmas")
+    assert len(STRIP_SCENES) == 16 and len(RGBIC_EFFECTS) == 26
+    assert sunset.name == "Sunset" and christmas.mode == 0x38
+    dev = _light(StripLight3, [b"\x01"] * 6, {"brightness": 60})
+    run(dev.set_effect("Sunset"))
+    assert sent(dev)[:4] == ["570f49070200033c3c", "570f490701000900ff9000ed8c04dd5800",
+                             "570f490701000903ff2e008e0b004f0500",
+                             "570f4907010009063f0010270056140033"]
+    dev = _light(PermanentOutdoorLight, [b"\x01"] * 6)
+    run(dev.set_effect("christmas"))
+    assert sent(dev)[:3] == ["570f490d01380400dc143c228b22daa520", "570f490d0138040332cd32",
+                             "570f490d0364"]
+
+
+def test_light_scene_brightness() -> None:
+    # unknown brightness: the old fixed 60 %; explicit brightness wins; never 0
+    dev = _light(LightStrip, [b"\x01"] * 4)
+    run(dev.set_effect("christmas"))
+    assert sent(dev)[0] == "570f49070200033c01"
+    dev = _light(StripLight3, [b"\x01"] * 4, {"brightness": 35})
+    run(dev.set_effect("christmas", 80))
+    assert sent(dev)[0] == "570f49070200035001"
+    dev = _light(FloorLamp, [b"\x01"] * 4, {"brightness": 35})
+    run(dev.set_effect("christmas", 0))
+    assert sent(dev)[0] == "570f49070200030101"
+    # RGBIC effects carry no brightness: one asked for follows them
+    dev = _light(RgbicwwLightBars, [b"\x01"] * 4 + [b"\x01"])
+    run(dev.set_effect("romance", 30))
+    assert sent(dev) == ["570f490d01350100ff10ee", "570f490d0364", "570f4901141e", "570f4a01"]
+    with pytest.raises(ValueError):
+        run(_light(StripLight3).set_effect("christmas", 101))
+
+
+def test_light_unknown_modes_are_unknown() -> None:
+    assert StripLightColorMode(8) is StripLightColorMode.UNKNOWN
+    assert StripLightColorMode(1) is StripLightColorMode.SEGMENTED
+    assert StripLightColorMode(7) is StripLightColorMode.EFFECT
+    for cls in (LightStrip, StripLight3, FloorLamp, RgbicwwStripLight):
+        for mode in range(16):
+            dev = _light(cls, data={"color_mode": mode})
+            assert dev.color_mode in ColorMode, (cls.__name__, mode)
+        assert _light(cls, data={"color_mode": 9}).color_mode is ColorMode.OFF
+        assert _light(cls, data={"color_mode": 7}).color_mode is ColorMode.EFFECT
+
+
+@pytest.mark.parametrize("status, ok", [
+    (0x01, True), (0x06, True), (0x0C, True), (0x80, True), (0x81, True), (0xFE, True),
+    (0x00, False), (0x02, False), (0x05, False), (0x07, False), (0x0E, False), (0x7F, False),
+    (0xFF, False),
+])
+def test_light_reply_acceptance(status: int, ok: bool) -> None:
+    for cls in FAMILY:
+        assert _light(cls)._accepted(bytes([status])) is ok, cls.__name__
+    assert _light(LightStrip)._accepted(bytes([status])) is (status == 0x01)
+
+
+# 570F4A01 layout: [1] bit 7 on, [2] brightness, [3..5] RGB, [7..8] K, [9] colour index, [10] mode
+STATUS = bytes.fromhex("01" "80" "32" "ff8000" "00" "0bb8" "ff" "06")  # on, 50 %, 3000 K, white
+
+
+def test_light_state_from_the_set_reply() -> None:
+    # floor-lamp family: colour, colour temperature, brightness answer with the status
+    for method, args, frame in (("set_rgb", (50, 255, 128, 0), "570f49011232ff8000"),
+                                ("set_color_temp", (50, 3000), "570f490111320bb8"),
+                                ("set_brightness", (50,), "570f49011432")):
+        dev = _light(StripLight3, [b"\x06" + STATUS[1:]])
+        assert run(getattr(dev, method)(*args))
+        assert sent(dev) == [frame]  # no read afterwards
+        assert dev.data["brightness"] == 50 and dev.color_temp == 3000 and dev.rgb == (255, 128, 0)
+        assert dev.color_mode is ColorMode.COLOR_TEMP
+    # a short reply: read the status
+    dev = _light(RgbicwwStripLight, [b"\x01", STATUS])
+    run(dev.set_rgb(50, 1, 2, 3))
+    assert sent(dev) == ["570f49011232010203", "570f4a01"]
+    # on / off (reply layout not known): status read, never the firmware
+    dev = _light(FloorLamp, [b"\x01", STATUS])
+    run(dev.turn_on())
+    assert sent(dev) == ["570f490101", "570f4a01"] and dev.on is True
+    # legacy strip: brightness answers with the status, colour does not (app 10.12)
+    dev = _light(LightStrip, [STATUS])
+    run(dev.set_brightness(50))
+    assert sent(dev) == ["570f49011432"]
+    dev = _light(LightStrip, [b"\x01", STATUS])
+    run(dev.set_rgb(50, 255, 128, 0))
+    assert sent(dev) == ["570f49011232ff8000", "570f4a01"]
+    # Candle: the status is 3 bytes
+    dev = _light(CandleWarmerLamp, [bytes.fromhex("06 80 1e")])
+    assert run(dev.set_brightness(30))
+    assert sent(dev) == ["570f4901141e"] and dev.data == {"isOn": True, "brightness": 30}
+
+
+def test_light_update_reads_status_only_and_firmware_with_settings() -> None:
+    dev = _light(StripLight3, [STATUS, bytes.fromhex("01 00 2a")])
+    run(dev.update())
+    assert sent(dev) == ["570f4a01"] and "firmware" not in dev.data
+    run(dev.read_settings())
+    assert sent(dev)[1:] == ["570003"] and dev.data["firmware"] == 4.2
+    candle = _light(CandleWarmerLamp, [bytes.fromhex("01 85")])  # too short: ignored
+    run(candle.update())
+    assert candle.data == {}
+
+
+def test_light_colour_temperature_only_with_white() -> None:
+    for cls in (LightStrip, RgbicNeonRopeLight, RgbicNeonWireRopeLight, CandleWarmerLamp):
+        dev = _light(cls, [STATUS])
+        run(dev.update())
+        assert dev.color_temp is None and "cw" not in dev.data, cls.__name__
+    dev = _light(RgbicwwFloorLamp, [STATUS])
+    run(dev.update())
+    assert dev.color_temp == 3000
+

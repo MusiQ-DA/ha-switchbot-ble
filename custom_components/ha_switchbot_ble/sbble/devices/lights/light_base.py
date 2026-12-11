@@ -114,15 +114,16 @@ class LightBase(Device):
     def max_temp(self) -> int:
         return MAX_TEMP
 
+    def effect_keys(self) -> list[str]:
+        """Effect names, in the app's order."""
+        return list(self.effects)
+
     @property
     def get_effect_list(self) -> list[str] | None:
-        return list(self.effects) if self.effects else None
+        return self.effect_keys() or None
 
     def get_effect(self) -> str | None:
         return self.data.get("effect")
-
-    # --- advertisements ----------------------------------------------------------------------
-
 
     # --- reading -------------------------------------------------------------------------------
 
@@ -189,9 +190,19 @@ class LightBase(Device):
         return await self._operate(self.rgb_command and
                                    self.rgb_command.format(f"{brightness:02X}{r:02X}{g:02X}{b:02X}"))
 
-    async def set_effect(self, effect: str) -> bool:
-        """Play a built-in effect: several commands, any accepted one counts."""
-        if not (commands := self.effects.get(effect.lower())):
+    def effect_frames(self, effect: str, brightness: int | None) -> list[str] | None:
+        """The frames that start ``effect``; None when the model has no such effect."""
+        return self.effects.get(effect.lower())
+
+    async def set_effect(self, effect: str, brightness: int | None = None) -> bool:
+        """Play a built-in effect: several commands, any accepted one counts.
+
+        ``brightness`` (0-100) is the brightness asked for with the effect; models
+        whose effect frames carry no brightness ignore it.
+        """
+        if brightness is not None:
+            _validate_brightness(brightness)
+        if not (commands := self.effect_frames(effect, brightness)):
             raise OperationError(f"Effect {effect} not supported")
         accepted = False
         for command in commands:

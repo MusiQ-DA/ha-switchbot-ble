@@ -6,9 +6,8 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import EncryptedDevice
 from .light_base import ColorMode
-from .strip_base import LightStripBase
+from .strip_base import EncryptedStripBase
 
 
 def parse_candle(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
@@ -18,21 +17,18 @@ def parse_candle(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
 
 
 @device("Candle Warmer Lamp", b"\x00\x11\"\xb8", b"\x01\x11\"\xb8")
-class CandleWarmerLamp(LightStripBase, EncryptedDevice):
+class CandleWarmerLamp(EncryptedStripBase):
     model = Model.CANDLE_WARMER_LAMP
     parse = staticmethod(parse_candle)
     rgb_command = ""
     color_temp_command = ""
-    effects = {}
+    presets = ()
+    status_min_length = 3  # the app needs only [1] and [2] from the Candle
     color_modes = frozenset({ColorMode.BRIGHTNESS})
 
     @property
     def color_mode(self) -> ColorMode:
         return ColorMode.BRIGHTNESS
 
-    def parse_state(self, version: bytes, data: bytes) -> dict[str, Any]:
-        return {
-            "isOn": bool(data[1] & 0x80),
-            "brightness": data[2] & 0x7F,
-            "firmware": version[2] / 10.0,
-        }
+    def parse_status(self, data: bytes) -> dict[str, Any]:
+        return {"isOn": bool(data[1] & 0x80), "brightness": data[2] & 0x7F}

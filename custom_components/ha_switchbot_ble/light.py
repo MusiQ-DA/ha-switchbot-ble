@@ -195,7 +195,10 @@ class SwitchbotLightEntity(SwitchbotEntity, LightEntity):
             return
         if ATTR_EFFECT in kwargs:
             effect = kwargs[ATTR_EFFECT]
-            await self._device.set_effect(effect)
+            # scenes carry the brightness; without one asked for, the current one
+            await self._device.set_effect(
+                effect, brightness if ATTR_BRIGHTNESS in kwargs else None
+            )
             return
         if ATTR_RGB_COLOR in kwargs:
             rgb = kwargs[ATTR_RGB_COLOR]
