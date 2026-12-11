@@ -1,5 +1,9 @@
 """Lights: Color Bulb, Ceiling Light (Pro) and the light strips.
 
+Ceiling Light / Pro follow docs/ceiling-lights.md: night light switch, the
+built-in scenes as effects, key sound; the sleep timer and the power-loss
+behaviour are not on the app's ceiling pages (?) and start disabled.
+
 Strip settings follow the app 10.12 (docs/light-strips.md sections 2-4,
 docs/candle-warmer-lamp.md); they are read after startup, every 6 h and with
 the "Refresh settings" button (``read_settings``), not on advertisements.
@@ -16,7 +20,11 @@ from ..button import refresh_button
 from ..entity import SelectDesc, SwitchDesc
 from ..light import SwitchbotLightEntity
 from ..sbble import Model as M
-from ..sbble.devices.lights.ceiling_light_base import CeilingLightBase
+from ..sbble.devices.lights.ceiling_light_base import (
+    POWER_ON_STATES as CEILING_POWER_ON_STATES,
+    TIMER_MAX_MINUTES as CEILING_TIMER_MAX_MINUTES,
+    CeilingLightBase,
+)
 from ..sbble.devices.lights.rgbic_base import MUSIC_STYLES
 from ..sbble.devices.lights.strip_base import (
     POWER_ON_STATES,
@@ -26,7 +34,15 @@ from ..sbble.devices.lights.strip_base import (
     StripLightColorMode,
 )
 from ..select import RestoredSelect
-from .base import CONFIG, ModelSpec, binary, main, setting_number, setting_select
+from .base import (
+    CONFIG,
+    ModelSpec,
+    binary,
+    main,
+    setting_number,
+    setting_select,
+    setting_switch,
+)
 
 LIGHT = main(Platform.LIGHT, SwitchbotLightEntity)
 
@@ -94,15 +110,35 @@ RGBIC_BEADS = (
 )
 
 
+# --- Ceiling Light / Pro (docs/ceiling-lights.md) ------------------------------------
+
+CEILING = (
+    LIGHT,
+    # the app's second main button: a switch, as off has a meaning of its own (back
+    # to the last daylight brightness and K), which an effect could not express
+    SwitchDesc(key="night_light", translation_key="night_light", data_key="color_mode",
+               add="always", device_class=SwitchDeviceClass.SWITCH,
+               value_fn=lambda d, _v: d.is_night_light_on(),
+               set_fn=lambda d, v: d.set_night_light(v)),
+    setting_switch("sound", lambda d, v: d.set_key_sound(v)),
+    # not on the app's ceiling pages in 10.12 (?): created disabled
+    setting_number("off_timer", 0, CEILING_TIMER_MAX_MINUTES,
+                   lambda d, v: d.set_off_timer(int(v)), unit=UnitOfTime.MINUTES,
+                   entity_category=None, entity_registry_enabled_default=False),
+    setting_select("power_on_state", CEILING_POWER_ON_STATES.values(),
+                   lambda d, v: d.set_power_on_state(v), entity_registry_enabled_default=False),
+    refresh_button("-refresh_settings", lambda d: d.read_settings()),
+)
+
+
 def _spec(type_: str, model: M, entities: tuple) -> ModelSpec:
     return ModelSpec(type_, model, entities, refresh=_read_settings)
 
 
 SPECS = (
     ModelSpec("bulb", M.COLOR_BULB, (LIGHT,)),
-    # the firmware is a setting: read after startup and every 6 h
-    _spec("ceiling_light", M.CEILING_LIGHT, (LIGHT,)),
-    _spec("ceiling_light_pro", M.CEILING_LIGHT_PRO, (LIGHT,)),
+    _spec("ceiling_light", M.CEILING_LIGHT, CEILING),
+    _spec("ceiling_light_pro", M.CEILING_LIGHT_PRO, CEILING),
     _spec("light_strip", M.LIGHT_STRIP, SCENES),
     _spec("floor_lamp", M.FLOOR_LAMP, SCENES),
     _spec("strip_light_3", M.STRIP_LIGHT_3, SCENES),

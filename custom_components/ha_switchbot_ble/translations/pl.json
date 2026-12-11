@@ -501,6 +501,7 @@
                             "christmas": "Bo\u017ce Narodzenie",
                             "colorful": "Kolorowy",
                             "cool": "Ch\u0142odny",
+                            "dining": "Posi\u0142ek",
                             "dream": "Marzenie",
                             "dynamic": "Dynamiczny",
                             "energy": "Energia",
@@ -510,11 +511,14 @@
                             "flickering": "Migotanie",
                             "flow": "Przep\u0142yw",
                             "forest": "Las",
+                            "full_light": "Pe\u0142ne \u015bwiat\u0142o",
                             "game": "Gra",
                             "halloween": "Halloween",
                             "heartbeat": "Bicie serca",
+                            "leisure": "Odpoczynek",
                             "lightning": "B\u0142yskawica",
                             "meditation": "Medytacja",
+                            "midnight": "P\u00f3\u0142noc",
                             "modern": "Nowoczesny",
                             "movie": "Film",
                             "mystery": "Tajemnica",
@@ -522,11 +526,13 @@
                             "ocean": "Ocean",
                             "party": "Impreza",
                             "rainbow": "T\u0119cza",
+                            "reading": "Czytanie",
                             "relax": "Relaks",
                             "rock": "Rock",
                             "romance": "Romantyczny",
                             "rose": "R\u00f3\u017ca",
                             "sleep": "Sen",
+                            "sleeping": "Zasypianie",
                             "smooth": "P\u0142ynny",
                             "starlight": "Blask gwiazd",
                             "starlit_sky": "Gwia\u017adziste niebo",
@@ -1138,6 +1144,9 @@
             },
             "music": {
                 "name": "Tryb muzyki"
+            },
+            "night_light": {
+                "name": "\u015awiat\u0142o nocne"
             }
         },
         "vacuum": {

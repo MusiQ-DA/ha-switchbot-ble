@@ -1014,13 +1014,13 @@
  ],
  "ceiling_light": [
   {
-   "class": "DescribedBinarySensor",
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "SwitchbotLightEntity",
@@ -1028,6 +1028,33 @@
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": false,
+   "key": "off_timer",
+   "native_max_value": 1439,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
   },
   {
    "class": "RssiSensor",
@@ -1040,17 +1067,35 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "night_light",
+   "platform": "switch",
+   "translation_key": "night_light",
+   "unique_id": "aabbccddeeff-night_light"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sound",
+   "platform": "switch",
+   "translation_key": "sound",
+   "unique_id": "aabbccddeeff-sound"
   }
  ],
  "ceiling_light_pro": [
   {
-   "class": "DescribedBinarySensor",
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "SwitchbotLightEntity",
@@ -1058,6 +1103,33 @@
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": false,
+   "key": "off_timer",
+   "native_max_value": 1439,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
   },
   {
    "class": "RssiSensor",
@@ -1070,6 +1142,24 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "night_light",
+   "platform": "switch",
+   "translation_key": "night_light",
+   "unique_id": "aabbccddeeff-night_light"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sound",
+   "platform": "switch",
+   "translation_key": "sound",
+   "unique_id": "aabbccddeeff-sound"
   }
  ],
  "circulator_fan": [

@@ -501,6 +501,7 @@
                             "christmas": "Christmas",
                             "colorful": "Colorful",
                             "cool": "Cool",
+                            "dining": "Dining",
                             "dream": "Dream",
                             "dynamic": "Dynamic",
                             "energy": "Energy",
@@ -510,11 +511,14 @@
                             "flickering": "Flickering",
                             "flow": "Flow",
                             "forest": "Forest",
+                            "full_light": "Full light",
                             "game": "Game",
                             "halloween": "Halloween",
                             "heartbeat": "Heartbeat",
+                            "leisure": "Leisure",
                             "lightning": "Lightning",
                             "meditation": "Meditation",
+                            "midnight": "Midnight",
                             "modern": "Modern",
                             "movie": "Movie",
                             "mystery": "Mystery",
@@ -522,11 +526,13 @@
                             "ocean": "Ocean",
                             "party": "Party",
                             "rainbow": "Rainbow",
+                            "reading": "Reading",
                             "relax": "Relax",
                             "rock": "Rock",
                             "romance": "Romance",
                             "rose": "Rose",
                             "sleep": "Sleep",
+                            "sleeping": "Sleeping",
                             "smooth": "Smooth",
                             "starlight": "Starlight",
                             "starlit_sky": "Starlit Sky",
@@ -1138,6 +1144,9 @@
             },
             "music": {
                 "name": "Music mode"
+            },
+            "night_light": {
+                "name": "Night light"
             }
         },
         "vacuum": {

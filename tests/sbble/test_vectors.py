@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 import re
+import time
 from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -2091,7 +2092,80 @@ def test_ceiling_status_and_settings_reads() -> None:
     run(dev.update())
     assert sent(dev) == ["570f5581"]  # the status only, never the firmware
     assert dev.data == {"isOn": True, "color_mode": 0, "brightness": 70, "cw": 4500}
-    dev = _ceiling(CeilingLight, [bytes.fromhex("01 64 1f")])
+    now = 1_800_000_000
+    timer = bytes.fromhex("01 01") + (now + 600).to_bytes(4, "big") + b"\x02"
+    dev = _ceiling(CeilingLight, [bytes.fromhex("01 64 1f"), bytes.fromhex("01 01"), timer,
+                                  bytes.fromhex("01 02")])
+    with patch("time.time", return_value=now):
+        run(dev.read_settings())
+    assert sent(dev) == ["5702", "570f550301", "570f550204", "570f550302"]
+    assert {k: dev.data[k] for k in ("firmware", "sound", "off_timer", "timer_turn_on",
+                                     "power_on_state")} == {
+        "firmware": 3.1, "sound": True, "off_timer": 10, "timer_turn_on": False,
+        "power_on_state": "off"}
+    # a read the light does not answer: no value, so no entity
+    dev = _ceiling(CeilingLightPro, [bytes.fromhex("01 64 1f"), b"\x05", b"\x05", b"\x05"])
     run(dev.read_settings())
-    assert sent(dev)[0] == "5702" and dev.data["firmware"] == 3.1
+    assert "sound" not in dev.data and "power_on_state" not in dev.data
+    # a past end time, or one beyond the app's range, is no timer
+    for end in (now - 60, now + 30 * 3600, 0):
+        reply = bytes.fromhex("01 01") + end.to_bytes(4, "big") + b"\x01"
+        with patch("time.time", return_value=now):
+            assert CeilingLight._parse_timer(reply)["off_timer"] == 0
+
+
+SCENES = [("full_light", 100, 6200), ("midnight", 1, 2700), ("sleeping", 20, 2700),
+          ("reading", 100, 6200), ("leisure", 50, 2700), ("dining", 70, 3000)]
+
+
+def test_ceiling_scenes() -> None:
+    for cls in CEILINGS:
+        assert _ceiling(cls).effect_keys() == [key for key, _, _ in SCENES]  # the app's order
+        for key, brightness, kelvin in SCENES:
+            dev = _ceiling(cls, [b"\x01"], {"isOn": True, "color_mode": 1, "brightness": 20})
+            assert run(dev.set_effect(key, 33))  # the scene's brightness wins
+            assert sent(dev) == [f"570f5401010001{brightness:02x}{kelvin:04x}"]
+            # exact match only; Reading has Full light's values, the first one wins
+            assert dev.get_effect() == ("full_light" if key == "reading" else key)
+        with pytest.raises(OperationError):
+            run(_ceiling(cls).set_effect("christmas"))
+    # no scene when the values differ, in night mode or when off
+    for data in ({"isOn": True, "color_mode": 0, "brightness": 51, "cw": 2700},
+                 {"isOn": True, "color_mode": 1, "brightness": 50, "cw": 2700},
+                 {"isOn": False, "color_mode": 0, "brightness": 50, "cw": 2700}):
+        assert _ceiling(CeilingLight, data=data).get_effect() is None
+    assert _ceiling(CeilingLight, data={"isOn": True, "color_mode": 0, "brightness": 50,
+                                        "cw": 2700}).get_effect() == "leisure"
+
+
+def test_ceiling_settings_writes() -> None:
+    dev = _ceiling(CeilingLight, [b"\x01"] * 2)
+    run(dev.set_key_sound(True))
+    run(dev.set_key_sound(False))
+    assert sent(dev) == ["570f54030101", "570f54030102"] and dev.data["sound"] is False
+    dev = _ceiling(CeilingLightPro, [b"\x01"])
+    run(dev.set_power_on_state("last_state"))
+    assert sent(dev) == ["570f54030200"]
+    with pytest.raises(ValueError):
+        run(dev.set_power_on_state("maybe"))
+    dev = _ceiling(CeilingLight, [b"\x05"])
+    with pytest.raises(OperationError):
+        run(dev.set_key_sound(True))
+    assert "sound" not in dev.data
+
+
+def test_ceiling_timer_sets_the_clock_first() -> None:
+    now = 1_800_000_000
+    offset = round(time.localtime(now).tm_gmtoff / 3600) + 12
+    dev = _ceiling(CeilingLight, [b"\x01"] * 4)
+    with patch("time.time", return_value=now):
+        run(dev.set_off_timer(30))
+        run(dev.set_off_timer(0))
+    assert sent(dev) == [
+        f"57000503{offset:02x}{now:016x}", f"570f54020401{now + 1800:08x}02",
+        f"57000503{offset:02x}{now:016x}", "570f5402040100000000" + "02",
+    ]
+    assert dev.data["off_timer"] == 0
+    with pytest.raises(ValueError):
+        run(dev.set_off_timer(24 * 60))
 
