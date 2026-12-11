@@ -101,7 +101,7 @@ def _packets(colors: tuple[int, ...]) -> list[tuple[int, str]]:
     ]
 
 
-def scene_frames(scene: Preset, brightness: int) -> list[str]:
+def scene_frames(scene: Preset, brightness: int, rate: int | None = None) -> list[str]:
     """``570F4907 02 00 {anim} {brightness} {rate}``, then the colour packets
     ``570F4907 01 00 {count} {offset}`` + RGB.
 
@@ -110,7 +110,7 @@ def scene_frames(scene: Preset, brightness: int) -> list[str]:
     """
     count = len(scene.colors)
     return [
-        f"{SCENE}0200{scene.mode:02X}{brightness:02X}{scene.rate:02X}",
+        f"{SCENE}0200{scene.mode:02X}{brightness:02X}{scene.rate if rate is None else rate:02X}",
         *(f"{SCENE}0100{count:02X}{offset:02X}{rgb}" for offset, rgb in _packets(scene.colors)),
     ]
 

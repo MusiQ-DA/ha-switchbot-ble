@@ -9,10 +9,15 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from ...core.errors import OperationError
 from .light_base import ColorMode
 from .presets import RGBIC_EFFECTS, Preset, effect_frames, match
 from .strip_base import (
     COLOR_MODES,
+    DEFAULT_MUSIC_SENSITIVITY,
+    DEFAULT_SCENE_BRIGHTNESS,
+    MULTI_COLOUR,
+    MUSIC_COLOURS,
     NO_EFFECT,
     EncryptedStripBase,
     StripLightColorMode,
@@ -26,6 +31,11 @@ __all__ = ["COLOR_MODES", "RGBICStripLightColorMode", "RgbicLightBase", "RgbicNe
 
 EFFECT_PARAMS = "570F4A0D02"  # [1..2] effect id BE, [3] speed, [4] colour count
 EFFECT_COLOURS = "570F4A0D01"  # + offset + n (<= 5): RGB from [2]
+MUSIC_STYLE = "570F4A0800"  # [1] style
+BEAD_COUNT = "570F4A03"  # [1] 1-72; write 570F4903 {n}
+# RgbicMusicEnum in the app
+MUSIC_STYLES = ("beat", "audio_wave", "bloom", "collision", "flow", "energy")
+BEADS_MIN_FIRMWARE = 7  # bead count and segments: BLE firmware version >= 7 (raw byte)
 
 
 class RgbicLightBase(EncryptedStripBase):
@@ -35,6 +45,8 @@ class RgbicLightBase(EncryptedStripBase):
     presets: ClassVar[tuple[Preset, ...]] = RGBIC_EFFECTS
     effect_mode = StripLightColorMode.EFFECT
     color_modes = frozenset({ColorMode.RGB, ColorMode.COLOR_TEMP})
+    # bead (LED group) count setting: RGBICWW Strip Light and Outdoor Light only
+    has_bead_count: ClassVar[bool] = False
 
     def preset_frames(self, preset: Preset, brightness: int | None) -> list[str]:
         """Effect frames carry no brightness: one asked for is sent after them."""
@@ -65,6 +77,58 @@ class RgbicLightBase(EncryptedStripBase):
         preset = match(self.presets, effect_id, colours)
         self.merge({"effect": preset.key if preset else NO_EFFECT})
         return preset.key if preset else None
+
+
+    # --- settings -----------------------------------------------------------------------
+
+    async def _read_mode_settings(self) -> None:
+        """Effect speed (``570F4A0D02`` [3]), music style and colours, bead count."""
+        if (params := await self._read(EFFECT_PARAMS, 5)) is not None:
+            self.merge({"effect_speed": params[3]})
+        if (style := await self._read(MUSIC_STYLE, 2)) is not None and style[1] < len(MUSIC_STYLES):
+            self.merge({"music_style": MUSIC_STYLES[style[1]]})
+        if (music := await self._read(MUSIC_COLOURS, 2)) is not None:
+            self.merge({"music_multi": music[1]})
+        if self.has_bead_count and self._firmware_raw() >= BEADS_MIN_FIRMWARE \
+                and (beads := await self._read(BEAD_COUNT, 2)) is not None:
+            self.merge({"bead_count": beads[1]})
+
+    def _firmware_raw(self) -> int:
+        return round((self.data.get("firmware") or 0) * 10)
+
+    async def set_effect_speed(self, speed: int) -> None:
+        """Effect speed byte 0-255 (``570F490D03``; the app shows round(v / 2.55) %)."""
+        if not 0 <= speed <= 255:
+            raise ValueError("speed must be 0-255")
+        await self._write(f"570F490D03{speed:02X}", "effect speed")
+        self.merge({"effect_speed": speed})
+
+    def music_frame(self) -> str:
+        """``570F4908 02 {multi} {style} {brightness} 00 {sensitivity} {00|02}``: the
+        last byte is 00 for Beat, else 02, meaning unknown (?)."""
+        multi = self.data.get("music_multi", MULTI_COLOUR)
+        style = MUSIC_STYLES.index(self.data.get("music_style") or MUSIC_STYLES[0])
+        sensitivity = self.data.get("music_sensitivity", DEFAULT_MUSIC_SENSITIVITY)
+        brightness = max(1, self.brightness or DEFAULT_SCENE_BRIGHTNESS)
+        return (f"570F490802{multi:02X}{style:02X}{brightness:02X}00{sensitivity:02X}"
+                f"{0 if style == 0 else 2:02X}")
+
+    async def set_music_style(self, style: str) -> None:
+        """RGBIC music style; sent at once when music mode is on."""
+        if style not in MUSIC_STYLES:
+            raise ValueError(f"unknown music style {style}")
+        self.merge({"music_style": style})
+        if self.is_music_on():
+            await self._write(self.music_frame(), "music style")
+
+    async def set_bead_count(self, count: int) -> None:
+        """Number of LED groups, 1-72 (``570F4903``)."""
+        if not self.has_bead_count:
+            raise OperationError(f"{self.model} has no bead count setting")
+        if not 1 <= count <= 72:
+            raise ValueError("bead count must be 1-72")
+        await self._write(f"570F4903{count:02X}", "bead count")
+        self.merge({"bead_count": count})
 
 
 class RgbicNeonLightBase(RgbicLightBase):

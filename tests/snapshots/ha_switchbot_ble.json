@@ -926,11 +926,78 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -1982,6 +2049,24 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "attributes": [
     "color_preview"
    ],
@@ -1990,6 +2075,82 @@
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "scene_speed",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "scene_speed",
+   "unique_id": "aabbccddeeff-scene_speed"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -2002,6 +2163,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "garage_door_opener": [
@@ -3376,6 +3546,24 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "attributes": [
     "color_preview"
    ],
@@ -3384,6 +3572,82 @@
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "scene_speed",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "scene_speed",
+   "unique_id": "aabbccddeeff-scene_speed"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -3396,6 +3660,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "lock": [
@@ -5648,11 +5921,133 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "bead_count",
+   "native_max_value": 72,
+   "native_min_value": 1,
+   "native_step": 1,
+   "platform": "number",
+   "translation_key": "bead_count",
+   "unique_id": "aabbccddeeff-bead_count"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "music_style",
+   "options": [
+    "audio_wave",
+    "beat",
+    "bloom",
+    "collision",
+    "energy",
+    "flow"
+   ],
+   "platform": "select",
+   "translation_key": "music_style",
+   "unique_id": "aabbccddeeff-music_style"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -5665,6 +6060,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "plug_mini_eu": [
@@ -6123,6 +6527,24 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "attributes": [
     "color_preview"
    ],
@@ -6131,6 +6553,82 @@
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "scene_speed",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "scene_speed",
+   "unique_id": "aabbccddeeff-scene_speed"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6143,6 +6641,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "rgbic_neon_rope_light": [
@@ -6156,11 +6663,121 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "music_style",
+   "options": [
+    "audio_wave",
+    "beat",
+    "bloom",
+    "collision",
+    "energy",
+    "flow"
+   ],
+   "platform": "select",
+   "translation_key": "music_style",
+   "unique_id": "aabbccddeeff-music_style"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6173,6 +6790,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "rgbic_neon_wire_rope_light": [
@@ -6186,11 +6812,121 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "music_style",
+   "options": [
+    "audio_wave",
+    "beat",
+    "bloom",
+    "collision",
+    "energy",
+    "flow"
+   ],
+   "platform": "select",
+   "translation_key": "music_style",
+   "unique_id": "aabbccddeeff-music_style"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6203,6 +6939,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "rgbicww_floor_lamp": [
@@ -6216,11 +6961,121 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "music_style",
+   "options": [
+    "audio_wave",
+    "beat",
+    "bloom",
+    "collision",
+    "energy",
+    "flow"
+   ],
+   "platform": "select",
+   "translation_key": "music_style",
+   "unique_id": "aabbccddeeff-music_style"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6233,6 +7088,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "rgbicww_light_bars": [
@@ -6246,11 +7110,121 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "music_style",
+   "options": [
+    "audio_wave",
+    "beat",
+    "bloom",
+    "collision",
+    "energy",
+    "flow"
+   ],
+   "platform": "select",
+   "translation_key": "music_style",
+   "unique_id": "aabbccddeeff-music_style"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6263,6 +7237,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "rgbicww_strip_light": [
@@ -6276,11 +7259,133 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "bead_count",
+   "native_max_value": 72,
+   "native_min_value": 1,
+   "native_step": 1,
+   "platform": "number",
+   "translation_key": "bead_count",
+   "unique_id": "aabbccddeeff-bead_count"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "music_style",
+   "options": [
+    "audio_wave",
+    "beat",
+    "bloom",
+    "collision",
+    "energy",
+    "flow"
+   ],
+   "platform": "select",
+   "translation_key": "music_style",
+   "unique_id": "aabbccddeeff-music_style"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6293,6 +7398,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "roller_shade": [
@@ -6945,6 +8059,24 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "attributes": [
     "color_preview"
    ],
@@ -6953,6 +8085,82 @@
    "platform": "light",
    "translation_key": "light",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "music_sensitivity",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "music_sensitivity",
+   "unique_id": "aabbccddeeff-music_sensitivity"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "scene_speed",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "scene_speed",
+   "unique_id": "aabbccddeeff-scene_speed"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -6965,6 +8173,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "key": "music",
+   "platform": "switch",
+   "translation_key": "music",
+   "unique_id": "aabbccddeeff-music"
   }
  ],
  "universal_remote": [

@@ -1,0 +1,115 @@
+"""Lights: Color Bulb, Ceiling Light (Pro) and the light strips.
+
+Strip settings follow the app 10.12 (docs/light-strips.md sections 2-4,
+docs/candle-warmer-lamp.md); they are read after startup, every 6 h and with
+the "Refresh settings" button (``read_settings``), not on advertisements.
+Nothing here was tested on a device: values marked (?) in the docs stay so.
+"""
+
+from __future__ import annotations
+
+from homeassistant.components.number import NumberDeviceClass, NumberMode
+from homeassistant.components.switch import SwitchDeviceClass
+from homeassistant.const import PERCENTAGE, Platform, UnitOfTime
+
+from ..button import refresh_button
+from ..entity import SelectDesc, SwitchDesc
+from ..light import SwitchbotLightEntity
+from ..sbble import Model as M
+from ..sbble.devices.lights.rgbic_base import MUSIC_STYLES
+from ..sbble.devices.lights.strip_base import (
+    POWER_ON_STATES,
+    TIMER_FADES,
+    TIMER_MAX_MINUTES,
+    LightStripBase,
+    StripLightColorMode,
+)
+from ..select import RestoredSelect
+from .base import CONFIG, ModelSpec, binary, main, setting_number, setting_select
+
+LIGHT = main(Platform.LIGHT, SwitchbotLightEntity)
+
+
+async def _read_settings(device: LightStripBase, _first: bool) -> None:
+    await device.read_settings()
+
+
+def _percent(byte: int | None) -> int | None:
+    """Effect speed byte -> %, as the app shows it."""
+    return None if byte is None else round(byte / 2.55)
+
+
+# --- every strip and the Candle ---------------------------------------------------
+
+BASE = (
+    setting_select("power_on_state", POWER_ON_STATES.values(),
+                   lambda d, v: d.set_power_on_state(v)),
+    # a number that starts the timer when set (0 cancels), like the purifiers'
+    # off timer: usable in automations and dashboards without a service call
+    setting_number("off_timer", 0, TIMER_MAX_MINUTES, lambda d, v: d.set_off_timer(int(v)),
+                   unit=UnitOfTime.MINUTES, entity_category=None),
+    # not stored on the light until a timer is set: kept by Home Assistant
+    SelectDesc(key="timer_fade", translation_key="timer_fade", entity_category=CONFIG,
+               add="always", options=[str(s) for s in TIMER_FADES],
+               set_fn=lambda d, v: d.set_timer_fade(v), cls=RestoredSelect,
+               entity_registry_enabled_default=False),
+    binary("timer_running", on=False),
+    refresh_button("-refresh_settings", lambda d: d.read_settings()),
+)
+
+# --- music (all but the Candle) ------------------------------------------------------
+
+MUSIC = (
+    SwitchDesc(key="music", translation_key="music", data_key="color_mode", add="dynamic",
+               device_class=SwitchDeviceClass.SWITCH,
+               value_fn=lambda _d, v: None if v is None else v == StripLightColorMode.MUSIC.value,
+               set_fn=lambda d, v: d.set_music(v)),
+    setting_number("music_sensitivity", 0, 100, lambda d, v: d.set_music_sensitivity(int(v)),
+                   unit=PERCENTAGE, device_class=None, mode=NumberMode.SLIDER,
+                   entity_registry_enabled_default=False),
+)
+
+# Light Strip, Strip Light 3, Floor Lamp, Neon Lamp: 4907 scenes
+SCENES = (
+    LIGHT, *BASE, *MUSIC,
+    setting_number("scene_speed", 0, 60, lambda d, v: d.set_scene_speed(int(v)),
+                   device_class=NumberDeviceClass.DURATION, mode=NumberMode.SLIDER),
+)
+
+# RGBIC lights: 490D effects, music styles
+RGBIC = (
+    LIGHT, *BASE, *MUSIC,
+    setting_number("effect_speed", 0, 100, lambda d, v: d.set_effect_speed(round(v * 2.55)),
+                   unit=PERCENTAGE, device_class=None, mode=NumberMode.SLIDER,
+                   value_fn=lambda _d, v: _percent(v)),
+    setting_select("music_style", MUSIC_STYLES, lambda d, v: d.set_music_style(v)),
+)
+
+# RGBICWW Strip Light, Permanent Outdoor Light: LED group count (firmware >= 7)
+RGBIC_BEADS = (
+    *RGBIC,
+    setting_number("bead_count", 1, 72, lambda d, v: d.set_bead_count(int(v)),
+                   unit=None, device_class=None, entity_registry_enabled_default=False),
+)
+
+
+def _spec(type_: str, model: M, entities: tuple) -> ModelSpec:
+    return ModelSpec(type_, model, entities, refresh=_read_settings)
+
+
+SPECS = (
+    ModelSpec("bulb", M.COLOR_BULB, (LIGHT,)),
+    ModelSpec("ceiling_light", M.CEILING_LIGHT, (LIGHT,)),
+    ModelSpec("ceiling_light_pro", M.CEILING_LIGHT_PRO, (LIGHT,)),
+    _spec("light_strip", M.LIGHT_STRIP, SCENES),
+    _spec("floor_lamp", M.FLOOR_LAMP, SCENES),
+    _spec("strip_light_3", M.STRIP_LIGHT_3, SCENES),
+    _spec("rgb_neon_rope_light", M.NEON_LAMP, SCENES),
+    _spec("rgbicww_strip_light", M.RGBICWW_STRIP_LIGHT, RGBIC_BEADS),
+    _spec("rgbicww_floor_lamp", M.RGBICWW_FLOOR_LAMP, RGBIC),
+    _spec("rgbicww_light_bars", M.RGBICWW_LIGHT_BARS, RGBIC),
+    _spec("permanent_outdoor_light", M.PERMANENT_OUTDOOR_LIGHT, RGBIC_BEADS),
+    _spec("rgbic_neon_rope_light", M.RGBIC_NEON_ROPE_LIGHT, RGBIC),
+    _spec("rgbic_neon_wire_rope_light", M.RGBIC_NEON_WIRE_ROPE_LIGHT, RGBIC),
+    _spec("candle_warmer_lamp", M.CANDLE_WARMER_LAMP, (LIGHT, *BASE)),
+)

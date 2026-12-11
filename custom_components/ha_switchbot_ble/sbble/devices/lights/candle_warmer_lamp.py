@@ -24,6 +24,7 @@ class CandleWarmerLamp(EncryptedStripBase):
     rgb_command = ""
     color_temp_command = ""
     presets = ()
+    has_music = False
     status_min_length = 3  # the app needs only [1] and [2] from the Candle
     color_modes = frozenset({ColorMode.BRIGHTNESS})
 

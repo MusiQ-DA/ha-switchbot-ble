@@ -11,7 +11,7 @@ import asyncio
 from pathlib import Path
 import re
 from typing import Any
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
@@ -1629,15 +1629,123 @@ def test_light_state_from_the_set_reply() -> None:
     assert sent(dev) == ["570f4901141e"] and dev.data == {"isOn": True, "brightness": 30}
 
 
-def test_light_update_reads_status_only_and_firmware_with_settings() -> None:
-    dev = _light(StripLight3, [STATUS, bytes.fromhex("01 00 2a")])
+def test_light_update_reads_the_status_only() -> None:
+    dev = _light(StripLight3, [STATUS])
     run(dev.update())
     assert sent(dev) == ["570f4a01"] and "firmware" not in dev.data
-    run(dev.read_settings())
-    assert sent(dev)[1:] == ["570003"] and dev.data["firmware"] == 4.2
     candle = _light(CandleWarmerLamp, [bytes.fromhex("01 85")])  # too short: ignored
     run(candle.update())
     assert candle.data == {}
+
+
+# 570F4A05: [1..5] ?, [6..9] seconds (end time on the legacy strip), [10] on, [11] fade?, [12..13] fade
+TIMER_REPLY = bytes.fromhex("01 0000000000 00000e10 00 01 012c")
+
+
+def test_light_settings_read_per_family() -> None:
+    dev = _light(StripLight3, [bytes.fromhex("01 00 2a"), bytes.fromhex("01 02"), TIMER_REPLY,
+                               bytes.fromhex("01 01 03 ff 32 0a 50 00 2a"), bytes.fromhex("01 ff")])
+    run(dev.read_settings())
+    assert sent(dev) == ["570003", "570f4a02", "570f4a05", "570f4a0700", "570f4a080100"]
+    assert {k: dev.data[k] for k in ("firmware", "power_on_state", "off_timer", "timer_fade",
+                                     "scene_speed", "music_sensitivity", "music_multi")} == {
+        "firmware": 4.2, "power_on_state": "off", "off_timer": 60, "timer_fade": "300",
+        "scene_speed": 10, "music_sensitivity": 80, "music_multi": 255}
+    # RGBIC with firmware >= 7: speed, music style, bead count
+    dev = _light(RgbicwwStripLight, [bytes.fromhex("01 00 07"), bytes.fromhex("01 00"),
+                                     TIMER_REPLY[:11], _effect_params(0, 128, 3),
+                                     bytes.fromhex("01 02"), bytes.fromhex("01 00"),
+                                     bytes.fromhex("01 28")])
+    run(dev.read_settings())
+    assert sent(dev)[3:] == ["570f4a0d02", "570f4a0800", "570f4a080100", "570f4a03"]
+    assert dev.data["effect_speed"] == 128 and dev.data["music_style"] == "bloom"
+    assert dev.data["bead_count"] == 40 and dev.data["power_on_state"] == "last_state"
+    assert dev.data["timer_fade"] == "0" and dev.data["music_sensitivity"] == 100  # defaults
+    # older firmware, or a model without the setting: no bead count read
+    dev = _light(RgbicwwLightBars, [bytes.fromhex("01 00 09")] + [b"\x05"] * 5)
+    run(dev.read_settings())
+    assert "570f4a03" not in sent(dev) and "power_on_state" not in dev.data  # 05: refused
+    # Candle: no music, no speed
+    dev = _light(CandleWarmerLamp, [bytes.fromhex("01 00 0a"), bytes.fromhex("01 01"), TIMER_REPLY])
+    run(dev.read_settings())
+    assert sent(dev) == ["570003", "570f4a02", "570f4a05"] and dev.data["power_on_state"] == "on"
+
+
+def test_light_settings_writes() -> None:
+    dev = _light(FloorLamp, [b"\x01"] * 8, {"brightness": 50})
+    run(dev.set_power_on_state("last_state"))
+    run(dev.set_timer_fade("30"))
+    run(dev.set_off_timer(90))
+    run(dev.set_off_timer(0))
+    assert sent(dev) == ["570f490200", "570f4905" "00001518" "00" "01" "001e",
+                         "570f4905" "00000000" "00" "01" "001e"]
+    assert dev.data["off_timer"] == 0 and dev.data["timer_running"] is False
+    with pytest.raises(ValueError):
+        run(dev.set_timer_fade("7"))
+    with pytest.raises(ValueError):
+        run(dev.set_power_on_state("maybe"))
+    # legacy strip: the timer holds the end time (?)
+    dev = _light(LightStrip, [b"\x01"])
+    with patch("time.time", return_value=1_700_000_000):
+        run(dev.set_off_timer(1, 0))
+    assert sent(dev) == [f"570f4905{1_700_000_060:08x}000000" "00"]
+    # a refused write raises
+    dev = _light(StripLight3, [b"\x05"])
+    with pytest.raises(OperationError):
+        run(dev.set_power_on_state("on"))
+
+
+def test_light_speed_settings() -> None:
+    # scene: the running built-in scene again with the new rate
+    dev = _light(StripLight3, [b"\x01"] * 4, {"color_mode": 3, "effect": "relax", "brightness": 20})
+    run(dev.set_scene_speed(12))
+    assert sent(dev) == ["570f4907020003140c", "570f490701000400ff8c00ff7200ff1d00",
+                         "570f490701000403ff5500"]
+    assert dev.data["scene_speed"] == 12
+    with pytest.raises(OperationError):  # no built-in scene running
+        run(_light(StripLight3, data={"color_mode": 2}).set_scene_speed(5))
+    # RGBIC: the speed byte alone
+    dev = _light(RgbicNeonWireRopeLight, [b"\x01"])
+    run(dev.set_effect_speed(128))
+    assert sent(dev) == ["570f490d0380"] and dev.data["effect_speed"] == 128
+
+
+def test_light_music_frames() -> None:
+    # strip family: 570F4908 02 {multi} 04 {brightness} 04 {sensitivity} 00
+    dev = _light(NeonLamp, [b"\x01", STATUS[:10] + b"\x04"], {"brightness": 50})
+    run(dev.set_music(True))
+    assert sent(dev) == ["570f490802ff04320464" "00", "570f4a01"] and dev.is_music_on()
+    run_dev = _light(StripLight3, [b"\x01"], {"brightness": 50, "color_mode": 4, "music_multi": 0})
+    run(run_dev.set_music_sensitivity(30))  # music on: sent at once
+    assert sent(run_dev) == ["570f490802000432041e00"]
+    idle = _light(StripLight3, [], {"color_mode": 2})
+    run(idle.set_music_sensitivity(30))  # music off: kept for the next start
+    assert sent(idle) == [] and idle.data["music_sensitivity"] == 30
+    # RGBIC: 570F4908 02 {multi} {style} {brightness} 00 {sensitivity} {00 Beat | 02}
+    dev = _light(RgbicwwFloorLamp, [b"\x01", STATUS[:10] + b"\x04", b"\x01"], {"brightness": 50})
+    run(dev.set_music(True))
+    assert sent(dev)[0] == "570f490802ff00320064" "00"
+    run(dev.set_music_style("energy"))
+    assert sent(dev)[2] == "570f490802ff05320064" "02"
+    with pytest.raises(ValueError):
+        run(dev.set_music_style("disco"))
+    # off: back to the last colour (?)
+    dev = _light(StripLight3, [STATUS], {"brightness": 50, "color_mode": 4})
+    dev._state.update(r=1, g=2, b=3)
+    run(dev.set_music(False))
+    assert sent(dev) == ["570f49011232010203"]
+    with pytest.raises(OperationError):
+        run(_light(CandleWarmerLamp).set_music(True))
+
+
+def test_light_bead_count() -> None:
+    dev = _light(PermanentOutdoorLight, [b"\x01"])
+    run(dev.set_bead_count(72))
+    assert sent(dev) == ["570f490348"] and dev.data["bead_count"] == 72
+    with pytest.raises(ValueError):
+        run(_light(RgbicwwStripLight).set_bead_count(73))
+    with pytest.raises(OperationError):
+        run(_light(RgbicwwFloorLamp).set_bead_count(10))
 
 
 def test_light_colour_temperature_only_with_white() -> None:

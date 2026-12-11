@@ -274,6 +274,9 @@
             },
             "allow_connect": {
                 "name": "Przyjmuje po\u0142\u0105czenia"
+            },
+            "timer_running": {
+                "name": "Wy\u0142\u0105cznik czasowy dzia\u0142a"
             }
         },
         "button": {
@@ -598,6 +601,18 @@
             },
             "temperature_calibration": {
                 "name": "Kalibracja temperatury"
+            },
+            "music_sensitivity": {
+                "name": "Czu\u0142o\u015b\u0107 muzyki"
+            },
+            "scene_speed": {
+                "name": "Tempo sceny"
+            },
+            "effect_speed": {
+                "name": "Pr\u0119dko\u015b\u0107 efektu"
+            },
+            "bead_count": {
+                "name": "Liczba diod"
             }
         },
         "select": {
@@ -733,6 +748,33 @@
                     "performance": "Wydajny",
                     "quiet": "Cichy",
                     "quietdrift": "QuietDrift"
+                }
+            },
+            "timer_fade": {
+                "name": "Wygaszanie wy\u0142\u0105cznika czasowego",
+                "state": {
+                    "0": "Bez wygaszania",
+                    "5": "5 s",
+                    "15": "15 s",
+                    "30": "30 s",
+                    "60": "1 min",
+                    "300": "5 min",
+                    "600": "10 min",
+                    "900": "15 min",
+                    "1800": "30 min",
+                    "2700": "45 min",
+                    "3600": "1 h"
+                }
+            },
+            "music_style": {
+                "name": "Styl muzyki",
+                "state": {
+                    "beat": "Rytm",
+                    "audio_wave": "Fala d\u017awi\u0119ku",
+                    "bloom": "Rozkwit",
+                    "collision": "Zderzenie",
+                    "flow": "Przep\u0142yw",
+                    "energy": "Energia"
                 }
             }
         },
@@ -1093,6 +1135,9 @@
             },
             "touch_and_go": {
                 "name": "Touch & Go"
+            },
+            "music": {
+                "name": "Tryb muzyki"
             }
         },
         "vacuum": {

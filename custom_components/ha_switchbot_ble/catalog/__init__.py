@@ -7,7 +7,7 @@ from them, so adding a model means adding one ``ModelSpec``.
 from __future__ import annotations
 
 from ..sbble import Model
-from . import appliances, climate, covers, devices, keypad, locks, sensors
+from . import appliances, climate, covers, devices, keypad, lights, locks, sensors
 from .base import ModelSpec
 from .common import COMMON
 
@@ -20,6 +20,7 @@ for _spec in (
     *appliances.SPECS,
     *covers.SPECS,
     *devices.SPECS,
+    *lights.SPECS,
 ):
     assert _spec.type not in MODELS, _spec.type
     _spec.bind(COMMON)

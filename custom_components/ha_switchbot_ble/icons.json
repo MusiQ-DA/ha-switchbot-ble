@@ -9,6 +9,9 @@
       },
       "magnet_alarm": {
         "default": "mdi:magnet"
+      },
+      "timer_running": {
+        "default": "mdi:timer-sand"
       }
     },
     "button": {
@@ -174,6 +177,21 @@
       },
       "vertical_oscillation_angle": {
         "default": "mdi:pan-vertical"
+      },
+      "music_sensitivity": {
+        "default": "mdi:microphone"
+      },
+      "scene_speed": {
+        "default": "mdi:speedometer"
+      },
+      "effect_speed": {
+        "default": "mdi:speedometer"
+      },
+      "bead_count": {
+        "default": "mdi:led-strip-variant"
+      },
+      "off_timer": {
+        "default": "mdi:timer-outline"
       }
     },
     "select": {
@@ -193,6 +211,12 @@
       },
       "motor_mode": {
         "default": "mdi:speedometer-slow"
+      },
+      "timer_fade": {
+        "default": "mdi:transition"
+      },
+      "music_style": {
+        "default": "mdi:music-note"
       }
     },
     "sensor": {
@@ -275,6 +299,9 @@
       },
       "touch_and_go": {
         "default": "mdi:gesture-tap-hold"
+      },
+      "music": {
+        "default": "mdi:music"
       }
     }
   },
