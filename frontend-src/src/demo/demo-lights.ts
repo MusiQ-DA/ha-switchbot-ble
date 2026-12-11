@@ -7,6 +7,8 @@
  * Effects, speed, music, the off timer and power follow the services; the
  * colour preview follows the running effect like the advertisement does.
  * Effect lists, names and colours come from sbble/devices/lights/presets.py.
+ * The Color Bulb (its device is in demo-hass.ts) has the dynamic presets of a bulb
+ * as color_bulb.py reads them: the rainbow, two user presets and the loop.
  */
 
 import type { SwitchbotDevice } from "../types";
@@ -179,6 +181,7 @@ function lightAttrs(l: Spec, effect: string | null, rgb: [number, number, number
 export function setupLightDemo(demo: DemoApi): void {
   api = demo;
   setupCeilingDemo();
+  setupBulbDemo();
   for (const l of LIGHTS) {
     const dev = `demo-${l.id}`;
     const s = slug(l);
@@ -322,10 +325,79 @@ function ceilingService(domain: string, service: string, data: Record<string, an
   return true;
 }
 
+/* ---------------------------------------------------------------- Color Bulb */
+
+const BULB = "light.bulb_demo";
+const BULB_DEV = "demo-bulb";
+/** Dynamic presets of the demo bulb (color_bulb.py keys): rainbow, two user presets, loop. */
+const BULB_EFFECTS: [key: string, name: [en: string, pl: string], modes: string[]][] = [
+  ["colorful", ["Rainbow", "Tęcza"], ["fade_in"]],
+  ["flickering", ["Preset 1", "Preset 1"], ["breath", "flash"]],
+  ["breathing", ["Preset 2", "Preset 2"], ["fade_in", "fade_out"]],
+  ["loop", ["Loop", "Pętla"], []],
+];
+
+function setupBulbDemo(): void {
+  api.entity(BULB, BULB_DEV, "", "on", {
+    brightness: Math.round(70 * 2.55), supported_color_modes: ["color_temp", "rgb"],
+    min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500, supported_features: 4,
+    effect_list: BULB_EFFECTS.map((e) => e[0]), effect: "colorful", color_mode: "brightness", rgb_color: null,
+    preset_modes: Object.fromEntries(BULB_EFFECTS.filter((e) => e[2].length).map((e) => [e[0], e[2]])),
+  });
+  api.entity("select.bulb_demo_power_on_state", BULB_DEV, ["Power-on state", "Stan po zaniku prądu"], "last_state",
+    { options: ["off", "on", "last_state"] }, "config", ON_STATES);
+  api.entity("number.bulb_demo_off_timer", BULB_DEV, ["Off timer", "Wyłącznik czasowy"], "0",
+    { min: 0, max: 1440, step: 1, mode: "box", unit_of_measurement: "min" });
+  // usage counters (570F480601): the last day; 7 days and month are disabled by default
+  api.entity("sensor.bulb_demo_usage_day_time", BULB_DEV, ["Lit time (last day)", "Czas świecenia (ostatni dzień)"],
+    "3.5", { device_class: "duration", unit_of_measurement: "h" }, "diagnostic");
+  api.entity("sensor.bulb_demo_usage_day_energy", BULB_DEV, ["Energy (last day)", "Energia (ostatni dzień)"],
+    "0.028", { device_class: "energy", unit_of_measurement: "kWh" }, "diagnostic");
+  api.entity("button.bulb_demo_refresh_settings", BULB_DEV, ["Refresh settings", "Odśwież ustawienia"],
+    new Date(Date.now() - 4 * 3600000).toISOString(), {}, "diagnostic");
+}
+
+/** Services of the demo bulb, as color_bulb.py keeps the state; false: not its own. */
+function bulbService(domain: string, service: string, data: Record<string, any>): boolean {
+  const id = data.entity_id as string;
+  if (!id?.startsWith("light.bulb_demo") && id !== "number.bulb_demo_off_timer") return false;
+  if (domain === "number") {
+    const minutes = Number(data.value);
+    api.setEntity(id, String(minutes));
+    if (minutes > 0) {
+      window.setTimeout(() => {
+        if (api.getEntity(id)?.state !== String(minutes)) return;
+        api.setEntity(id, "0");
+        api.setEntity(BULB, "off");
+      }, Math.min(minutes, 6) * 10000);
+    }
+    return true;
+  }
+  if (service !== "turn_on") {
+    api.setEntity(id, "off");
+    return true;
+  }
+  const attrs: Record<string, any> = {};
+  if (data.brightness_pct !== undefined) attrs.brightness = Math.round(Number(data.brightness_pct) * 2.55);
+  if (data.brightness !== undefined) attrs.brightness = Number(data.brightness);
+  if (data.effect !== undefined) {
+    // modes 3 (preset) / 4 (loop): an effect, no colour or K of its own
+    Object.assign(attrs, { effect: data.effect, color_mode: "brightness", rgb_color: null, color_temp_kelvin: null });
+  } else if (data.rgb_color) {
+    Object.assign(attrs, { effect: null, color_mode: "rgb", rgb_color: data.rgb_color, color_temp_kelvin: null });
+  } else if (data.color_temp_kelvin) {
+    Object.assign(attrs, { effect: null, color_mode: "color_temp", color_temp_kelvin: Number(data.color_temp_kelvin),
+      rgb_color: null });
+  }
+  api.setEntity(id, "on", attrs);
+  return true;
+}
+
 const bySlug = (id: string) => LIGHTS.find((l) => id.split(".")[1].startsWith(`${slug(l)}`));
 
 /** Effect name of a demo light, for formatEntityAttributeValue. */
 export function lightEffectLabel(entityId: string, value: string): Text | undefined {
+  if (entityId === BULB) return BULB_EFFECTS.find((e) => e[0] === value)?.[1];
   const l = LIGHTS.find((x) => lightId(x) === entityId);
   if (l) return effects(l).find((e) => e[0] === value)?.[1];
   const c = CEILINGS.find((x) => entityId.split(".")[1]?.startsWith(cslug(x)));
@@ -336,6 +408,7 @@ export function lightEffectLabel(entityId: string, value: string): Text | undefi
 /** Light services of the demo lights; false: not ours. */
 export function lightService(domain: string, service: string, data: Record<string, any>): boolean {
   if (ceilingService(domain, service, data)) return true;
+  if (bulbService(domain, service, data)) return true;
   const id = data.entity_id as string;
   const l = bySlug(id);
   if (!l) return false;

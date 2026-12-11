@@ -10,7 +10,9 @@
  *  - candle: a warmer lamp over a jar candle (Candle Warmer Lamp);
  *  - ceiling: a small domed round lamp (Ceiling Light);
  *  - ceiling_pro: a wide, slim round panel with a frame and a groove (Ceiling Light Pro);
- *  - ceiling_rgbic: a white centre inside a ring of colour LEDs (RGBICWW Ceiling Light).
+ *  - ceiling_rgbic: a white centre inside a ring of colour LEDs (RGBICWW Ceiling Light);
+ *  - bulb: a pear-shaped bulb hanging on its cord from the ceiling (Color Bulb); the glass
+ *    takes the light's colour (several colours of a dynamic preset as a gradient).
  * The ceiling lights are seen from below at an angle, their light falling to the floor
  * in the colour of their colour temperature; the night light is a small amber glow.
  * The LEDs take the light's colours (RGBIC: each segment its own); they glow
@@ -28,7 +30,8 @@ export type LightVariant =
   | "candle"
   | "ceiling"
   | "ceiling_pro"
-  | "ceiling_rgbic";
+  | "ceiling_rgbic"
+  | "bulb";
 
 export interface LightScene {
   on: boolean;
@@ -49,11 +52,12 @@ export interface LightScene {
 }
 
 /**
- * Model -> drawing; null for lights without one (bulb). Takes the
+ * Model -> drawing; null for lights without one. Takes the
  * backend's model value ("WoStrip", "RGBICWW Floor Lamp") or a slug ("floor_lamp").
  */
 export function lightVariant(model: string): LightVariant | null {
   const m = model.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  if (m === "wobulb" || m === "bulb" || m === "color_bulb") return "bulb";
   if (m.includes("floor_lamp")) return "floor_lamp";
   if (m.includes("light_bars")) return "bars";
   if (m.includes("neon")) return "neon";
@@ -308,6 +312,34 @@ function ceilingRgbic(scene: LightScene) {
     ${floor(178)}`;
 }
 
+function bulb(scene: LightScene) {
+  // a bare bulb on a pendant cord: ceiling rose, cord, socket, pear-shaped glass
+  const colours = scene.on && scene.colours.length ? scene.colours : [];
+  const main = colours[0] ?? "none";
+  const glow = scene.on ? 0.1 + 0.3 * scene.brightness : 0;
+  // narrow neck under the socket, widening into a round globe below
+  const glass = "M149 92 H171 C171 104 176 110 184 117 C196 127 198 138 198 144 A38 38 0 0 1 122 144 C122 138 124 127 136 117 C144 110 149 104 149 92 Z";
+  const fill = colours.length > 1 ? "url(#la-bulb-grad)"
+    : colours.length ? `color-mix(in srgb, ${main} ${Math.round(45 + 55 * scene.brightness)}%, var(--la-fill))` : "";
+  return svg`
+    <defs>
+      <linearGradient id="la-bulb-grad" x1="0" y1="0" x2="1" y2="1">
+        ${colours.map((c, i) => svg`<stop offset=${`${(i / Math.max(1, colours.length - 1)) * 100}%`} stop-color=${c}/>`)}
+      </linearGradient>
+    </defs>
+    ${cone(colours.length > 1 ? colours[1] : main, glow * 0.8, 30, 160)}
+    <circle cx="160" cy="142" r=${50} class="halo" style="fill:${main};opacity:${glow * 1.6}"/>
+    ${ceilingLine()}
+    <path d="M140 22 V28 A20 6 0 0 0 180 28 V22 Z" class="shell"/>
+    <line x1="160" y1="30" x2="160" y2="70" class="cord"/>
+    <path d="M150 70 H170 L172 92 H148 Z" class="socket"/>
+    <line x1="149" y1="78" x2="171" y2="78" class="groove"/>
+    <line x1="148.5" y1="85" x2="171.5" y2="85" class="groove"/>
+    <path d=${glass} class=${scene.animated && scene.on ? "glass animated" : "glass"} style=${fill ? `fill:${fill}` : ""}/>
+    <path d="M136 134 C133 142 134 150 138 157" class="sheen-line"/>
+    ${floor(192)}`;
+}
+
 const DRAW: Record<LightVariant, (s: LightScene) => SVGTemplateResult> = {
   strip,
   floor_lamp: floorLamp,
@@ -318,6 +350,7 @@ const DRAW: Record<LightVariant, (s: LightScene) => SVGTemplateResult> = {
   ceiling,
   ceiling_pro: ceilingPro,
   ceiling_rgbic: ceilingRgbic,
+  bulb,
 };
 
 export function lightArt(variant: LightVariant, scene: LightScene): SVGTemplateResult {
@@ -373,8 +406,13 @@ export const lightArtStyles = css`
   .lightart .sheen { fill: var(--la-fill); opacity: .35; }
   .lightart .groove { fill: none; stroke: var(--la-soft); stroke-width: 1; opacity: .6; }
   .lightart .ringtrack { fill: color-mix(in srgb, var(--la-line) 12%, var(--la-fill2)); stroke: var(--la-soft); stroke-width: 1; }
+  .lightart .cord { stroke: var(--la-line); stroke-width: 2; }
+  .lightart .socket { fill: var(--la-fill2); stroke: var(--la-line); stroke-width: 1.3; }
+  .lightart .glass { fill: var(--la-fill); stroke: var(--la-line); stroke-width: 1.4; transition: fill .4s ease; }
+  .lightart .glass.animated { animation: la-shimmer 2.4s ease-in-out infinite; }
+  .lightart .sheen-line { fill: none; stroke: var(--la-fill); stroke-width: 4; stroke-linecap: round; opacity: .55; }
   @keyframes la-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) {
-    .lightart .leds.animated .led, .lightart .rope.animated { animation: none; }
+    .lightart .leds.animated .led, .lightart .rope.animated, .lightart .glass.animated { animation: none; }
   }
 `;

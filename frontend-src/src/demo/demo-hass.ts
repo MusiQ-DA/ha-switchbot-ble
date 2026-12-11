@@ -194,7 +194,6 @@ entity("select.lock_ultra_max_demo_weather", "demo-ultramax", ["Weather announce
 setupLockDemo({ setEntity: (id, st, attrs) => setEntity(id, st, attrs) });
 setupCoverDemo({ entity, setEntity: (id, st, attrs) => setEntity(id, st, attrs), getEntity: (id) => ENTITIES[id] });
 entity("cover.garage_demo", "demo-garage", "", "closed", { supported_features: 3, device_class: "garage" });
-entity("light.bulb_demo", "demo-bulb", "", "on", { brightness: 180, color_mode: "rgb", supported_color_modes: ["rgb"] });
 setupLightDemo({ entity, setEntity: (id, st, attrs) => setEntity(id, st, attrs), getEntity: (id) => ENTITIES[id] });
 entity("switch.bot_demo", "demo-bot", "", "off");
 entity("sensor.bot_demo_battery", "demo-bot", ["Battery", "Bateria"], "95", BATTERY);

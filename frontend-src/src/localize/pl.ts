@@ -105,6 +105,11 @@ export const pl: Strings = {
     effect: "Efekt",
     no_effect: "— brak —",
     color_temp: "Temperatura barwy",
+    mode_fade_in: "Rozjaśnianie",
+    mode_fade_out: "Ściemnianie",
+    mode_display: "Wyświetlanie",
+    mode_breath: "Oddychanie",
+    mode_flash: "Błysk",
   },
   sensor: {
     intro:

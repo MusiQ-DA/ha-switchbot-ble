@@ -123,7 +123,7 @@ async def main(out: Path) -> int:
         # ------------------------------------------------- demo lights
         LIGHTS = ["demo_lightstrip", "demo_striplight3", "demo_floorlamp", "demo_neonlamp", "demo_rgbicwwstrip",
                   "demo_lightbars", "demo_outdoor", "demo_neonrope", "demo_candle",
-                  "demo_ceiling", "demo_ceilingpro", "demo_ceilingrgbic"]
+                  "demo_ceiling", "demo_ceilingpro", "demo_ceilingrgbic", "demo_bulb"]
 
         async def call(page, domain, service, data):
             await page.evaluate(f"document.getElementById('p')._h.callService('{domain}', '{service}', {json.dumps(data)})")
@@ -147,11 +147,12 @@ async def main(out: Path) -> int:
                         check(await light_state(page, eid) is not None, f"candle has {eid}", failures)
                     check(await light_state(page, "switch.candle_demo_music") is None, "candle: no music", failures)
                 if (theme == "light" and entry in ("demo_striplight3", "demo_rgbicwwstrip")) \
-                        or entry in ("demo_candle", "demo_ceiling", "demo_ceilingrgbic"):
+                        or entry in ("demo_candle", "demo_ceiling", "demo_ceilingrgbic", "demo_bulb"):
                     await tab(page, "settings")
                     await shot(page, f"41_{entry}_settings_{theme}")
                     await tab(page, "overview")
                 await back(page)
+            await bulb_demos(page, theme)  # both themes
             if theme != "light":
                 return
             # RGBIC effect from the list, brightness, music mode
@@ -184,6 +185,42 @@ async def main(out: Path) -> int:
             check(labels[1] == "Boże Narodzenie" and len(labels) == 17, f"scenes labelled in Polish ({labels[:3]})", failures)
             await back(page)
             await ceiling_demos(page, theme)
+
+        async def bulb_demos(page, theme):
+            """Color Bulb (docs/color-bulb.md): presets from the bulb as effects, with their
+            modes; white / colour / effect change the state; settings and usage sensors."""
+            card = "#p sb-light-card"
+            await open_device(page, "demo_bulb")
+            labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
+            check(labels[1:] == ["Tęcza · Rozjaśnianie", "Preset 1 · Oddychanie, Błysk",
+                                 "Preset 2 · Rozjaśnianie, Ściemnianie", "Pętla"],
+                  f"bulb presets with their modes, Polish ({labels})", failures)
+            check(await page.locator(f"{card} input.kelvin").count() == 1, "bulb: colour temperature slider", failures)
+            for eid in ("select.bulb_demo_power_on_state", "number.bulb_demo_off_timer",
+                        "sensor.bulb_demo_usage_day_time", "sensor.bulb_demo_usage_day_energy"):
+                check(await light_state(page, eid) is not None, f"bulb has {eid}", failures)
+            await shot(page, f"44_demo_bulb_rainbow_{theme}")
+            await page.locator(f"{card} select").select_option("flickering")
+            await page.wait_for_timeout(400)
+            st = await light_state(page, "light.bulb_demo")
+            check(st["attributes"]["effect"] == "flickering", f"bulb: preset 1 plays ({st['attributes']})", failures)
+            await call(page, "light", "turn_on", {"entity_id": "light.bulb_demo", "color_temp_kelvin": 3000})
+            st = await light_state(page, "light.bulb_demo")
+            check(st["attributes"]["effect"] is None and st["attributes"]["color_mode"] == "color_temp",
+                  f"bulb: white ends the effect ({st['attributes']})", failures)
+            await shot(page, f"44_demo_bulb_white_{theme}")
+            await call(page, "light", "turn_on", {"entity_id": "light.bulb_demo", "rgb_color": [0, 120, 255]})
+            st = await light_state(page, "light.bulb_demo")
+            check(st["attributes"]["color_mode"] == "rgb" and st["attributes"]["effect"] is None,
+                  "bulb: colour mode", failures)
+            await shot(page, f"44_demo_bulb_colour_{theme}")
+            await call(page, "light", "turn_on", {"entity_id": "light.bulb_demo", "effect": "loop"})
+            st = await light_state(page, "light.bulb_demo")
+            check(st["attributes"]["effect"] == "loop", "bulb: loop plays", failures)
+            await call(page, "select", "select_option", {"entity_id": "select.bulb_demo_power_on_state", "option": "off"})
+            check((await light_state(page, "select.bulb_demo_power_on_state"))["state"] == "off",
+                  "bulb: power-on state off", failures)
+            await back(page)
 
         async def ceiling_demos(page, theme):
             """Ceiling Light: scenes, night light, key sound; RGBICWW Ceiling: two lights."""

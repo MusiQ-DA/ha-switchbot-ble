@@ -5,7 +5,7 @@ import { SbElement, errorMessage, safeElement } from "../../base";
 import { entityName, findEntity } from "../../devices";
 import { sharedStyles } from "../../styles";
 import type { HassEntityState, SwitchbotDevice } from "../../types";
-import { lightArt, lightArtStyles, lightVariant } from "./light-art";
+import { kelvinColour, lightArt, lightArtStyles, lightVariant } from "./light-art";
 
 /** Colours of the RGBIC effects (presets.py), for the ring's drawing: it has no colour preview. */
 const RGBIC_COLOURS: Record<string, string[]> = {
@@ -22,6 +22,11 @@ const RGBIC_COLOURS: Record<string, string[]> = {
   new_year: ["#FF0000", "#FFD700", "#228B22"], cherry_blossom: ["#FFB3C1", "#FF69B4"],
 };
 const effectColours = (effect: string): string[] | undefined => RGBIC_COLOURS[effect];
+
+/** Color Bulb: the built-in rainbow (preset 0, BulbCommonUtils.q: 7 colours red to violet). */
+const BULB_RAINBOW = ["#FF0000", "#FF7F00", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#8B00FF"];
+/** Color Bulb: the user's presets and the loop (their colours are not read). */
+const BULB_PRESET = ["#FF4DA6", "#7A5CFF", "#33C3FF"];
 
 const toHex = (rgb: number[]) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
@@ -81,7 +86,22 @@ export class SbLightCard extends SbElement {
   }
 
   private _effectLabel(st: HassEntityState, effect: string): string {
-    return this.hass.formatEntityAttributeValue ? this.hass.formatEntityAttributeValue(st, "effect", effect) : effect;
+    const name = this.hass.formatEntityAttributeValue ? this.hass.formatEntityAttributeValue(st, "effect", effect) : effect;
+    // Color Bulb: each dynamic preset's transition modes, as the app lists them
+    const modes = (st.attributes.preset_modes as Record<string, string[]> | undefined)?.[effect];
+    return modes?.length ? `${name} · ${modes.map((m) => this.t(`light.mode_${m}`)).join(", ")}` : name;
+  }
+
+  /** Colours to draw: Color Bulb white in its colour temperature, presets as a gradient. */
+  private _colours(variant: string, st: HassEntityState): string[] {
+    const a = st.attributes;
+    const effect = a.effect as string | undefined;
+    if (variant === "ceiling_rgbic" && effect) return effectColours(effect) ?? colours(st);
+    if (variant !== "bulb") return colours(st);
+    if (effect === "colorful") return BULB_RAINBOW;
+    if (effect) return BULB_PRESET;
+    if (a.color_mode === "color_temp") return [kelvinColour(a.color_temp_kelvin as number | undefined)];
+    return colours(st);
   }
 
   private _brightnessRow(st: HassEntityState, entity: ReturnType<SbLightCard["_find"]>) {
@@ -158,7 +178,7 @@ export class SbLightCard extends SbElement {
         ${lightArt(variant, {
           on,
           brightness: on ? Math.max(brightness, 5) / 100 : 0,
-          colours: ring && effect ? effectColours(effect) ?? colours(st) : colours(st),
+          colours: this._colours(variant, st),
           segmented: segmented || (ring && !!effect),
           animated: on && !!effect,
           kelvin: a.color_temp_kelvin as number | undefined,

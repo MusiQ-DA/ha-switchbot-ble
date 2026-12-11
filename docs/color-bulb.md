@@ -13,10 +13,21 @@ There is no RN plugin and no JS codec for the bulb. Nothing was tested on a devi
 Encryption: none. On / off goes through `CmdGenerator.a(action, password)`, the generic Bot-style frame that carries a password only if the device has one. Every other command is a plain `570F47…` write or `570F48…` read.
 
 **Our code:**
-- Library: `sbble/devices/lights/color_bulb.py` (`ColorBulb(LightBase)`).
-- Integration: `catalog/devices.py` (`LIGHTS`: `bulb`, light entity only), `light.py`.
+- Library: `sbble/devices/lights/color_bulb.py` (`ColorBulb(LightSettings, LightBase)`; power loss and the sleep timer are the strips' `LightSettings` in `light_base.py`).
+- Integration: `catalog/lights.py` (`BULB`), `light.py` (`SwitchbotBulbLightEntity`, translation key `bulb`).
 
-## Summary: our code against the app
+## Status (2026-12-11): what is done
+
+Everything below was built from the app and tested on mocks only; **(?)** items still need a real bulb.
+
+- Bugs 1-5 and 7 are fixed. Modes 4 (loop), 5 (dynamic, no preset selected) and 6 (music) exist, and any other value is unknown instead of an error. HA: 1 colour temperature, 2 RGB, 3-6 effect. Music is an effect too: its colour follows the sound, so neither the status RGB nor K describes it. The status takes the mode from `[8]` (with the `FF` fall-back) and the preset index from `[9]`. The advertisement needs 9 bytes; it gives the mode-3 brightness from `[9]`, the timer flag from `[8]` bit 7 and the mode-4 index from `[10]`. Replies are accepted as 01 / 06 / 0C / 80-FE.
+- After a command, nothing is read: the sent state is kept. The status is read after a reply that is not accepted, and on a new advertisement sequence, except within 10 s of our own command. The firmware (`570003`) is read with the settings (startup, every 6 h, "Refresh settings").
+- Bug 6, effects: the list comes from the bulb with the settings (`570F480400` `[5]`, one header `570F48040301 {index}` per user preset, the loop `570F480404`). Keys: `colorful` (0, the built-in rainbow), `flickering` (1) and `breathing` (2) kept for automations, `preset_N` for the others, `loop` when a loop is saved; `preset_0/1/2` are aliases. In HA they show as Rainbow, Preset 1, Preset 2, … Loop (own translation key `bulb`); each preset's modes are in the `preset_modes` attribute and in the panel. Before the first read the old three effects stay. Playing: `570F4701 0103 {index}` (the app sends the list position as the id), `570F4701 0104`. The running effect comes from the mode and the index.
+- Added: power-loss behaviour (`570F4802` / `570F4702`), the sleep timer with fade (the strips' entities; end time in Unix s, `570F4805` / `570F4705`), "Refresh settings", and the usage counters (`570F480601`, the time zone `57000502` sent first): lit time and energy for the last day (enabled), 7 days and month (disabled), diagnostic, without a state class. They are rolling windows, so they go down and do not belong in the Energy dashboard.
+- Not done: transitions through the schedule frame `570F4701 41 01 …` **(?)**, saved white / colour presets, editing presets (stays in the app), music mode, groups, cloud schedules, Wi-Fi.
+- Still open **(?)**: on / off `570F470101/02` (the app sends `570101/02`), brightness-only `570F4701 14`, the status brightness mask; whether ids 1 and 2 are user presets (then `flickering` / `breathing` play whatever is saved there); id == list index after a preset is deleted; mode 5; preset colours (not read: the panel draws presets in generic colours); the preset limit (translations go up to `preset_20`); whether the usage day starts at local midnight; whether a refused time zone matters.
+
+## Summary: our code against the app (analysis before the changes above)
 
 ### Bugs
 1. **Unknown modes raise `ValueError`.** `BulbColorMode` has only 1 white, 2 colour and 3 dynamic. The bulb also reports 4 (dynamic loop playing), 5 (dynamic) and 6 (music) (`BulbCommonUtils.n`, `BulbControlActivity.V0`). Both the advertisement (`mfr[8] & 0x07`) and the status read can return them, and `color_mode` then raises.

@@ -103,6 +103,12 @@ export const en = {
     effect: "Effect",
     no_effect: "— none —",
     color_temp: "Colour temperature",
+    // transition modes of the Color Bulb's dynamic presets, as the app names them
+    mode_fade_in: "Fade in",
+    mode_fade_out: "Fade out",
+    mode_display: "Display",
+    mode_breath: "Breath",
+    mode_flash: "Flash",
   },
   sensor: {
     intro:
