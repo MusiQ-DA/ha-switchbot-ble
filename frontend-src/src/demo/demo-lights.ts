@@ -160,7 +160,12 @@ export function setupLightDemo(demo: DemoApi): void {
       { options: ["off", "on", "last_state"] }, "config", ON_STATES);
     api.entity(`button.${s}_refresh_settings`, dev, ["Refresh settings", "Odśwież ustawienia"],
       new Date(Date.now() - 3 * 3600000).toISOString(), {}, "config");
-    if (l.family === "candle") continue;
+    if (l.family === "candle") {
+      // advertised timer flag (mfr[8] bit 7); disabled by default in Home Assistant
+      api.entity(`binary_sensor.${s}_timer_running`, dev, ["Timer running", "Wyłącznik czasowy działa"], "off",
+        {}, "diagnostic");
+      continue;
+    }
     api.entity(`switch.${s}_music`, dev, ["Music mode", "Tryb muzyki"], "off", { device_class: "switch" });
     if (l.family === "scenes") {
       api.entity(`number.${s}_scene_speed`, dev, ["Scene speed", "Tempo sceny"], "6",
@@ -221,12 +226,16 @@ export function lightService(domain: string, service: string, data: Record<strin
   }
   if (domain === "number" && id.endsWith("_off_timer")) {
     const minutes = Number(data.value);
+    const flag = `binary_sensor.${slug(l)}_timer_running`;
+    const setFlag = (on: boolean) => api.getEntity(flag) && api.setEntity(flag, on ? "on" : "off");
     api.setEntity(id, String(minutes));
+    setFlag(minutes > 0);
     if (minutes > 0) {
       // ten demo seconds a minute, then the light goes off
       window.setTimeout(() => {
         if (api.getEntity(id)?.state !== String(minutes)) return;
         api.setEntity(id, "0");
+        setFlag(false);
         api.setEntity(lightId(l), "off");
       }, Math.min(minutes, 6) * 10000);
     }

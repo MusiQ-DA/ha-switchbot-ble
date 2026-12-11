@@ -13,6 +13,17 @@ Encryption: always (`WoFloorLampSecurityWriter`). Our `CandleWarmerLamp(LightStr
 
 **Our code:** `sbble/devices/lights/candle_warmer_lamp.py` (on / off, brightness; the commands come from `LightStripBase`), and catalog `LIGHTS` entry `candle_warmer_lamp` (light entity only).
 
+## Status (2026-12-11)
+
+Done (none of it tested on a device; **(?)** items stay open):
+- **Bugs 1-4 fixed.** The floor-lamp reply acceptance (01/06/0C/80-FE), `CLOUD_MODELS` W1123000 and the timer flag (`timer_running`, a diagnostic binary sensor, off by default) came with the light strips. The firmware is read with `57000300`, only on the Candle **(?)**: it is not known whether the 3-byte `570003` worked too.
+- **Key check.** A new key (typed in or fetched from the account) is confirmed with the status read `570F4A01` and the Candle's reply acceptance, not with `5702`, which the app does not send to it **(?)**. Before, a Candle that refused `5702` or answered `06` could not be added. The strips still use `5702`.
+- **No read after brightness.** The `570F490114` reply is parsed as the status (3 bytes are enough).
+- **Settings entities:** power-on state after a power cut (select), off timer with fade (number + select), timer running, *Refresh settings*; read after start-up, every 6 h and with the button, never on advertisements.
+- **Panel:** own drawing (warmer lamp over a jar candle), demo device *Candle Warmer Lamp (demo)* with brightness only, the power-on select and the timer flag.
+- **Not changed, needs a device:** on / off are still `570F490101` / `02`; the app sends `570101` / `02` **(?)**. The fade byte layout of `570F4905` and the timer being a duration (not an end time) are the strips' open items.
+- Not done: toggle (unused by the app), cloud schedules, Wi-Fi / Matter / NFC.
+
 ## Summary: our code against the app
 
 ### Bugs

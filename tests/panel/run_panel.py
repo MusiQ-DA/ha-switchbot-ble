@@ -133,7 +133,16 @@ async def main(out: Path) -> int:
                 await page.wait_for_timeout(300)
                 check(await page.locator("#p sb-light-card svg.lightart").count() == 1, f"{entry} has its drawing", failures)
                 await shot(page, f"40_{entry}_overview_{theme}")
-                if theme == "light" and entry in ("demo_striplight3", "demo_rgbicwwstrip"):
+                if entry == "demo_candle":
+                    # brightness only, power-loss select, timer flag (docs/candle-warmer-lamp.md)
+                    st = await light_state(page, "light.candle_demo")
+                    check(st["attributes"]["supported_color_modes"] == ["brightness"]
+                          and "effect_list" not in st["attributes"], "candle: brightness only", failures)
+                    for eid in ("select.candle_demo_power_on_state", "binary_sensor.candle_demo_timer_running"):
+                        check(await light_state(page, eid) is not None, f"candle has {eid}", failures)
+                    check(await light_state(page, "switch.candle_demo_music") is None, "candle: no music", failures)
+                if (theme == "light" and entry in ("demo_striplight3", "demo_rgbicwwstrip")) \
+                        or entry == "demo_candle":
                     await tab(page, "settings")
                     await shot(page, f"41_{entry}_settings_{theme}")
                     await tab(page, "overview")
