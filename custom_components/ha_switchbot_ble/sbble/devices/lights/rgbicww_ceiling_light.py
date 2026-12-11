@@ -29,13 +29,14 @@ from ...core.errors import OperationError
 from .light_base import (
     MAX_TEMP,
     MIN_TEMP,
+    POWER_ON_STATES,
     ColorMode,
     _validate_brightness,
     _validate_color_temp,
     _validate_rgb,
 )
 from .rgbic_base import EFFECT_PARAMS, RgbicLightBase
-from .strip_base import POWER_LOSS, POWER_ON_STATES, StripLightColorMode, strip_parser
+from .strip_base import POWER_LOSS, StripLightColorMode, strip_parser
 
 HEADER = "570F4901"
 KEEP, ON, OFF = 0, 1, 2

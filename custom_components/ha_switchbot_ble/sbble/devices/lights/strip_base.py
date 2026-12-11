@@ -13,7 +13,7 @@ from typing import Any, ClassVar
 
 from ...core.device import EncryptedDevice
 from ...core.errors import OperationError
-from .light_base import ColorMode, LightBase, parse_strip
+from .light_base import ColorMode, LightBase, LightSettings, parse_strip
 from .presets import STRIP_SCENES, Preset, by_key, match, scene_frames
 
 HEADER = "570F4901"
@@ -21,16 +21,10 @@ STATUS = "570F4A01"
 FIRMWARE = "570003"
 BASIC_STATUS = "570F4A0700"  # [2] mode, [4] brightness, [5] scene rate, [6] music sensitivity
 SCENE_COLOURS = "570F4A0701"  # + offset: [2] total, [3] offset, [4] animation, RGB from [5]
+POWER_LOSS = "570F4A02"  # [1]: 0 previous state, 1 on, 2 off (LightSettings)
 NO_EFFECT = ""  # "effect" when none or an unknown one runs (merge never stores None)
-POWER_LOSS = "570F4A02"  # [1]: 0 previous state, 1 on, 2 off; write 570F4902 {v}
-TIMER = "570F4A05"  # [6..9] seconds, [10] 1 on / 0 off, [12..13] fade s
 MUSIC_COLOURS = "570F4A080100"  # [1] single (00) / several (FF) colours (?)
 
-# power-loss behaviour, named like the plugs' power-on state (same translation)
-POWER_ON_STATES = {0: "last_state", 1: "on", 2: "off"}
-# fade lengths of the app's sleep timer page, seconds
-TIMER_FADES = (0, 5, 15, 30, 60, 300, 600, 900, 1800, 2700, 3600)
-TIMER_MAX_MINUTES = 24 * 60
 DEFAULT_MUSIC_SENSITIVITY = 100
 MULTI_COLOUR = 0xFF
 # scene brightness while the light's brightness is not known yet (the old fixed value)
@@ -114,8 +108,11 @@ def floor_lamp_accepted(status: int) -> bool:
     return status in (0x01, 0x06, 0x0C) or (status & 0x80 and status != 0xFF)
 
 
-class LightStripBase(LightBase):
+class LightStripBase(LightSettings, LightBase):
     """Light strip protocol (as the legacy, unencrypted Light Strip uses it)."""
+
+    write_prefix = "570F49"
+    read_prefix = "570F4A"  # power loss 4A02, timer 4A05 (:class:`LightSettings`)
 
     parse = staticmethod(strip_parser(preview=True))
     turn_on_command = f"{HEADER}01"
@@ -252,19 +249,12 @@ class LightStripBase(LightBase):
         A read the light does not answer is skipped (its entity is not created).
         """
         await self.read_firmware()
-        if (reply := await self._read(POWER_LOSS, 2)) is not None:
-            self.merge({"power_on_state": POWER_ON_STATES.get(reply[1])})
-        if (reply := await self._read(TIMER, 11)) is not None:
-            self.merge(self._parse_timer(reply))
+        await self.read_power_loss_and_timer()
         if self.has_music:
             await self._read_mode_settings()
             self.merge({"music_sensitivity": self.data.get(
                 "music_sensitivity", DEFAULT_MUSIC_SENSITIVITY)})
         return self.data
-
-    async def _read(self, command: str, min_length: int) -> bytes | None:
-        reply = await self.request(command)
-        return reply if self._accepted(reply) and len(reply) >= min_length else None
 
     async def _read_mode_settings(self) -> None:
         """Scene rate and music sensitivity (``570F4A0700``), music colours."""
@@ -273,52 +263,7 @@ class LightStripBase(LightBase):
         if (music := await self._read(MUSIC_COLOURS, 2)) is not None:
             self.merge({"music_multi": music[1]})
 
-    def _parse_timer(self, reply: bytes) -> dict[str, Any]:
-        """``570F4A05``: legacy strip end time (Unix s; past = none), others the
-        timer length in s (?). Fade length only when the reply is > 13 bytes."""
-        value = int.from_bytes(reply[6:10], "big")
-        seconds = max(0, value - int(time.time())) if self.timer_end_time else value
-        fade = self.data.get("timer_fade", "0")
-        if len(reply) > 13 and (value := int.from_bytes(reply[12:14], "big")) in TIMER_FADES:
-            fade = str(value)
-        return {"off_timer": -(-seconds // 60), "timer_fade": fade}
-
     # --- settings ---------------------------------------------------------------------------
-
-    async def _write(self, command: str, what: str) -> bytes:
-        reply = await self.request(command)
-        if not self._accepted(reply):
-            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
-        return reply
-
-    async def set_power_on_state(self, state: str) -> None:
-        """Behaviour after a power cut: ``last_state``, ``on`` or ``off`` (570F4902)."""
-        code = next((k for k, v in POWER_ON_STATES.items() if v == state), None)
-        if code is None:
-            raise ValueError(f"unknown power-on state {state}")
-        await self._write(f"570F4902{code:02X}", "power-on state")
-        self.merge({"power_on_state": state})
-
-    async def set_off_timer(self, minutes: int, fade: int | None = None,
-                            turn_on: bool = False) -> None:
-        """Sleep timer: after ``minutes`` turn off (or on); 0 cancels. ``fade`` in
-        seconds, one of :data:`TIMER_FADES` (default: the stored choice)."""
-        if not 0 <= minutes <= TIMER_MAX_MINUTES:
-            raise ValueError(f"timer must be 0-{TIMER_MAX_MINUTES} minutes")
-        fade = int(self.data.get("timer_fade") or 0) if fade is None else fade
-        if fade not in TIMER_FADES:
-            raise ValueError(f"fade must be one of {TIMER_FADES}")
-        seconds = minutes * 60
-        value = int(time.time()) + seconds if self.timer_end_time and seconds else seconds
-        await self._write(f"570F4905{value:08X}{int(turn_on):02X}{int(fade > 0):02X}{fade:04X}",
-                          "timer")
-        self.merge({"off_timer": minutes, "timer_running": bool(minutes)})
-
-    async def set_timer_fade(self, fade: str) -> None:
-        """Fade of the next timer (kept here, sent with :meth:`set_off_timer`)."""
-        if int(fade) not in TIMER_FADES:
-            raise ValueError(f"fade must be one of {TIMER_FADES}")
-        self.merge({"timer_fade": fade})
 
     async def set_scene_speed(self, seconds: int) -> None:
         """Rate of the running built-in scene, 0-60 s (a period: higher is slower):

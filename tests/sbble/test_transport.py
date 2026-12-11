@@ -11,6 +11,7 @@ from custom_components.ha_switchbot_ble.sbble import LockStatus
 from custom_components.ha_switchbot_ble.sbble.core import connection as conn_mod
 from custom_components.ha_switchbot_ble.sbble.core.crypto import AesMode, Session
 from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light import CeilingLight
+from custom_components.ha_switchbot_ble.sbble.devices.lights.color_bulb import ColorBulb
 from custom_components.ha_switchbot_ble.sbble.devices.lights.neon_lamp import NeonLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_ceiling_light import (
     RgbicwwCeilingLight,
@@ -511,3 +512,50 @@ def test_rgbicww_ceiling_light_is_encrypted_and_plays_effects_in_order() -> None
         await light.disconnect()
     asyncio.run(run())
 
+
+
+class FakeBulb:
+    """A Color Bulb as docs/color-bulb.md describes it: plain frames, a bare
+    result for every write, the status and the reads of section 3."""
+
+    def __init__(self, presets: int = 3, loop: int = 2) -> None:
+        self.seen: list[str] = []
+        self.presets, self.loop = presets, loop
+
+    def __call__(self, plain: bytes) -> bytes:
+        cmd = plain.hex()
+        self.seen.append(cmd)
+        assert not cmd.startswith("570f4704"), "never write the preset memory"
+        if cmd.startswith("570f47") or cmd.startswith("570005"):
+            return b"\x01"
+        replies = {
+            "570f4801": "01 80 32 ff8000 0bb8 03 01",
+            "570003": "01 64 1f",
+            "570f480400": f"01 00 02 03 {self.presets:02x}",
+            "570f480404": f"01 {self.loop:02x}" + "".join(f" {i:02x}" for i in range(1, self.loop + 1)),
+            "570f4802": "01 01",
+            "570f4805": "01 0000000000 00000000 00 00 0000",
+            "570f480601": "01 003c 0005 01a4 0023 0708 0096",
+        }
+        if cmd in replies:
+            return bytes.fromhex(replies[cmd])
+        if cmd.startswith("570f48040301"):
+            index = int(cmd[12:], 16)
+            assert index < self.presets
+            return bytes([1, 0, index, 50, 2, 1, 4])  # fade in, breath
+        raise AssertionError(f"unexpected {cmd}")
+
+
+def test_color_bulb_is_plain_and_reads_nothing_after_a_command() -> None:
+    async def run() -> None:
+        bulb = ColorBulb(BLE)
+        fake = FakeBulb()
+        client = FakeClient(fake, False)
+        with _connect([client]):
+            assert await bulb.set_rgb(50, 255, 0, 0)
+            assert await bulb.set_color_temp(40, 3000)
+            assert await bulb.turn_off()
+        assert fake.seen == ["570f47011232ff0000", "570f470113280bb8", "570f470102"]
+        assert bulb.data["isOn"] is False and bulb.color_temp == 3000
+        await bulb.disconnect()
+    asyncio.run(run())

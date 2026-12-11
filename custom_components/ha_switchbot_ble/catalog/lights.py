@@ -1,5 +1,7 @@
 """Lights: Color Bulb, Ceiling Light (Pro) and the light strips.
 
+Color Bulb follows docs/color-bulb.md: the firmware is read with the settings.
+
 RGBICWW Ceiling Light: a main (white) light and a colour ring entity.
 Ceiling Light / Pro follow docs/ceiling-lights.md: night light switch, the
 built-in scenes as effects, key sound; the sleep timer and the power-loss
@@ -30,14 +32,10 @@ from ..sbble.devices.lights.ceiling_light_base import (
     TIMER_MAX_MINUTES as CEILING_TIMER_MAX_MINUTES,
     CeilingLightBase,
 )
+from ..sbble.devices.lights.color_bulb import ColorBulb
+from ..sbble.devices.lights.light_base import POWER_ON_STATES, TIMER_FADES, TIMER_MAX_MINUTES
 from ..sbble.devices.lights.rgbic_base import MUSIC_STYLES
-from ..sbble.devices.lights.strip_base import (
-    POWER_ON_STATES,
-    TIMER_FADES,
-    TIMER_MAX_MINUTES,
-    LightStripBase,
-    StripLightColorMode,
-)
+from ..sbble.devices.lights.strip_base import LightStripBase, StripLightColorMode
 from ..select import RestoredSelect
 from .base import (
     CONFIG,
@@ -52,7 +50,8 @@ from .base import (
 LIGHT = main(Platform.LIGHT, SwitchbotLightEntity)
 
 
-async def _read_settings(device: LightStripBase | CeilingLightBase, _first: bool) -> None:
+async def _read_settings(device: LightStripBase | CeilingLightBase | ColorBulb,
+                         _first: bool) -> None:
     await device.read_settings()
 
 
@@ -159,7 +158,7 @@ def _spec(type_: str, model: M, entities: tuple) -> ModelSpec:
 
 
 SPECS = (
-    ModelSpec("bulb", M.COLOR_BULB, (LIGHT,)),
+    _spec("bulb", M.COLOR_BULB, (LIGHT,)),
     _spec("ceiling_light", M.CEILING_LIGHT, CEILING),
     _spec("ceiling_light_pro", M.CEILING_LIGHT_PRO, CEILING),
     _spec("light_strip", M.LIGHT_STRIP, SCENES),

@@ -75,6 +75,11 @@ from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light_base 
 from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light_pro import (
     CeilingLightPro,
 )
+from custom_components.ha_switchbot_ble.sbble.devices.lights.color_bulb import (
+    BulbColorMode,
+    ColorBulb,
+    parse_bulb,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.lights.floor_lamp import FloorLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_base import ColorMode
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_strip import LightStrip
@@ -2281,3 +2286,121 @@ def test_rgbicww_ceiling_effects_and_settings() -> None:
     run(dev.set_effect_speed(200))
     assert sent(dev) == ["570f490202", "570f490d03c8"]
 
+
+
+# ============================================================================
+# Color Bulb (docs/color-bulb.md; app 10.12, no device tested)
+# ============================================================================
+
+
+def _bulb(replies=(), data: dict[str, Any] | None = None) -> ColorBulb:
+    device = make(ColorBulb, replies, data, encrypted=False)
+    del device.update  # the class's update again
+    return device
+
+
+def _bulb_mfr(byte7: int, byte8: int, *rest: int) -> bytes:
+    return MAC + bytes([0x2A, byte7, byte8, *rest])
+
+
+def test_bulb_advertisement() -> None:
+    # 9 bytes are enough: [7] bit 7 on + brightness, [8] bit 7 timer + mode
+    assert parse_bulb(None, _bulb_mfr(0xB2, 0x01)) == {
+        "sequence_number": 0x2A, "isOn": True, "brightness": 50, "color_mode": 1,
+        "timer_running": False}
+    assert parse_bulb(None, _bulb_mfr(0xB2, 0x01)[:8]) == {}
+    # 10 bytes, mode 3: brightness from [9] & 0x7F (bit 7 is Wi-Fi)
+    dyn = parse_bulb(None, _bulb_mfr(0xB2, 0x83, 0x80 | 20))
+    assert dyn["brightness"] == 20 and dyn["color_mode"] == 3 and dyn["timer_running"]
+    # [9] is not the brightness in other modes
+    assert parse_bulb(None, _bulb_mfr(0xB2, 0x02, 0x80 | 20))["brightness"] == 50
+    # mode 4: preset index from [10] >> 2; absent with 10 bytes
+    loop = parse_bulb(None, _bulb_mfr(0x80 | 60, 0x04, 0x80, 5 << 2 | 0x03))
+    assert loop["color_mode"] == 4 and loop["preset_index"] == 5
+    assert "preset_index" not in parse_bulb(None, _bulb_mfr(0xB2, 0x04, 0x00))
+    # mode 6 (music) and the mode bits only
+    assert parse_bulb(None, _bulb_mfr(0x32, 0xFE))["color_mode"] == 6
+
+
+def test_bulb_modes_never_fail() -> None:
+    assert BulbColorMode(4) is BulbColorMode.LOOP
+    assert BulbColorMode(7) is BulbColorMode.UNKNOWN
+    expected = {1: ColorMode.COLOR_TEMP, 2: ColorMode.RGB, 3: ColorMode.EFFECT,
+                4: ColorMode.EFFECT, 5: ColorMode.EFFECT, 6: ColorMode.EFFECT}
+    for mode in range(256):
+        dev = _bulb(data={"color_mode": mode})
+        assert dev.color_mode is expected.get(mode, ColorMode.OFF), mode
+
+
+# 570F4801: [1] on, [2] brightness, [3..5] RGB, [6..7] K, [8] mode, [9] preset index
+BULB_STATUS = bytes.fromhex("01 80 32 ff8000 0bb8 03 02")
+
+
+def test_bulb_status() -> None:
+    dev = _bulb([BULB_STATUS])
+    run(dev.update())
+    assert sent(dev) == ["570f4801"]  # the status only, never the firmware
+    assert dev.data == {"isOn": True, "brightness": 50, "r": 255, "g": 128, "b": 0,
+                        "cw": 3000, "color_mode": 3, "preset_index": 2}
+    assert dev.rgb == (255, 128, 0) and dev.color_temp == 3000
+    # [8] == FF: [10] when present ...
+    dev = _bulb([BULB_STATUS[:8] + bytes([0xFF, 0x01, 0x04])])
+    run(dev.update())
+    assert dev.data["color_mode"] == 4 and dev.data["preset_index"] == 0xFF  # mode > 3
+    # ... else white when K > 0, colour otherwise
+    dev = _bulb([BULB_STATUS[:8] + bytes([0xFF, 0x00])])
+    run(dev.update())
+    assert dev.data["color_mode"] == 1 and dev.data["preset_index"] == 0
+    dev = _bulb([BULB_STATUS[:6] + bytes([0, 0, 0xFF, 0xFF])])
+    run(dev.update())
+    assert dev.data["color_mode"] == 2 and dev.data["preset_index"] == 0xFF
+    # shorter than 10 bytes, or not accepted: nothing
+    for reply in (BULB_STATUS[:9], b"\x05" + BULB_STATUS[1:]):
+        dev = _bulb([reply])
+        run(dev.update())
+        assert dev.data == {}
+
+
+@pytest.mark.parametrize("status, ok", [
+    (0x01, True), (0x06, True), (0x0C, True), (0x80, True), (0x81, True), (0xFE, True),
+    (0x00, False), (0x02, False), (0x05, False), (0x07, False), (0x7F, False), (0xFF, False),
+])
+def test_bulb_reply_acceptance(status: int, ok: bool) -> None:
+    assert _bulb()._accepted(bytes([status])) is ok
+
+
+def test_bulb_reads_nothing_after_a_command() -> None:
+    for method, args, frame, state in (
+        ("turn_on", (), "570f470101", {"isOn": True}),
+        ("turn_off", (), "570f470102", {"isOn": False}),
+        ("set_brightness", (55,), "570f47011437", {"brightness": 55}),
+        ("set_color_temp", (60, 3000), "570f4701133c0bb8",
+         {"brightness": 60, "cw": 3000, "color_mode": 1}),
+        ("set_rgb", (70, 1, 2, 3), "570f47011246010203",
+         {"brightness": 70, "r": 1, "g": 2, "b": 3, "color_mode": 2}),
+    ):
+        dev = _bulb([b"\x06"])  # 06 is a success too
+        assert run(getattr(dev, method)(*args))
+        assert sent(dev) == [frame], method
+        assert state.items() <= dev.data.items(), method
+    assert dev.rgb == (1, 2, 3) and dev.color_mode is ColorMode.RGB
+    # a reply that is not accepted: read the status to learn what happened
+    dev = _bulb([b"\x05", BULB_STATUS])
+    assert run(dev.set_brightness(20)) is False
+    assert sent(dev) == ["570f47011414", "570f4801"] and dev.data["brightness"] == 50
+
+
+def test_bulb_sequence_after_own_command_reads_nothing() -> None:
+    dev = _bulb([b"\x01", BULB_STATUS, BULB_STATUS])
+    run(dev.turn_on())
+    run(dev.refresh())  # the advertisement that echoes our command
+    assert sent(dev) == ["570f470101"]
+    dev._own_change -= 60  # later: a change made elsewhere
+    run(dev.refresh())
+    assert sent(dev) == ["570f470101", "570f4801"]
+
+
+def test_bulb_firmware_only_with_the_settings() -> None:
+    dev = _bulb([bytes.fromhex("01 64 1f")])
+    run(dev.read_settings())
+    assert sent(dev)[0] == "570003" and dev.data["firmware"] == 3.1
