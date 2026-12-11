@@ -568,8 +568,8 @@ def test_color_bulb_reads_the_presets_with_the_settings_only() -> None:
         client = FakeClient(fake, False)
         with _connect([client]):
             await bulb.read_settings()
-            assert fake.seen[:5] == ["570003", "570f480400", "570f4804030101",
-                                     "570f4804030102", "570f480404"]
+            presets = [c for c in fake.seen if c.startswith("570f4804")]
+            assert presets == ["570f480400", "570f4804030101", "570f4804030102", "570f480404"]
             assert bulb.get_effect_list == ["colorful", "flickering", "breathing", "loop"]
             fake.seen.clear()
             await bulb.refresh()  # a new advertisement sequence: the status only
@@ -577,5 +577,20 @@ def test_color_bulb_reads_the_presets_with_the_settings_only() -> None:
             fake.seen.clear()
             assert await bulb.set_effect("loop")
             assert fake.seen == ["570f47010104"] and bulb.get_effect() == "loop"
+        await bulb.disconnect()
+    asyncio.run(run())
+
+
+def test_color_bulb_sets_the_time_zone_before_the_usage_read() -> None:
+    async def run() -> None:
+        bulb = ColorBulb(BLE)
+        fake = FakeBulb()
+        client = FakeClient(fake, False)
+        with _connect([client]):
+            await bulb.read_settings()
+        zone = next(i for i, c in enumerate(fake.seen) if c.startswith("57000502"))
+        assert fake.seen[zone + 1] == "570f480601" and fake.seen[-1] == "570f480601"
+        assert bulb.data["power_on_state"] == "on" and bulb.data["usage_day_time"] == 60
+        assert not [c for c in fake.seen if c.startswith("570f4704")]
         await bulb.disconnect()
     asyncio.run(run())

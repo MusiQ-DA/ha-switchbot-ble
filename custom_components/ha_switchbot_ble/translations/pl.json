@@ -1108,6 +1108,24 @@
                     "horizontal": "Lamele poziome",
                     "vertical": "Lamele pionowe"
                 }
+            },
+            "usage_day_time": {
+                "name": "Czas \u015bwiecenia (ostatni dzie\u0144)"
+            },
+            "usage_day_energy": {
+                "name": "Energia (ostatni dzie\u0144)"
+            },
+            "usage_week_time": {
+                "name": "Czas \u015bwiecenia (7 dni)"
+            },
+            "usage_week_energy": {
+                "name": "Energia (7 dni)"
+            },
+            "usage_month_time": {
+                "name": "Czas \u015bwiecenia (miesi\u0105c)"
+            },
+            "usage_month_energy": {
+                "name": "Energia (miesi\u0105c)"
             }
         },
         "switch": {

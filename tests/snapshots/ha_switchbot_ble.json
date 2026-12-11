@@ -889,11 +889,20 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "SwitchbotBulbLightEntity",
@@ -901,6 +910,55 @@
    "platform": "light",
    "translation_key": "bulb",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",
@@ -913,6 +971,72 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "usage_day_energy",
+   "native_unit_of_measurement": "Wh",
+   "platform": "sensor",
+   "translation_key": "usage_day_energy",
+   "unique_id": "aabbccddeeff-usage_day_energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "usage_day_time",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "usage_day_time",
+   "unique_id": "aabbccddeeff-usage_day_time"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "usage_month_energy",
+   "native_unit_of_measurement": "Wh",
+   "platform": "sensor",
+   "translation_key": "usage_month_energy",
+   "unique_id": "aabbccddeeff-usage_month_energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "usage_month_time",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "usage_month_time",
+   "unique_id": "aabbccddeeff-usage_month_time"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "usage_week_energy",
+   "native_unit_of_measurement": "Wh",
+   "platform": "sensor",
+   "translation_key": "usage_week_energy",
+   "unique_id": "aabbccddeeff-usage_week_energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "usage_week_time",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "usage_week_time",
+   "unique_id": "aabbccddeeff-usage_week_time"
   }
  ],
  "candle_warmer_lamp": [

@@ -1,6 +1,7 @@
 """Lights: Color Bulb, Ceiling Light (Pro) and the light strips.
 
-Color Bulb follows docs/color-bulb.md: the firmware is read with the settings.
+Color Bulb follows docs/color-bulb.md: effects from the presets stored on the bulb,
+power loss, sleep timer with fade and the usage counters, read with the settings.
 
 RGBICWW Ceiling Light: a main (white) light and a colour ring entity.
 Ceiling Light / Pro follow docs/ceiling-lights.md: night light switch, the
@@ -16,11 +17,12 @@ Nothing here was tested on a device: values marked (?) in the docs stay so.
 from __future__ import annotations
 
 from homeassistant.components.number import NumberDeviceClass, NumberMode
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.switch import SwitchDeviceClass
-from homeassistant.const import PERCENTAGE, Platform, UnitOfTime
+from homeassistant.const import PERCENTAGE, Platform, UnitOfEnergy, UnitOfTime
 
 from ..button import refresh_button
-from ..entity import Main, SelectDesc, SwitchDesc
+from ..entity import Main, SelectDesc, SensorDesc, SwitchDesc
 from ..light import (
     SwitchbotBulbLightEntity,
     SwitchbotCeilingMainLightEntity,
@@ -42,6 +44,7 @@ from .base import (
     CONFIG,
     ModelSpec,
     binary,
+    diag,
     main,
     setting_number,
     setting_select,
@@ -118,8 +121,29 @@ RGBIC_BEADS = (
 
 # --- Color Bulb (docs/color-bulb.md) ------------------------------------------------
 
-# effects: the dynamic presets read from the bulb with the settings
-BULB = (BULB_LIGHT,)
+def _usage(key: str, *, on: bool = False) -> SensorDesc:
+    """A usage counter of the bulb's app page: lit time (minutes, shown in h) or
+    energy (Wh, shown in kWh) over a rolling window (day, 7 days, month). No
+    state class: a rolling window goes down as old days drop out, so it is
+    neither a total for the Energy dashboard nor worth long-term statistics."""
+    energy = key.endswith("_energy")
+    return diag(key, on=on,
+                device_class=SensorDeviceClass.ENERGY if energy else SensorDeviceClass.DURATION,
+                native_unit_of_measurement=UnitOfEnergy.WATT_HOUR if energy
+                else UnitOfTime.MINUTES,
+                suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR if energy
+                else UnitOfTime.HOURS,
+                suggested_display_precision=3 if energy else 1)
+
+
+# effects: the dynamic presets read from the bulb with the settings; power loss
+# and the sleep timer as on the strips; usage counters (the last day enabled)
+BULB = (
+    BULB_LIGHT, *BASE,
+    _usage("usage_day_time", on=True), _usage("usage_day_energy", on=True),
+    _usage("usage_week_time"), _usage("usage_week_energy"),
+    _usage("usage_month_time"), _usage("usage_month_energy"),
+)
 
 
 # --- Ceiling Light / Pro (docs/ceiling-lights.md) ------------------------------------

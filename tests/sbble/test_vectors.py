@@ -77,6 +77,7 @@ from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light_pro i
 )
 from custom_components.ha_switchbot_ble.sbble.devices.lights.color_bulb import (
     RAINBOW,
+    USAGE_KEYS,
     BulbColorMode,
     ColorBulb,
     DynamicPreset,
@@ -2487,9 +2488,78 @@ def test_bulb_effect_from_the_device() -> None:
     assert dev.get_effect() is None
 
 
-def test_bulb_settings_read_presets() -> None:
-    dev = _bulb([bytes.fromhex("01 64 1f"), bytes.fromhex("01 00 00 00 00 02"),
-                 _header(1, 50, 3), bytes.fromhex("01 00")])
+# 570F480601: minutes / Wh for the day, 7 days, month (2 B BE each)
+USAGE_REPLY = bytes.fromhex("01 003c 0005 01a4 0023 0708 0096")
+BULB_TIMER = bytes.fromhex("01 0000000000") + (1_800_000_600).to_bytes(4, "big") \
+    + bytes.fromhex("00 01 012c")
+
+
+def test_bulb_settings_read() -> None:
+    dev = _bulb([bytes.fromhex("01 64 1f"), bytes.fromhex("01 02"), BULB_TIMER,
+                 bytes.fromhex("01 00 00 00 00 02"), _header(1, 50, 3), bytes.fromhex("01 00"),
+                 b"\x01", USAGE_REPLY])
+    with patch("time.time", return_value=1_800_000_000), \
+            patch("time.localtime", return_value=time.struct_time((2027, 1, 1, 0, 0, 0, 0, 1, 0,
+                                                                     "CET", 3600))):
+        run(dev.read_settings())
+    assert sent(dev) == ["570003", "570f4802", "570f4805", "570f480400", "570f4804030101",
+                         "570f480404", "570005020d", "570f480601"]
+    assert {k: dev.data[k] for k in ("firmware", "power_on_state", "off_timer",
+                                     "timer_fade")} == {
+        "firmware": 3.1, "power_on_state": "off", "off_timer": 10, "timer_fade": "300"}
+    assert dev.get_effect_list == ["colorful", "flickering"]
+    assert {k: dev.data[k] for k in USAGE_KEYS} == {
+        "usage_day_time": 60, "usage_day_energy": 5, "usage_week_time": 420,
+        "usage_week_energy": 35, "usage_month_time": 1800, "usage_month_energy": 150}
+
+
+def test_bulb_settings_read_skips_what_is_not_answered() -> None:
+    dev = _bulb([b"\x05"] * 4 + [b"\x05", b"\x01", USAGE_REPLY[:12]])
     run(dev.read_settings())
-    assert sent(dev) == ["570003", "570f480400", "570f4804030101", "570f480404"]
-    assert dev.data["firmware"] == 3.1 and dev.get_effect_list == ["colorful", "flickering"]
+    assert not {"firmware", "power_on_state", "off_timer", "loop_count",
+                *USAGE_KEYS} & set(dev.data)
+    # a refused time zone does not stop the usage read
+    dev = _bulb([b"\x05", USAGE_REPLY])
+    assert run(dev.read_usage())["usage_month_energy"] == 150
+    assert sent(dev)[1] == "570f480601"
+
+
+def test_bulb_time_zone_frame() -> None:
+    for offset_s, frame in ((0, "570005020c"), (2 * 3600, "570005020e"),
+                            (-5 * 3600, "5700050207"), (int(5.5 * 3600), "5700050212")):
+        dev = _bulb([b"\x01"])
+        with patch("time.localtime", return_value=time.struct_time(
+                (2027, 1, 1, 0, 0, 0, 0, 1, 0, "X", offset_s))):
+            assert run(dev.sync_time_zone())
+        assert sent(dev) == [frame]
+
+
+def test_bulb_settings_writes() -> None:
+    for state, frame in (("last_state", "570f470200"), ("on", "570f470201"),
+                         ("off", "570f470202")):
+        dev = _bulb([b"\x01"])
+        run(dev.set_power_on_state(state))
+        assert sent(dev) == [frame] and dev.data["power_on_state"] == state
+    # sleep timer: end time (Unix s), 00 turn off, fade flag, fade s; 0 deletes it
+    dev = _bulb([b"\x01", b"\x01"], {"timer_fade": "300"})
+    with patch("time.time", return_value=1_800_000_000):
+        run(dev.set_off_timer(10))
+    run(dev.set_off_timer(0, fade=0))
+    assert sent(dev) == ["570f4705" + f"{1_800_000_600:08x}" + "0001012c",
+                         "570f4705000000000000" + "0000"]
+    assert dev.data["timer_running"] is False
+    with pytest.raises(OperationError):
+        run(_bulb([b"\x05"]).set_power_on_state("on"))
+    with pytest.raises(ValueError):
+        run(_bulb().set_off_timer(10, fade=7))
+
+
+def test_bulb_never_sends_unsafe_frames() -> None:
+    """No OTA, Wi-Fi, reset or preset-memory write (570F4704) from any method."""
+    dev = _bulb(lambda _cmd: b"\x01" + bytes(14), {"color_mode": 3})
+    run(dev.read_settings())
+    for method, args in (("turn_on", ()), ("set_effect", ("colorful",)),
+                         ("set_effect", ("loop",)), ("set_power_on_state", ("on",)),
+                         ("set_off_timer", (5,))):
+        run(getattr(dev, method)(*args))
+    assert not [c for c in sent(dev) if c.startswith("570f4704")]

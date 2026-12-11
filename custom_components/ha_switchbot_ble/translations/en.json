@@ -1108,6 +1108,24 @@
                     "horizontal": "Horizontal slats",
                     "vertical": "Vertical slats"
                 }
+            },
+            "usage_day_time": {
+                "name": "Lit time (last day)"
+            },
+            "usage_day_energy": {
+                "name": "Energy (last day)"
+            },
+            "usage_week_time": {
+                "name": "Lit time (7 days)"
+            },
+            "usage_week_energy": {
+                "name": "Energy (7 days)"
+            },
+            "usage_month_time": {
+                "name": "Lit time (month)"
+            },
+            "usage_month_energy": {
+                "name": "Energy (month)"
             }
         },
         "switch": {

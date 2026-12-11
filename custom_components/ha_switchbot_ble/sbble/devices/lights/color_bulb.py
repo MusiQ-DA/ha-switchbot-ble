@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+import logging
 import time
 from typing import Any
 
@@ -31,11 +32,14 @@ from ...core.errors import OperationError
 from .light_base import (
     ColorMode,
     LightBase,
+    LightSettings,
     _validate_brightness,
     _validate_color_temp,
     _validate_rgb,
 )
 from .strip_base import floor_lamp_accepted
+
+_LOGGER = logging.getLogger(__name__)
 
 HEADER = "570F4701"
 STATUS = "570F4801"
@@ -56,6 +60,11 @@ PRESET_KEYS = {0: "colorful", 1: "flickering", 2: "breathing"}
 RAINBOW_SPEED = 50
 LOOP = "loop"
 MUSIC = "music"  # reported in mode 6; not offered (the phone's microphone drives it)
+# usage counters (BulbUsageActivity): the app sets the time zone first
+TIME_ZONE = "57000502"  # + {UTC offset in hours + 12}
+USAGE = "570F480601"  # [1..12]: 6 x 2 B BE, lit minutes and Wh per window
+USAGE_KEYS = ("usage_day_time", "usage_day_energy", "usage_week_time",
+              "usage_week_energy", "usage_month_time", "usage_month_energy")
 # a new advertisement sequence within this many seconds of our own accepted
 # command is taken as its echo: no status read for it
 OWN_CHANGE_WINDOW = 10.0
@@ -158,10 +167,24 @@ def parse_bulb(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     return data
 
 
+def parse_usage(reply: bytes) -> dict[str, int] | None:
+    """``570F480601``: lit minutes and Wh for the last day, 7 days and month
+    (the app shows minutes / 60 h and Wh / 1000 kWh)."""
+    if len(reply) < 13:
+        return None
+    return {key: int.from_bytes(reply[1 + 2 * i:3 + 2 * i], "big")
+            for i, key in enumerate(USAGE_KEYS)}
+
+
 @device("Color Bulb", "u", "U")
-class ColorBulb(LightBase):
+class ColorBulb(LightSettings, LightBase):
     model = Model.COLOR_BULB
     parse = staticmethod(parse_bulb)
+    # power loss 4802 / 4702, sleep timer 4805 / 4705 (LightSettings); the timer
+    # value is the end time in Unix s (BulbControlActivity: value - now)
+    write_prefix = "570F47"
+    read_prefix = "570F48"
+    timer_end_time = True
     # On / off: the app sends 570101 / 570102; 570F4701 01 / 02 is the start of
     # its "send preset" command. Ours works for users, so it stays until a
     # device shows otherwise (docs, Mismatches) (?).
@@ -299,10 +322,6 @@ class ColorBulb(LightBase):
         self.merge({"firmware": reply[2] / 10.0})
         return self.data["firmware"]
 
-    async def _read(self, command: str, min_length: int) -> bytes | None:
-        reply = await self.request(command)
-        return reply if self._accepted(reply) and len(reply) >= min_length else None
-
     async def read_presets(self) -> list[DynamicPreset] | None:
         """The effect list: the dynamic preset count (``570F480400`` ``[5]``), the
         header of each user preset (``570F48040301 {index}``) and the loop
@@ -324,10 +343,31 @@ class ColorBulb(LightBase):
         self.notify()  # the list lives outside data: tell the listeners
         return presets
 
+    async def sync_time_zone(self) -> bool:
+        """``57000502 {UTC offset h + 12}``, as the app sends it before reading
+        the usage counters (their day starts at local midnight (?))."""
+        offset = round(time.localtime().tm_gmtoff / 3600) + 12
+        if self._accepted(await self.request(f"{TIME_ZONE}{offset:02X}")):
+            return True
+        _LOGGER.debug("%s: time zone not accepted", self.name)
+        return False
+
+    async def read_usage(self) -> dict[str, int] | None:
+        """Usage counters (minutes, Wh), the time zone set first. A refused time
+        zone does not stop the read: the counters are still worth having."""
+        await self.sync_time_zone()
+        if (reply := await self._read(USAGE, 13)) is None or (usage := parse_usage(reply)) is None:
+            return None
+        self.merge(usage)
+        return usage
+
     async def read_settings(self) -> dict[str, Any]:
-        """What changes rarely: read after startup, every 6 h and on request."""
+        """What changes rarely: read after startup, every 6 h and on request.
+        A read the bulb does not answer is skipped (its entity is not created)."""
         await self.read_firmware()
+        await self.read_power_loss_and_timer()
         await self.read_presets()
+        await self.read_usage()
         return self.data
 
     # --- operations ---------------------------------------------------------------------
