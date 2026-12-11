@@ -14,11 +14,14 @@ from typing import Any, ClassVar
 from ...core.device import EncryptedDevice
 from ...core.errors import OperationError
 from .light_base import ColorMode, LightBase, parse_strip
-from .presets import STRIP_SCENES, Preset, by_key, scene_frames
+from .presets import STRIP_SCENES, Preset, by_key, match, scene_frames
 
 HEADER = "570F4901"
 STATUS = "570F4A01"
 FIRMWARE = "570003"
+BASIC_STATUS = "570F4A0700"  # [2] mode, [4] brightness, [5] scene rate, [6] music sensitivity
+SCENE_COLOURS = "570F4A0701"  # + offset: [2] total, [3] offset, [4] animation, RGB from [5]
+NO_EFFECT = ""  # "effect" when none or an unknown one runs (merge never stores None)
 # scene brightness while the light's brightness is not known yet (the old fixed value)
 DEFAULT_SCENE_BRIGHTNESS = 60
 
@@ -43,7 +46,9 @@ class StripLightColorMode(Enum):
 
 
 COLOR_MODES = {
-    StripLightColorMode.SEGMENTED: ColorMode.EFFECT,
+    # segment colours: the app shows the colour tab, so RGB here (?) (the status
+    # RGB after segment control is not known)
+    StripLightColorMode.SEGMENTED: ColorMode.RGB,
     StripLightColorMode.RGB: ColorMode.RGB,
     StripLightColorMode.SCENE: ColorMode.EFFECT,
     StripLightColorMode.MUSIC: ColorMode.EFFECT,
@@ -52,6 +57,44 @@ COLOR_MODES = {
     StripLightColorMode.EFFECT: ColorMode.EFFECT,
     StripLightColorMode.UNKNOWN: ColorMode.OFF,
 }
+
+
+def colour_preview(mfr: bytes) -> list[str] | None:
+    """The app's colour preview, ``mfr[9..14]``: up to 8 colours of 3 x 2 bits
+    (R, G, B) in one 48-bit stream; a channel ``c`` is ``(c + 1) * 64 - 1``,
+    an all-zero colour is no colour. Only when the data is >= 15 bytes."""
+    if len(mfr) < 15:
+        return None
+    bits = int.from_bytes(mfr[9:15], "big")
+    colours = []
+    for i in range(8):
+        value = bits >> (42 - 6 * i) & 0x3F
+        if value:
+            colours.append("#" + "".join(
+                f"{(value >> shift & 3) * 64 + 63:02X}" for shift in (4, 2, 0)))
+    return colours
+
+
+def strip_parser(*, cw_at: int | None = None, preview: bool = False):
+    """Advertisement of the strips (``ble_parse_rule.json`` groups floorLamp / rgbic,
+    the legacy strip's parser): on, brightness, mode, timer running (``mfr[8]``
+    bit 7), the colour temperature at ``cw_at`` (big endian) and the colour
+    preview. Each value needs only its own bytes, like the app's rules: a short
+    advertisement still gives on, brightness and mode."""
+
+    def parse(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
+        if not (data := parse_strip(service, mfr)):
+            return {}
+        assert mfr is not None
+        data["timer_running"] = bool(mfr[8] & 0x80)
+        if preview and (colours := colour_preview(mfr)) is not None:
+            data["color_preview"] = colours
+        if cw_at is not None and len(mfr) >= cw_at + 2 \
+                and (kelvin := int.from_bytes(mfr[cw_at:cw_at + 2], "big")):
+            data["cw"] = kelvin
+        return data
+
+    return parse
 
 
 def floor_lamp_accepted(status: int) -> bool:
@@ -63,7 +106,7 @@ def floor_lamp_accepted(status: int) -> bool:
 class LightStripBase(LightBase):
     """Light strip protocol (as the legacy, unencrypted Light Strip uses it)."""
 
-    parse = staticmethod(parse_strip)
+    parse = staticmethod(strip_parser(preview=True))
     turn_on_command = f"{HEADER}01"
     turn_off_command = f"{HEADER}02"
     rgb_command = f"{HEADER}12{{}}"
@@ -77,19 +120,30 @@ class LightStripBase(LightBase):
     # is needed after them); legacy strip: toggle and brightness (app 10.12)
     status_replies: ClassVar[frozenset[str]] = frozenset({"03", "14"})
     presets: ClassVar[tuple[Preset, ...]] = STRIP_SCENES
+    effect_mode: ClassVar[StripLightColorMode] = StripLightColorMode.SCENE
     color_modes = frozenset({ColorMode.RGB})
 
     # --- state --------------------------------------------------------------------------
 
     @property
     def color_mode(self) -> ColorMode:
-        return COLOR_MODES[StripLightColorMode(self.data.get("color_mode") or 10)]
+        mode = COLOR_MODES[StripLightColorMode(self.data.get("color_mode") or 10)]
+        if mode is ColorMode.COLOR_TEMP and mode not in self.color_modes:
+            return ColorMode.RGB  # an RGB-only light never reports white (?)
+        return mode
 
     @property
     def color_temp(self) -> int | None:
         if ColorMode.COLOR_TEMP not in self.color_modes:
             return None  # no white channel: the status bytes mean nothing
-        return super().color_temp
+        return self.data.get("cw") or self._state.get("cw") or self.min_temp
+
+    def get_effect(self) -> str | None:
+        """The running scene / effect: only in the scene (effect) mode, read from
+        the device on a new advertisement sequence (:meth:`read_effect`)."""
+        if self.data.get("color_mode") != self.effect_mode.value:
+            return None
+        return self.data.get("effect") or None
 
     # --- effects / scenes -----------------------------------------------------------------
 
@@ -108,6 +162,38 @@ class LightStripBase(LightBase):
         return scene_frames(preset, max(1, brightness))
 
     # --- reading --------------------------------------------------------------------------
+
+    async def refresh(self) -> None:
+        """New advertisement sequence: the status, and the running scene / effect
+        when the light is in that mode (the device keeps no scene id)."""
+        await self.update()
+        if self.presets and self.data.get("color_mode") == self.effect_mode.value:
+            await self.read_effect()
+
+    async def read_effect(self) -> str | None:
+        """Scene from ``570F4A0700`` + ``570F4A0701 {offset}``: animation and colours
+        matched against the built-in scenes (rate is a setting, not compared).
+
+        Which of 4A07 / 4A08 is scene and which music is taken from the write
+        frames: the app's branch is inverted in the decompiled code (?).
+        """
+        basic = await self.request(BASIC_STATUS)
+        if self._accepted(basic) and len(basic) >= 7:
+            self.merge({"scene_speed": basic[5], "music_sensitivity": basic[6]})
+        animation, total, colours = None, None, []
+        while total is None or len(colours) < total:
+            # paged: a light returns up to 4 (Strip Light 3) or 5 (Light Strip) colours
+            page = await self.request(f"{SCENE_COLOURS}{len(colours):02X}")
+            if not self._accepted(page) or len(page) < 5:
+                return None
+            total, animation = page[2], page[4]
+            rgb = page[5:5 + 3 * (total - len(colours))]
+            if len(rgb) < 3:
+                break
+            colours += [int.from_bytes(rgb[i:i + 3], "big") for i in range(0, len(rgb) - 2, 3)]
+        preset = match(self.presets, animation, colours)
+        self.merge({"effect": preset.key if preset else NO_EFFECT})
+        return preset.key if preset else None
 
     def parse_status(self, data: bytes) -> dict[str, Any]:
         """Status frame (``570F4A01`` reply and the reply to most set commands)."""

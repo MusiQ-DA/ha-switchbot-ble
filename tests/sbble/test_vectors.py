@@ -69,6 +69,7 @@ from custom_components.ha_switchbot_ble.sbble.devices.lights.candle_warmer_lamp 
 from custom_components.ha_switchbot_ble.sbble.devices.lights.floor_lamp import FloorLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_base import ColorMode
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_strip import LightStrip
+from custom_components.ha_switchbot_ble.sbble.devices.lights.neon_lamp import NeonLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.permanent_outdoor_light import (
     PermanentOutdoorLight,
 )
@@ -1472,8 +1473,8 @@ def test_cover_settings_reads() -> None:
 DOC = Path(__file__).parents[2] / "docs" / "light-strips.md"
 RGBIC_LIGHTS = (RgbicwwStripLight, RgbicwwFloorLamp, RgbicwwLightBars, PermanentOutdoorLight,
                 RgbicNeonRopeLight, RgbicNeonWireRopeLight)
-SCENE_LIGHTS = (LightStrip, StripLight3, FloorLamp)
-FAMILY = (StripLight3, FloorLamp, CandleWarmerLamp, *RGBIC_LIGHTS)  # the app's floor-lamp family
+SCENE_LIGHTS = (LightStrip, StripLight3, FloorLamp, NeonLamp)
+FAMILY = (StripLight3, FloorLamp, NeonLamp, CandleWarmerLamp, *RGBIC_LIGHTS)  # the app's floor-lamp family
 
 
 def _light(cls, replies=(), data: dict[str, Any] | None = None):
@@ -1647,4 +1648,133 @@ def test_light_colour_temperature_only_with_white() -> None:
     dev = _light(RgbicwwFloorLamp, [STATUS])
     run(dev.update())
     assert dev.color_temp == 3000
+
+
+def _strip_adv(service_code: str, mfr_tail: str) -> Any:
+    service = bytes(6) + bytes.fromhex(service_code) if len(service_code) > 2 \
+        else bytes.fromhex(service_code) + b"\x00\x64"
+    adv = AdvertisementData(None, {2409: MAC + bytes.fromhex(mfr_tail)},
+                            {"0000fd3d-0000-1000-8000-00805f9b34fb": service}, [], None, -60, ())
+    return parse(BLE, adv)
+
+
+def test_light_neon_lamp() -> None:
+    adv = _strip_adv("0010d0b2", "07" "b2" "82" "00" * 9 + "0bb8")
+    assert adv.model is Model.NEON_LAMP and adv.name == "RGB Neon Rope Light"
+    assert _strip_adv("0110d0b2", "07b282").model is Model.NEON_LAMP  # pair mode
+    assert CLOUD_MODELS["W1102002"] is Model.NEON_LAMP
+    dev = _light(NeonLamp, [b"\x01"] * 4, {"brightness": 20})
+    assert dev.color_modes == {ColorMode.RGB} and dev.color_temp is None
+    assert dev.effect_keys()[:2] == ["christmas", "halloween"]  # 4907 scenes
+    run(dev.set_effect("halloween"))
+    assert sent(dev)[0] == "570f49070200051404"
+    with pytest.raises(OperationError):
+        run(dev.set_color_temp(50, 3000))  # no white tab in the app
+    assert _light(NeonLamp, data={"color_mode": 6}).color_mode is ColorMode.RGB
+
+
+def test_light_cloud_models() -> None:
+    assert CLOUD_MODELS["W1102005"] is Model.RGBIC_NEON_WIRE_ROPE_LIGHT
+    assert CLOUD_MODELS["W1102006"] is Model.RGBIC_NEON_ROPE_LIGHT
+    assert CLOUD_MODELS["W1102007"] is Model.PERMANENT_OUTDOOR_LIGHT
+    assert CLOUD_MODELS["W1123000"] is Model.CANDLE_WARMER_LAMP
+
+
+def test_light_advertisements() -> None:
+    # floorLamp rule: on 50 %, timer running, scene; preview; 3000 K at [16..17]
+    preview = "fc0000000000"  # first colour 0b111111 -> white, rest empty
+    adv = _strip_adv("0010d0b1", "07" "b2" "83" + preview + "00" + "0bb8")
+    assert adv.data == {"sequence_number": 7, "isOn": True, "brightness": 50, "color_mode": 3,
+                        "timer_running": True, "color_preview": ["#FFFFFF"], "cw": 3000}
+    # the same, shorter than 18 bytes: still on / brightness / mode (app: each rule alone)
+    adv = _strip_adv("0010d0b0", "07" "32" "02")
+    assert adv.data == {"sequence_number": 7, "isOn": False, "brightness": 50, "color_mode": 2,
+                        "timer_running": False}
+    # colour preview: 2 bits a channel, (c + 1) * 64 - 1; zero colours skipped
+    # 0x18 = 000110|00..: R0 G1 B2 = #3F7FBF; the last 6 bits 000001 = #3F3F7F
+    adv = _strip_adv("72", "07" "b2" "02" "18" "00" "00" "00" "00" "01")
+    assert adv.model is Model.LIGHT_STRIP and "cw" not in adv.data
+    assert adv.data["color_preview"] == ["#3F7FBF", "#3F3F7F"]
+    # rgbic rule: colour temperature at [10..11]
+    adv = _strip_adv("0010d0b3", "07" "b2" "06" "00" "15" "7c")
+    assert adv.data["cw"] == 5500 and adv.data["color_mode"] == 6
+    dev = _light(RgbicwwStripLight)
+    dev.merge(adv.data)
+    assert dev.color_temp == 5500 and dev.color_mode is ColorMode.COLOR_TEMP
+    # candle rule: timer bit only
+    adv = _strip_adv("001122b8", "07" "9e" "80")
+    assert adv.data == {"sequence_number": 7, "isOn": True, "brightness": 30, "timer_running": True}
+
+
+def _effect_params(effect_id: int, speed: int, count: int) -> bytes:
+    return b"\x01" + effect_id.to_bytes(2, "big") + bytes((speed, count))
+
+
+def test_light_rgbic_effect_read_back() -> None:
+    # id 53 is Romance (1 colour) and Meditation (2 colours): the colours decide
+    dev = _light(RgbicwwStripLight, [_effect_params(53, 200, 2),
+                                     bytes.fromhex("01 00 1e90ff 9370db")],
+                 {"color_mode": 7})
+    assert run(dev.read_effect()) == "meditation"
+    assert sent(dev) == ["570f4a0d02", "570f4a0d010002"]
+    assert dev.get_effect() == "meditation" and dev.data["effect_speed"] == 200
+    # 6 colours: read in pages of 5
+    dev = _light(PermanentOutdoorLight, [
+        _effect_params(22, 250, 6),
+        bytes.fromhex("01 00 ff0000 ff7f00 ffff00 00ff00 0000ff"),
+        bytes.fromhex("01 05 9400d3")], {"color_mode": 7})
+    assert run(dev.read_effect()) == "rainbow"
+    assert sent(dev) == ["570f4a0d02", "570f4a0d010005", "570f4a0d010501"]
+    # a custom effect (known animation, other colours): no effect, replacing the old one
+    dev = _light(RgbicNeonRopeLight, [_effect_params(53, 100, 1), bytes.fromhex("01 00 123456")],
+                 {"color_mode": 7, "effect": "romance"})
+    assert run(dev.read_effect()) is None and dev.get_effect() is None
+    # not in effect mode: no effect, whatever was stored
+    dev = _light(RgbicwwLightBars, data={"color_mode": 2, "effect": "romance"})
+    assert dev.get_effect() is None
+
+
+def test_light_scene_read_back() -> None:
+    basic = bytes.fromhex("01 01 03 ff 32 3c 50 00 2a")  # scene, rate 60, sensitivity 80
+    # Strip Light 3: 4 colours a page
+    dev = _light(StripLight3, [basic,
+                               bytes.fromhex("01 00 09 00 03 ff9000 ed8c04 dd5800 ff2e00"),
+                               bytes.fromhex("01 00 09 04 03 8e0b00 4f0500 3f0010 270056"),
+                               bytes.fromhex("01 00 09 08 03 140033")], {"color_mode": 3})
+    assert run(dev.read_effect()) == "sunset"
+    assert sent(dev) == ["570f4a0700", "570f4a070100", "570f4a070104", "570f4a070108"]
+    assert dev.data["scene_speed"] == 60 and dev.data["music_sensitivity"] == 80
+    # legacy strip: 5 a page; the rate is a setting, so a changed one still matches
+    dev = _light(LightStrip, [basic,
+                              bytes.fromhex("01 00 05 00 04 ff5481 ff00e1 9d70ff ff0515 ff7feb")],
+                 {"color_mode": 3})
+    assert run(dev.read_effect()) == "fade" and dev.get_effect() == "fade"
+    # unknown scene
+    dev = _light(FloorLamp, [basic, bytes.fromhex("01 00 01 00 03 010203")],
+                 {"color_mode": 3, "effect": "fade"})
+    assert run(dev.read_effect()) is None and dev.get_effect() is None
+
+
+def test_light_refresh_reads_the_effect_only_in_effect_mode() -> None:
+    colour = STATUS[:10] + b"\x02"
+    dev = _light(StripLight3, [colour])
+    run(dev.refresh())
+    assert sent(dev) == ["570f4a01"]
+    scene = STATUS[:10] + b"\x03"
+    dev = _light(StripLight3, [scene, b"\x01" + bytes(8), bytes.fromhex("01 00 03 00 05 ff6a00 9e00ed 00ea0f")])
+    run(dev.refresh())
+    assert sent(dev) == ["570f4a01", "570f4a0700", "570f4a070100"] and dev.get_effect() == "halloween"
+    dev = _light(RgbicwwFloorLamp, [STATUS[:10] + b"\x07", _effect_params(10, 100, 1),
+                                    bytes.fromhex("01 00 ff8c00")])
+    run(dev.refresh())
+    assert dev.get_effect() == "starlight"
+    candle = _light(CandleWarmerLamp, [bytes.fromhex("01 80 1e")])
+    run(candle.refresh())
+    assert sent(candle) == ["570f4a01"]
+
+
+def test_light_segment_mode_is_colour() -> None:
+    # mode 1 (segment colours): the app shows the colour tab (?)
+    for cls in (StripLight3, RgbicwwStripLight, LightStrip):
+        assert _light(cls, data={"color_mode": 1}).color_mode is ColorMode.RGB
 

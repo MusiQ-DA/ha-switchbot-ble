@@ -176,6 +176,14 @@ class SwitchbotLightEntity(SwitchbotEntity, LightEntity):
         """Return true if the light is on."""
         return self._device.on
 
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The strips' colour preview from the advertisement (#RRGGBB, 2 bits a channel)."""
+        if (preview := self._device.data.get("color_preview")) is None:
+            return None
+        return {"color_preview": preview}
+
     @exception_handler
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:

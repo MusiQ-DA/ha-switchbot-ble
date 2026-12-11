@@ -78,6 +78,7 @@ LIGHTS = (
             ("light_strip", M.LIGHT_STRIP),
             ("floor_lamp", M.FLOOR_LAMP),
             ("strip_light_3", M.STRIP_LIGHT_3),
+            ("rgb_neon_rope_light", M.NEON_LAMP),
             ("rgbicww_strip_light", M.RGBICWW_STRIP_LIGHT),
             ("rgbicww_floor_lamp", M.RGBICWW_FLOOR_LAMP),
             ("rgbicww_light_bars", M.RGBICWW_LIGHT_BARS),

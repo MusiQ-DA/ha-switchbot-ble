@@ -10,6 +10,11 @@ from bleak.backends.device import BLEDevice
 from custom_components.ha_switchbot_ble.sbble import LockStatus
 from custom_components.ha_switchbot_ble.sbble.core import connection as conn_mod
 from custom_components.ha_switchbot_ble.sbble.core.crypto import AesMode, Session
+from custom_components.ha_switchbot_ble.sbble.devices.lights.neon_lamp import NeonLamp
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_strip_light import (
+    RgbicwwStripLight,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.strip_light_3 import StripLight3
 from custom_components.ha_switchbot_ble.sbble.devices.locks.lock_ultra import LockUltra
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.indoor_outdoor_thermo_hygrometer import (
     IndoorOutdoorThermoHygrometer,
@@ -341,3 +346,97 @@ def test_lock_ultra_half_lock_refused_from_full_lock() -> None:
         assert await lock.half_lock()
         lock._operate.assert_awaited_once()
     asyncio.run(run())
+
+
+class FakeStrip:
+    """A floor-lamp family light as docs/light-strips.md describes it: set commands
+    answer with the status frame, scenes and effects with a bare result."""
+
+    def __init__(self, mode: int = 2, brightness: int = 40) -> None:
+        self.mode, self.brightness, self.rgb = mode, brightness, (0, 0, 0)
+        self.effect_id, self.speed, self.colours = 0, 0, []
+        self.seen: list[str] = []
+
+    def status(self) -> bytes:
+        return bytes((0x01, 0x80, self.brightness, *self.rgb, 0, 0x0B, 0xB8, 0xFF, self.mode))
+
+    def __call__(self, plain: bytes) -> bytes:
+        cmd = plain.hex()
+        self.seen.append(cmd)
+        if cmd.startswith("570f490114"):
+            self.brightness = plain[5]
+            return self.status()
+        if cmd.startswith("570f490112"):
+            self.brightness, self.rgb, self.mode = plain[5], tuple(plain[6:9]), 2
+            return self.status()
+        if cmd.startswith("570f4907"):
+            self.mode = 3
+            return b"\x01"
+        if cmd.startswith("570f490d01"):
+            # 57 0f 49 0d 01 {id lo} {id hi << 4 | count} {offset} RGB...
+            if plain[7] == 0:
+                self.colours = []
+            self.effect_id = plain[5] | (plain[6] >> 4) << 8
+            self.colours += [plain[i:i + 3] for i in range(8, len(plain), 3)]
+            return b"\x06"  # accepted by the floor-lamp family
+        if cmd.startswith("570f490d03"):
+            self.mode, self.speed = 7, plain[5]
+            return b"\x01"
+        if cmd == "570f4a01":
+            return self.status()
+        if cmd == "570f4a0d02":
+            return b"\x01" + self.effect_id.to_bytes(2, "big") + bytes((self.speed, len(self.colours)))
+        if cmd.startswith("570f4a0d01"):
+            offset, n = plain[5], plain[6]
+            return bytes((0x01, offset)) + b"".join(self.colours[offset:offset + n])
+        raise AssertionError(f"unexpected {cmd}")
+
+
+def test_neon_lamp_is_encrypted_and_takes_the_state_from_the_reply() -> None:
+    async def run() -> None:
+        strip = FakeStrip()
+        client = FakeClient(strip, True)
+        lamp = NeonLamp(BLE, key_id="ab", encryption_key=KEY)
+        with _connect([client]):
+            assert await lamp.set_rgb(60, 255, 0, 0)
+        assert client.written[0].startswith(bytes.fromhex("570000000f2103ab"))
+        assert client.written[1][:2] == bytes.fromhex("57ab")  # encrypted frame
+        assert strip.seen == ["570f4901123cff0000"]  # no status read afterwards
+        assert lamp.rgb == (255, 0, 0) and lamp.brightness == 60 and lamp.color_temp is None
+        await lamp.disconnect()
+    asyncio.run(run())
+
+
+def test_scene_uses_the_current_brightness() -> None:
+    async def run() -> None:
+        strip = FakeStrip(brightness=40)
+        light = StripLight3(BLE, key_id="ab", encryption_key=KEY)
+        light.merge({"brightness": 40, "isOn": True, "color_mode": 2})
+        with _connect([FakeClient(strip, True)]):
+            assert await light.set_effect("forest")
+        assert strip.seen == ["570f49070200032806",
+                              "570f490701000400006400228b223cb371",
+                              "570f49070100040390ee90", "570f4a01"]
+        assert light.get_effect() == "forest" and light.data["color_mode"] == 3
+        await light.disconnect()
+    asyncio.run(run())
+
+
+def test_rgbic_effect_frames_and_read_back() -> None:
+    async def run() -> None:
+        strip = FakeStrip()
+        light = RgbicwwStripLight(BLE, key_id="ab", encryption_key=KEY)
+        with _connect([FakeClient(strip, True)]):
+            assert await light.set_effect("rainbow")
+            # colours first (3 a packet), the speed once at the end
+            assert strip.seen == ["570f490d01160600ff0000ff7f00ffff00",
+                                  "570f490d0116060300ff000000ff9400d3",
+                                  "570f490d03fa", "570f4a01"]
+            light.data.pop("effect")  # as after a restart
+            strip.seen.clear()
+            await light.refresh()  # new advertisement sequence
+            assert strip.seen == ["570f4a01", "570f4a0d02", "570f4a0d010005", "570f4a0d010501"]
+            assert light.get_effect() == "rainbow" and light.data["effect_speed"] == 250
+        await light.disconnect()
+    asyncio.run(run())
+

@@ -1982,6 +1982,9 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "attributes": [
+    "color_preview"
+   ],
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
@@ -3373,6 +3376,9 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "attributes": [
+    "color_preview"
+   ],
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
@@ -6106,6 +6112,39 @@
    "unique_id": "aabbccddeeff-rssi"
   }
  ],
+ "rgb_neon_rope_light": [
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "auto_lock_paused",
+   "platform": "binary_sensor",
+   "translation_key": "door_auto_lock_paused",
+   "unique_id": "aabbccddeeff-auto_lock_paused"
+  },
+  {
+   "attributes": [
+    "color_preview"
+   ],
+   "class": "SwitchbotLightEntity",
+   "entity_registry_enabled_default": true,
+   "platform": "light",
+   "translation_key": "light",
+   "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "RssiSensor",
+   "device_class": "signal_strength",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rssi",
+   "native_unit_of_measurement": "dBm",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "bluetooth_signal",
+   "unique_id": "aabbccddeeff-rssi"
+  }
+ ],
  "rgbic_neon_rope_light": [
   {
    "class": "DescribedBinarySensor",
@@ -6906,6 +6945,9 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
+   "attributes": [
+    "color_preview"
+   ],
    "class": "SwitchbotLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",

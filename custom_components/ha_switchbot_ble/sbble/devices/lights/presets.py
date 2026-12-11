@@ -130,3 +130,9 @@ def effect_frames(effect: Preset, speed: int | None = None) -> list[str]:
 def by_key(presets: tuple[Preset, ...], key: str) -> Preset | None:
     key = key.lower()
     return next((p for p in presets if p.key == key), None)
+
+
+def match(presets: tuple[Preset, ...], mode: int | None, colors: list[int]) -> Preset | None:
+    """The built-in preset with this animation / effect id and these colours
+    (speed is left out: it is a setting); None for a custom one."""
+    return next((p for p in presets if p.mode == mode and list(p.colors) == colors), None)

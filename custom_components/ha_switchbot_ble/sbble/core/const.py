@@ -63,6 +63,7 @@ class Model(StrEnum):
     RELAY_SWITCH_2PM = "Relay Switch 2PM"
     STRIP_LIGHT_3 = "Strip Light 3"
     FLOOR_LAMP = "Floor Lamp"
+    NEON_LAMP = "RGB Neon Rope Light"  # the app's "Neon Lamp"
     CANDLE_WARMER_LAMP = "Candle Warmer Lamp"
     PLUG_MINI_EU = "Plug Mini (EU)"
     RGBICWW_STRIP_LIGHT = "RGBICWW Strip Light"
@@ -153,8 +154,13 @@ CLOUD_MODELS: dict[str, Model] = {
     "W1083003": Model.GARAGE_DOOR_OPENER,
     "W1102000": Model.FLOOR_LAMP,
     "W1102001": Model.STRIP_LIGHT_3,
+    "W1102002": Model.NEON_LAMP,
     "W1102003": Model.RGBICWW_STRIP_LIGHT,
     "W1102004": Model.RGBICWW_FLOOR_LAMP,
+    "W1102005": Model.RGBIC_NEON_WIRE_ROPE_LIGHT,
+    "W1102006": Model.RGBIC_NEON_ROPE_LIGHT,
+    "W1102007": Model.PERMANENT_OUTDOOR_LIGHT,
+    "W1123000": Model.CANDLE_WARMER_LAMP,
     "W1163000": Model.RGBICWW_LIGHT_BARS,
     "W1162000": Model.RGBICWW_CEILING_LIGHT,
     "W1160000": Model.CIRCULATOR_FAN_PRO,

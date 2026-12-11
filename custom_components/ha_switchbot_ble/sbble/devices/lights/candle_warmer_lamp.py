@@ -13,7 +13,8 @@ from .strip_base import EncryptedStripBase
 def parse_candle(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     if mfr is None or len(mfr) < 9:
         return {}
-    return {"sequence_number": mfr[6], "isOn": bool(mfr[7] & 0x80), "brightness": mfr[7] & 0x7F}
+    return {"sequence_number": mfr[6], "isOn": bool(mfr[7] & 0x80), "brightness": mfr[7] & 0x7F,
+            "timer_running": bool(mfr[8] & 0x80)}
 
 
 @device("Candle Warmer Lamp", b"\x00\x11\"\xb8", b"\x01\x11\"\xb8")
