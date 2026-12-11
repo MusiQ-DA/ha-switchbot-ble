@@ -76,9 +76,12 @@ from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light_pro i
     CeilingLightPro,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.lights.color_bulb import (
+    RAINBOW,
     BulbColorMode,
     ColorBulb,
+    DynamicPreset,
     parse_bulb,
+    parse_preset_header,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.lights.floor_lamp import FloorLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_base import ColorMode
@@ -2400,7 +2403,93 @@ def test_bulb_sequence_after_own_command_reads_nothing() -> None:
     assert sent(dev) == ["570f470101", "570f4801"]
 
 
-def test_bulb_firmware_only_with_the_settings() -> None:
-    dev = _bulb([bytes.fromhex("01 64 1f")])
+# docs section 3: counts [5] dynamic (incl. the rainbow), header per preset, loop list
+PRESET_COUNTS = bytes.fromhex("01 00 00 02 03 05")
+
+
+def _header(index: int, speed: int, *modes: int) -> bytes:
+    return bytes([1, 0, index, speed, len(modes), *(m + 1 for m in modes)])
+
+
+def test_bulb_preset_header() -> None:
+    preset = parse_preset_header(_header(3, 80, 0, 1, 2, 3, 4))
+    assert preset == DynamicPreset(3, 80, ("fade_in", "fade_out", "display", "breath", "flash"))
+    assert preset.key == "preset_3"
+    assert parse_preset_header(b"\x01\x00\x03\x50") is None  # too short
+    # a mode byte 0 (or past the list) is taken as fade in, like the app's max(0, b - 1)
+    assert parse_preset_header(bytes([1, 0, 1, 50, 2, 0, 9])).modes == ("fade_in", "fade_in")
+
+
+def test_bulb_effect_list_from_the_presets() -> None:
+    dev = _bulb([PRESET_COUNTS, _header(1, 50, 3), _header(2, 20, 4),
+                 _header(3, 80, 0, 3), _header(4, 10, 2), bytes.fromhex("01 02 01 03")])
+    # before the first read: the three effects of the old fixed list
+    assert dev.get_effect_list == ["colorful", "flickering", "breathing"]
+    run(dev.read_presets())
+    assert sent(dev) == ["570f480400", "570f4804030101", "570f4804030102",
+                         "570f4804030103", "570f4804030104", "570f480404"]
+    assert dev.get_effect_list == ["colorful", "flickering", "breathing", "preset_3",
+                                   "preset_4", "loop"]
+    assert dev.preset_modes() == {
+        "colorful": ["fade_in"], "flickering": ["breath"], "breathing": ["flash"],
+        "preset_3": ["fade_in", "breath"], "preset_4": ["display"]}
+    assert dev.data["loop_count"] == 2 and dev.data["preset_count"] == 5
+    # no user preset, no loop: only the rainbow
+    dev = _bulb([bytes.fromhex("01 00 00 00 00 01"), bytes.fromhex("01 00")])
+    run(dev.read_presets())
+    assert dev.get_effect_list == ["colorful"]
+    # a failed read keeps the last list
+    dev = _bulb([b"\x05"])
+    run(dev.read_presets())
+    assert dev.presets is None and dev.get_effect_list == ["colorful", "flickering", "breathing"]
+
+
+def test_bulb_effect_frames() -> None:
+    for effect, frame, mode, index in (
+        ("colorful", "570f4701010300", 3, 0), ("flickering", "570f4701010301", 3, 1),
+        ("breathing", "570f4701010302", 3, 2), ("preset_3", "570f4701010303", 3, 3),
+        ("preset_1", "570f4701010301", 3, 1),  # alias of flickering
+        ("Colorful", "570f4701010300", 3, 0), ("loop", "570f47010104", 4, None),
+    ):
+        dev = _bulb([b"\x01"], {"color_mode": 1, "isOn": False})
+        assert run(dev.set_effect(effect, 30)), effect  # the brightness is not sent
+        assert sent(dev) == [frame], effect
+        assert dev.data["color_mode"] == mode and dev.data["isOn"]
+        assert dev.get_effect() == ("loop" if index is None else
+                                    ("colorful", "flickering", "breathing", "preset_3")[index])
+    # a preset the bulb does not have, once the list is known
+    dev = _bulb([], {"color_mode": 1})
+    dev._state["presets"] = [RAINBOW]
+    for effect in ("breathing", "preset_9", "nope"):
+        with pytest.raises(OperationError):
+            run(dev.set_effect(effect))
+    assert sent(dev) == []
+
+
+def test_bulb_effect_from_the_device() -> None:
+    cases = [({"color_mode": 3, "preset_index": 0}, "colorful"),
+             ({"color_mode": 3, "preset_index": 2}, "breathing"),
+             ({"color_mode": 3, "preset_index": 7}, "preset_7"),
+             ({"color_mode": 3, "preset_index": 0xFF}, None),
+             ({"color_mode": 3}, None),
+             ({"color_mode": 4, "preset_index": 1}, "loop"),
+             ({"color_mode": 5, "preset_index": 1}, None),  # no preset selected (?)
+             ({"color_mode": 6}, "music"),
+             ({"color_mode": 1, "preset_index": 1}, None),  # a white preset index
+             ({"color_mode": 2, "preset_index": 1}, None)]
+    for data, effect in cases:
+        assert _bulb(data=data).get_effect() == effect, data
+    # the status read gives the index; a colour command clears it
+    dev = _bulb([BULB_STATUS, b"\x01"])
+    run(dev.update())
+    assert dev.get_effect() == "breathing"
+    run(dev.set_rgb(50, 1, 2, 3))
+    assert dev.get_effect() is None
+
+
+def test_bulb_settings_read_presets() -> None:
+    dev = _bulb([bytes.fromhex("01 64 1f"), bytes.fromhex("01 00 00 00 00 02"),
+                 _header(1, 50, 3), bytes.fromhex("01 00")])
     run(dev.read_settings())
-    assert sent(dev)[0] == "570003" and dev.data["firmware"] == 3.1
+    assert sent(dev) == ["570003", "570f480400", "570f4804030101", "570f480404"]
+    assert dev.data["firmware"] == 3.1 and dev.get_effect_list == ["colorful", "flickering"]

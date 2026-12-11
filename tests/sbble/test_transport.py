@@ -531,7 +531,7 @@ class FakeBulb:
         replies = {
             "570f4801": "01 80 32 ff8000 0bb8 03 01",
             "570003": "01 64 1f",
-            "570f480400": f"01 00 02 03 {self.presets:02x}",
+            "570f480400": f"01 00 00 02 03 {self.presets:02x}",
             "570f480404": f"01 {self.loop:02x}" + "".join(f" {i:02x}" for i in range(1, self.loop + 1)),
             "570f4802": "01 01",
             "570f4805": "01 0000000000 00000000 00 00 0000",
@@ -557,5 +557,25 @@ def test_color_bulb_is_plain_and_reads_nothing_after_a_command() -> None:
             assert await bulb.turn_off()
         assert fake.seen == ["570f47011232ff0000", "570f470113280bb8", "570f470102"]
         assert bulb.data["isOn"] is False and bulb.color_temp == 3000
+        await bulb.disconnect()
+    asyncio.run(run())
+
+
+def test_color_bulb_reads_the_presets_with_the_settings_only() -> None:
+    async def run() -> None:
+        bulb = ColorBulb(BLE)
+        fake = FakeBulb(presets=3, loop=2)
+        client = FakeClient(fake, False)
+        with _connect([client]):
+            await bulb.read_settings()
+            assert fake.seen[:5] == ["570003", "570f480400", "570f4804030101",
+                                     "570f4804030102", "570f480404"]
+            assert bulb.get_effect_list == ["colorful", "flickering", "breathing", "loop"]
+            fake.seen.clear()
+            await bulb.refresh()  # a new advertisement sequence: the status only
+            assert fake.seen == ["570f4801"] and bulb.get_effect() == "flickering"
+            fake.seen.clear()
+            assert await bulb.set_effect("loop")
+            assert fake.seen == ["570f47010104"] and bulb.get_effect() == "loop"
         await bulb.disconnect()
     asyncio.run(run())

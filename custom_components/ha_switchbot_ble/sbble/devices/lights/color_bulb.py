@@ -1,5 +1,10 @@
 """Color Bulb: RGB, colour temperature, dynamic presets (docs/color-bulb.md).
 
+Effects are the dynamic presets stored on the bulb (section 3): id 0 the
+built-in rainbow (``colorful``), then the user's presets (``flickering``,
+``breathing``, ``preset_3``, …) and the loop. The list is read with the
+settings; the running effect comes from the mode and the preset index.
+
 Plain frames, no encryption. Control ``570F4701 …``, reads ``570F48…``.
 
 The advertisement carries on, brightness, the mode and the sleep-timer flag;
@@ -15,6 +20,7 @@ Nothing here was tested on a device; **(?)** marks what the app does not prove.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import Enum
 import time
 from typing import Any
@@ -35,9 +41,67 @@ HEADER = "570F4701"
 STATUS = "570F4801"
 FIRMWARE = "570003"  # the app's firmware page is the shared strip one (?)
 NO_PRESET = 0xFF  # status [9]: no preset selected
+# dynamic presets stored on the bulb (docs section 3); reads only, never 570F4704
+PRESET_COUNTS = "570F480400"  # [3] white, [4] colour, [5] dynamic (incl. the rainbow)
+PRESET_HEADER = "570F48040301"  # + {index}: [2] id, [3] speed, [4] n, [5..] modes + 1
+LOOP_LIST = "570F480404"  # [1] count, [2..] preset ids
+PLAY_PRESET = f"{HEADER}0103"  # + {id}: the app sends the list position (id == index)
+PLAY_LOOP = f"{HEADER}0104"
+# transition modes of a dynamic preset, in the app's order (header byte - 1)
+PRESET_MODES = ("fade_in", "fade_out", "display", "breath", "flash")
+# id 0 is the bulb's fixed rainbow (the app shows its own copy: 7 colours,
+# fade in, speed 50); 1 and 2 keep the keys our effects always had, although
+# they play whatever the user saved in those slots (docs, Bugs 6) (?)
+PRESET_KEYS = {0: "colorful", 1: "flickering", 2: "breathing"}
+RAINBOW_SPEED = 50
+LOOP = "loop"
+MUSIC = "music"  # reported in mode 6; not offered (the phone's microphone drives it)
 # a new advertisement sequence within this many seconds of our own accepted
 # command is taken as its echo: no status read for it
 OWN_CHANGE_WINDOW = 10.0
+
+
+@dataclass(frozen=True)
+class DynamicPreset:
+    """A dynamic preset stored on the bulb (header only: the colours are not
+    needed to play it)."""
+
+    index: int
+    speed: int
+    modes: tuple[str, ...]
+
+    @property
+    def key(self) -> str:
+        return preset_key(self.index)
+
+
+def preset_key(index: int) -> str:
+    """Our effect key: fixed (automations use it), never the user's name."""
+    return PRESET_KEYS.get(index, f"preset_{index}")
+
+
+def preset_index(key: str) -> int | None:
+    """Index for an effect key; ``preset_0`` / ``preset_1`` / ``preset_2`` are
+    accepted as aliases of the three fixed keys."""
+    key = key.lower()
+    if (index := next((i for i, k in PRESET_KEYS.items() if k == key), None)) is not None:
+        return index
+    if key.startswith("preset_") and key[7:].isdigit():
+        return int(key[7:])
+    return None
+
+
+def parse_preset_header(reply: bytes) -> DynamicPreset | None:
+    """``570F48040301 {index}`` reply (``getBulbDynamicFunction``)."""
+    if len(reply) < 5:
+        return None
+    count = reply[4]
+    modes = tuple(PRESET_MODES[m - 1] if 0 < m <= len(PRESET_MODES) else PRESET_MODES[0]
+                  for m in reply[5:5 + count])
+    return DynamicPreset(reply[2], reply[3], modes)
+
+
+RAINBOW = DynamicPreset(0, RAINBOW_SPEED, ("fade_in",))
 
 
 class BulbColorMode(Enum):
@@ -109,11 +173,8 @@ class ColorBulb(LightBase):
     # or colour frame; kept as it works for users (docs, Mismatches) (?)
     brightness_command = f"{HEADER}14{{}}"
     basic_info_commands = (FIRMWARE, STATUS)
-    effects = {
-        "colorful": ["570F4701010300"],
-        "flickering": ["570F4701010301"],
-        "breathing": ["570F4701010302"],
-    }
+    # until the presets are read: the three effects the bulb always offered
+    effects = {preset_key(i): [f"{PLAY_PRESET}{i:02X}"] for i in range(3)}
     color_modes = frozenset({ColorMode.RGB, ColorMode.COLOR_TEMP})
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -129,6 +190,50 @@ class ColorBulb(LightBase):
     @property
     def color_mode(self) -> ColorMode:
         return COLOR_MODES[self.mode]
+
+    # --- effects (dynamic presets) ------------------------------------------------------
+
+    @property
+    def presets(self) -> list[DynamicPreset] | None:
+        """The dynamic presets read from the bulb (None before the first read)."""
+        return self._state.get("presets")
+
+    def effect_keys(self) -> list[str]:
+        """Rainbow, the user's presets by index, then the loop when one is saved.
+        Before the first read: the three effects of the old fixed list."""
+        if (presets := self.presets) is None:
+            return list(self.effects)
+        keys = [preset.key for preset in presets]
+        if self.data.get("loop_count"):
+            keys.append(LOOP)
+        return keys
+
+    def preset_modes(self) -> dict[str, list[str]]:
+        """Transition modes of each preset, by effect key (for the panel)."""
+        return {p.key: list(p.modes) for p in self.presets or ()}
+
+    def get_effect(self) -> str | None:
+        """From the device: the preset index in mode 3 (status ``[9]``), the
+        loop in mode 4, music in mode 6. None in white / colour and in mode 5,
+        where the app selects no preset either (?)."""
+        mode = self.mode
+        if mode is BulbColorMode.DYNAMIC:
+            index = self.data.get("preset_index", NO_PRESET)
+            return None if index == NO_PRESET else preset_key(index)
+        if mode is BulbColorMode.LOOP:
+            return LOOP
+        if mode is BulbColorMode.MUSIC:
+            return MUSIC
+        return None
+
+    def effect_frames(self, effect: str, brightness: int | None) -> list[str] | None:
+        if effect.lower() == LOOP:
+            return [PLAY_LOOP]
+        if (index := preset_index(effect)) is None:
+            return None
+        if self.presets is not None and index >= len(self.presets):
+            return None  # no such preset on the bulb
+        return [f"{PLAY_PRESET}{index:02X}"]
 
     # --- reading ------------------------------------------------------------------------
 
@@ -194,9 +299,35 @@ class ColorBulb(LightBase):
         self.merge({"firmware": reply[2] / 10.0})
         return self.data["firmware"]
 
+    async def _read(self, command: str, min_length: int) -> bytes | None:
+        reply = await self.request(command)
+        return reply if self._accepted(reply) and len(reply) >= min_length else None
+
+    async def read_presets(self) -> list[DynamicPreset] | None:
+        """The effect list: the dynamic preset count (``570F480400`` ``[5]``), the
+        header of each user preset (``570F48040301 {index}``) and the loop
+        length (``570F480404`` ``[1]``). Id 0 is not read: the app always
+        shows its own copy of the rainbow. A failed read keeps the last list."""
+        if (counts := await self._read(PRESET_COUNTS, 6)) is None:
+            return self.presets
+        presets = [RAINBOW]
+        for index in range(1, counts[5]):
+            reply = await self._read(f"{PRESET_HEADER}{index:02X}", 5)
+            if reply is None or (preset := parse_preset_header(reply)) is None:
+                return self.presets
+            # the app plays by list position, so the index is the id (?)
+            presets.append(DynamicPreset(index, preset.speed, preset.modes))
+        self._state["presets"] = presets
+        if (loop := await self._read(LOOP_LIST, 2)) is not None:
+            self.merge({"loop_count": loop[1]})
+        self.merge({"preset_count": len(presets)})
+        self.notify()  # the list lives outside data: tell the listeners
+        return presets
+
     async def read_settings(self) -> dict[str, Any]:
         """What changes rarely: read after startup, every 6 h and on request."""
         await self.read_firmware()
+        await self.read_presets()
         return self.data
 
     # --- operations ---------------------------------------------------------------------
@@ -245,16 +376,16 @@ class ColorBulb(LightBase):
         )
 
     async def set_effect(self, effect: str, brightness: int | None = None) -> bool:
-        """Play a dynamic preset. Its frame carries no brightness: ``brightness``
-        is not used."""
+        """Play a dynamic preset (``570F4701 0103 {id}``) or the loop
+        (``570F4701 0104``). The frames carry no brightness: ``brightness`` is
+        not used."""
         if brightness is not None:
             _validate_brightness(brightness)
         if not (commands := self.effect_frames(effect, brightness)):
             raise OperationError(f"Effect {effect} not supported")
-        accepted = False
-        for command in commands:
-            accepted |= await self._send(command, {})
-        if accepted:
-            self.merge({"effect": effect.lower(), "isOn": True,
-                        "color_mode": BulbColorMode.DYNAMIC.value})
-        return accepted
+        if effect.lower() == LOOP:
+            assumed = {"isOn": True, "color_mode": BulbColorMode.LOOP.value}
+        else:
+            assumed = {"isOn": True, "color_mode": BulbColorMode.DYNAMIC.value,
+                       "preset_index": preset_index(effect)}
+        return await self._send(commands[0], assumed)

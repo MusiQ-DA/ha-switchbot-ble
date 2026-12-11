@@ -487,6 +487,40 @@
             "air_purifier_light": {
                 "name": "\u015awiat\u0142o"
             },
+            "bulb": {
+                "state_attributes": {
+                    "effect": {
+                        "state": {
+                            "breathing": "Preset 2",
+                            "colorful": "T\u0119cza",
+                            "flickering": "Preset 1",
+                            "loop": "P\u0119tla",
+                            "music": "Muzyka",
+                            "preset_10": "Preset 10",
+                            "preset_11": "Preset 11",
+                            "preset_12": "Preset 12",
+                            "preset_13": "Preset 13",
+                            "preset_14": "Preset 14",
+                            "preset_15": "Preset 15",
+                            "preset_16": "Preset 16",
+                            "preset_17": "Preset 17",
+                            "preset_18": "Preset 18",
+                            "preset_19": "Preset 19",
+                            "preset_20": "Preset 20",
+                            "preset_3": "Preset 3",
+                            "preset_4": "Preset 4",
+                            "preset_5": "Preset 5",
+                            "preset_6": "Preset 6",
+                            "preset_7": "Preset 7",
+                            "preset_8": "Preset 8",
+                            "preset_9": "Preset 9"
+                        }
+                    },
+                    "preset_modes": {
+                        "name": "Tryby preset\u00f3w"
+                    }
+                }
+            },
             "circulator_fan_pro_light": {
                 "name": "\u015awiat\u0142o"
             },

@@ -19,6 +19,7 @@ from .coordinator import SwitchbotDataUpdateCoordinator
 from .entity import SwitchbotEntity, exception_handler, platform_setup
 from .sbble.devices.air.air_purifier_base import AirPurifierBase
 from .sbble.devices.air.circulator_fan_pro import CirculatorFanPro
+from .sbble.devices.lights.color_bulb import ColorBulb
 from .sbble.devices.lights.light_base import ColorMode as SwitchBotColorMode, LightBase
 from .sbble.devices.lights.rgbicww_ceiling_light import RgbicwwCeilingLight
 
@@ -229,6 +230,30 @@ class SwitchbotLightEntity(SwitchbotLightBaseEntity):
 
     _attr_name = None
     _attr_translation_key = "light"
+
+
+class SwitchbotBulbLightEntity(SwitchbotLightEntity):
+    """Color Bulb: the effects are the dynamic presets stored on the bulb.
+
+    Their keys stay fixed (``colorful``, ``flickering``, ``breathing``,
+    ``preset_3``, …, ``loop``) and are translated as "Rainbow", "Preset 1", …
+    under their own translation key, as the shared light names (``flickering``
+    = "Flickering") would not describe a user preset. The list changes when
+    the presets are read again; each preset's transition modes are in the
+    ``preset_modes`` attribute (not recorded).
+    """
+
+    _device: ColorBulb
+    _attr_translation_key = "bulb"
+    _unrecorded_attributes = frozenset({"preset_modes"})
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Transition modes of each dynamic preset, by effect key."""
+        if not (modes := self._device.preset_modes()):
+            return None
+        return {"preset_modes": modes}
 
 
 class SwitchbotCeilingRingEntity(SwitchbotLightBaseEntity):

@@ -896,10 +896,10 @@
    "unique_id": "aabbccddeeff-auto_lock_paused"
   },
   {
-   "class": "SwitchbotLightEntity",
+   "class": "SwitchbotBulbLightEntity",
    "entity_registry_enabled_default": true,
    "platform": "light",
-   "translation_key": "light",
+   "translation_key": "bulb",
    "unique_id": "aabbccddeeff"
   },
   {

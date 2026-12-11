@@ -22,6 +22,7 @@ from homeassistant.const import PERCENTAGE, Platform, UnitOfTime
 from ..button import refresh_button
 from ..entity import Main, SelectDesc, SwitchDesc
 from ..light import (
+    SwitchbotBulbLightEntity,
     SwitchbotCeilingMainLightEntity,
     SwitchbotCeilingRingEntity,
     SwitchbotLightEntity,
@@ -48,6 +49,7 @@ from .base import (
 )
 
 LIGHT = main(Platform.LIGHT, SwitchbotLightEntity)
+BULB_LIGHT = main(Platform.LIGHT, SwitchbotBulbLightEntity)
 
 
 async def _read_settings(device: LightStripBase | CeilingLightBase | ColorBulb,
@@ -114,6 +116,12 @@ RGBIC_BEADS = (
 )
 
 
+# --- Color Bulb (docs/color-bulb.md) ------------------------------------------------
+
+# effects: the dynamic presets read from the bulb with the settings
+BULB = (BULB_LIGHT,)
+
+
 # --- Ceiling Light / Pro (docs/ceiling-lights.md) ------------------------------------
 
 CEILING = (
@@ -158,7 +166,7 @@ def _spec(type_: str, model: M, entities: tuple) -> ModelSpec:
 
 
 SPECS = (
-    _spec("bulb", M.COLOR_BULB, (LIGHT,)),
+    _spec("bulb", M.COLOR_BULB, BULB),
     _spec("ceiling_light", M.CEILING_LIGHT, CEILING),
     _spec("ceiling_light_pro", M.CEILING_LIGHT_PRO, CEILING),
     _spec("light_strip", M.LIGHT_STRIP, SCENES),
