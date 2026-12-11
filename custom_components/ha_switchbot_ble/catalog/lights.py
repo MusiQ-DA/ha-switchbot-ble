@@ -16,6 +16,7 @@ from ..button import refresh_button
 from ..entity import SelectDesc, SwitchDesc
 from ..light import SwitchbotLightEntity
 from ..sbble import Model as M
+from ..sbble.devices.lights.ceiling_light_base import CeilingLightBase
 from ..sbble.devices.lights.rgbic_base import MUSIC_STYLES
 from ..sbble.devices.lights.strip_base import (
     POWER_ON_STATES,
@@ -30,7 +31,7 @@ from .base import CONFIG, ModelSpec, binary, main, setting_number, setting_selec
 LIGHT = main(Platform.LIGHT, SwitchbotLightEntity)
 
 
-async def _read_settings(device: LightStripBase, _first: bool) -> None:
+async def _read_settings(device: LightStripBase | CeilingLightBase, _first: bool) -> None:
     await device.read_settings()
 
 
@@ -99,8 +100,9 @@ def _spec(type_: str, model: M, entities: tuple) -> ModelSpec:
 
 SPECS = (
     ModelSpec("bulb", M.COLOR_BULB, (LIGHT,)),
-    ModelSpec("ceiling_light", M.CEILING_LIGHT, (LIGHT,)),
-    ModelSpec("ceiling_light_pro", M.CEILING_LIGHT_PRO, (LIGHT,)),
+    # the firmware is a setting: read after startup and every 6 h
+    _spec("ceiling_light", M.CEILING_LIGHT, (LIGHT,)),
+    _spec("ceiling_light_pro", M.CEILING_LIGHT_PRO, (LIGHT,)),
     _spec("light_strip", M.LIGHT_STRIP, SCENES),
     _spec("floor_lamp", M.FLOOR_LAMP, SCENES),
     _spec("strip_light_3", M.STRIP_LIGHT_3, SCENES),

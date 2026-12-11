@@ -10,6 +10,7 @@ from bleak.backends.device import BLEDevice
 from custom_components.ha_switchbot_ble.sbble import LockStatus
 from custom_components.ha_switchbot_ble.sbble.core import connection as conn_mod
 from custom_components.ha_switchbot_ble.sbble.core.crypto import AesMode, Session
+from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light import CeilingLight
 from custom_components.ha_switchbot_ble.sbble.devices.lights.neon_lamp import NeonLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_strip_light import (
     RgbicwwStripLight,
@@ -438,5 +439,38 @@ def test_rgbic_effect_frames_and_read_back() -> None:
             assert strip.seen == ["570f4a01", "570f4a0d02", "570f4a0d010005", "570f4a0d010501"]
             assert light.get_effect() == "rainbow" and light.data["effect_speed"] == 250
         await light.disconnect()
+    asyncio.run(run())
+
+
+class FakeCeiling:
+    """A Ceiling Light as docs/ceiling-lights.md section 2 describes it: plain
+    frames, a bare result for every write."""
+
+    def __init__(self) -> None:
+        self.seen: list[str] = []
+
+    def __call__(self, plain: bytes) -> bytes:
+        cmd = plain.hex()
+        self.seen.append(cmd)
+        if cmd.startswith("570f5401"):
+            return b"\x01"
+        if cmd == "570f5581":
+            return bytes.fromhex("01 80 32 0bb8")
+        raise AssertionError(f"unexpected {cmd}")
+
+
+def test_ceiling_light_is_plain_and_reads_nothing_after_a_command() -> None:
+    async def run() -> None:
+        lamp = CeilingLight(BLE)
+        lamp.merge({"isOn": True, "color_mode": 0, "brightness": 40, "cw": 3000})
+        client = FakeClient(FakeCeiling(), False)
+        with _connect([client]):
+            assert await lamp.set_brightness(70)
+            assert await lamp.set_night_light(True)
+            assert await lamp.turn_off()
+        assert client.written == [bytes.fromhex(f) for f in (
+            "570f5401010001460bb8", "570f5401010101140bb8", "570f540102ff01ffffff")]
+        assert lamp.is_night_light_on() is False and lamp.data["isOn"] is False
+        await lamp.disconnect()
     asyncio.run(run())
 

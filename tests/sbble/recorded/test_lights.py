@@ -105,7 +105,8 @@ OPERATIONS = [
     ("set_effect", ("nope",)),
 ]
 CEILING_OPERATIONS = [("set_night_light", (True,)), ("set_night_light", (False,)),
-                      ("set_night_light", (True, 35)), ("set_night_light", (False, 120))]
+                      ("set_daylight", (35, 3000)), ("set_daylight", (120, 3000)),
+                      ("update", ()), ("read_settings", ())]
 
 
 def _outcome(coro_fn) -> tuple:

@@ -66,6 +66,14 @@ from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_touch impor
 from custom_components.ha_switchbot_ble.sbble.devices.lights.candle_warmer_lamp import (
     CandleWarmerLamp,
 )
+from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light import CeilingLight
+from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light_base import (
+    CeilingLightColorMode,
+    parse_ceiling,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light_pro import (
+    CeilingLightPro,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.lights.floor_lamp import FloorLamp
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_base import ColorMode
 from custom_components.ha_switchbot_ble.sbble.devices.lights.light_strip import LightStrip
@@ -1969,3 +1977,121 @@ def test_candle_key_check_reads_the_status() -> None:
     dev = make(StripLight3, [bytes.fromhex("01 64 0a")])
     run(dev.verify_key())
     assert sent(dev) == ["5702"]
+
+
+# ============================================================================
+# Ceiling Light / Pro (docs/ceiling-lights.md sections 1-2; app 10.12, no device tested)
+# ============================================================================
+
+CEILINGS = (CeilingLight, CeilingLightPro)
+
+
+def _ceiling(cls, replies=(), data: dict[str, Any] | None = None):
+    device = make(cls, replies, data, encrypted=False)
+    del device.update  # the class's update again
+    return device
+
+
+def _ceiling_mfr(byte10: int, brightness: int = 0x32, kelvin: int = 3000) -> bytes:
+    return bytes.fromhex("aabbccddeeff") + bytes([7, brightness]) + kelvin.to_bytes(2, "big") \
+        + bytes([byte10])
+
+
+def test_ceiling_advertisement() -> None:
+    # [7] brightness (full byte), [8..9] K, [10] bit 7 on, bit 6 night
+    assert parse_ceiling(None, _ceiling_mfr(0x80)) == {
+        "sequence_number": 7, "isOn": True, "brightness": 50, "color_mode": 0, "cw": 3000}
+    night = parse_ceiling(None, _ceiling_mfr(0xC1, 0x14, 2700))
+    assert night["color_mode"] == 1 and night["isOn"] and night["cw"] == 2700
+    assert parse_ceiling(None, _ceiling_mfr(0x40))["isOn"] is False
+    assert parse_ceiling(None, _ceiling_mfr(0x80, 0xE4))["brightness"] == 0xE4  # no mask
+    assert "cw" not in parse_ceiling(None, _ceiling_mfr(0x80, kelvin=0xFFFF))
+    assert parse_ceiling(None, _ceiling_mfr(0x80)[:10]) == {}
+
+
+def test_ceiling_state_from_the_advertisement_only() -> None:
+    for cls in CEILINGS:
+        dev = _ceiling(cls)
+        dev.merge(parse_ceiling(None, _ceiling_mfr(0xC0, 0x14, 2700)))
+        assert dev.is_night_light_on() is True and dev.color_temp == 2700
+        assert dev.color_mode is ColorMode.COLOR_TEMP
+        dev.merge(parse_ceiling(None, _ceiling_mfr(0x80, 0x46, 4500)))
+        assert dev.is_night_light_on() is False and dev.color_temp == 4500
+        dev.merge({"isOn": False})
+        assert dev.is_night_light_on() is False
+        assert sent(dev) == []
+        assert cls.refresh_on_sequence is False  # nothing to read on a new sequence
+        assert _ceiling(cls).is_night_light_on() is None
+
+
+def test_ceiling_unknown_modes() -> None:
+    assert CeilingLightColorMode(4) is CeilingLightColorMode.UNKNOWN
+    assert not hasattr(CeilingLightColorMode, "MUSIC")
+    for mode in range(16):
+        assert _ceiling(CeilingLight, data={"color_mode": mode}).color_mode in ColorMode
+
+
+@pytest.mark.parametrize("status, ok", [
+    (0x01, True), (0x06, True), (0x0C, True), (0x80, True), (0xFE, True),
+    (0x00, False), (0x02, False), (0x05, False), (0x0E, False), (0x7F, False), (0xFF, False),
+])
+def test_ceiling_reply_acceptance(status: int, ok: bool) -> None:
+    for cls in CEILINGS:
+        assert _ceiling(cls)._accepted(bytes([status])) is ok
+
+
+def test_ceiling_frames() -> None:
+    day = {"isOn": True, "color_mode": 0, "brightness": 40, "cw": 3500}
+    for cls in CEILINGS:
+        # on / off as the app's switch action: keep type, brightness and K
+        for method, frame in (("turn_on", "570f540101ff01ffffff"),
+                              ("turn_off", "570f540102ff01ffffff")):
+            dev = _ceiling(cls, [b"\x01"])
+            assert run(getattr(dev, method)())
+            assert sent(dev) == [frame]  # no read afterwards
+        # brightness: daylight (00), keeping the last colour temperature
+        dev = _ceiling(cls, [b"\x01"], day)
+        assert run(dev.set_brightness(55))
+        assert sent(dev) == ["570f5401010001370dac"]
+        assert dev.data["brightness"] == 55 and dev.data["color_mode"] == 0
+        # brightness + colour temperature: daylight
+        dev = _ceiling(cls, [b"\x06"], day)
+        assert run(dev.set_color_temp(60, 3000))
+        assert sent(dev) == ["570f54010100013c0bb8"] and dev.color_temp == 3000
+        # night light: always brightness 20 (0x14), the daylight K
+        dev = _ceiling(cls, [b"\x01"], day)
+        assert run(dev.set_night_light(True))
+        assert sent(dev) == ["570f5401010101140dac"] and dev.is_night_light_on()
+        # leaving it: the last daylight brightness and K, not 100 %
+        dev.merge({"brightness": 1})  # what the night advertisement may say
+        dev._exchange.side_effect = [b"\x01"]
+        assert run(dev.set_night_light(False))
+        assert sent(dev)[-1] == "570f5401010001280dac" and dev.is_night_light_on() is False
+        # brightness changes in night mode leave it (type 00) (?)
+        dev = _ceiling(cls, [b"\x01"] * 2, day)
+        run(dev.set_night_light(True))
+        run(dev.set_brightness(30))
+        assert sent(dev)[-1] == "570f54010100011e0dac"
+        # nothing known: 100 % and the default K
+        dev = _ceiling(cls, [b"\x01"], {"color_mode": 1})
+        run(dev.set_night_light(False))
+        assert sent(dev) == ["570f5401010001640fa1"]
+
+
+def test_ceiling_rejected_reply_reads_the_status() -> None:
+    status = bytes.fromhex("01 c0 14 0a8c")  # on, night, 20 %, 2700 K
+    dev = _ceiling(CeilingLight, [b"\x05", status], {"isOn": False, "color_mode": 0})
+    assert run(dev.set_brightness(50)) is False
+    assert sent(dev) == ["570f540101000132" + "0fa1", "570f5581"]
+    assert dev.data["isOn"] and dev.is_night_light_on() and dev.color_temp == 2700
+
+
+def test_ceiling_status_and_settings_reads() -> None:
+    dev = _ceiling(CeilingLightPro, [bytes.fromhex("01 80 46 1194")])
+    run(dev.update())
+    assert sent(dev) == ["570f5581"]  # the status only, never the firmware
+    assert dev.data == {"isOn": True, "color_mode": 0, "brightness": 70, "cw": 4500}
+    dev = _ceiling(CeilingLight, [bytes.fromhex("01 64 1f")])
+    run(dev.read_settings())
+    assert sent(dev)[0] == "5702" and dev.data["firmware"] == 3.1
+
