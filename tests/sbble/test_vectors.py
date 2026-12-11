@@ -92,6 +92,10 @@ from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbic_neon_rope_lig
 from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbic_neon_wire_rope_light import (
     RgbicNeonWireRopeLight,
 )
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_ceiling_light import (
+    RgbicwwCeilingLight,
+    parse_rgbicww_ceiling,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_floor_lamp import (
     RgbicwwFloorLamp,
 )
@@ -2168,4 +2172,112 @@ def test_ceiling_timer_sets_the_clock_first() -> None:
     assert dev.data["off_timer"] == 0
     with pytest.raises(ValueError):
         run(dev.set_off_timer(24 * 60))
+
+
+# ============================================================================
+# RGBICWW Ceiling Light (docs/ceiling-lights.md sections 1, 3; app 10.12 JS codec)
+# ============================================================================
+
+
+def _cl2(replies=(), data: dict[str, Any] | None = None) -> RgbicwwCeilingLight:
+    return _light(RgbicwwCeilingLight, replies, data)
+
+
+def test_rgbicww_ceiling_advertisement() -> None:
+    # [7] ring on + brightness, [8] timer bit 7 + ring mode, [10..11] white K,
+    # [13] white on + brightness
+    mfr = bytes.fromhex("aabbccddeeff" "09" "b2" "87" "00" "0fa0" "00" "c6")
+    assert parse_rgbicww_ceiling(None, mfr) == {
+        "sequence_number": 9, "isOn": True, "brightness": 0x32, "color_mode": 7,
+        "timer_running": True, "cw": 4000, "main_isOn": True, "main_brightness": 0x46}
+    off = parse_rgbicww_ceiling(None, bytes.fromhex("aabbccddeeff" "01" "1e" "02" "00" "0a8c"
+                                                    "00" "14"))
+    assert (off["isOn"], off["main_isOn"], off["main_brightness"], off["cw"]) == (
+        False, False, 20, 2700)
+    # short: the ring only; an impossible K is dropped
+    short = parse_rgbicww_ceiling(None, bytes.fromhex("aabbccddeeff" "01" "9e" "02" "00" "ffff"))
+    assert "main_isOn" not in short and "cw" not in short and short["isOn"]
+    assert RgbicwwCeilingLight.model is Model.RGBICWW_CEILING_LIGHT
+    assert CLOUD_MODELS["W1162000"] is Model.RGBICWW_CEILING_LIGHT
+
+
+# 570F4A01: [1] bit 7 ring on, [2] ring bri, [3..5] RGB, [6] white on + bri, [7..8] K, [10] mode
+CL2_STATUS = bytes.fromhex("01" "80" "50" "ff8000" "c6" "0fa0" "00" "02")
+
+
+def test_rgbicww_ceiling_status() -> None:
+    dev = _cl2([CL2_STATUS])
+    run(dev.update())
+    assert sent(dev) == ["570f4a01"]
+    assert {k: dev.data[k] for k in (
+        "isOn", "brightness", "main_isOn", "main_brightness", "cw", "color_mode")} == {
+        "isOn": True, "brightness": 80, "main_isOn": True, "main_brightness": 70, "cw": 4000,
+        "color_mode": 2}
+    assert dev.rgb == (255, 128, 0) and dev.color_mode is ColorMode.RGB
+    assert dev.color_temp is None and dev.main_color_temp == 4000
+
+
+def test_rgbicww_ceiling_frames() -> None:
+    cases = [
+        # separate on / off: flag 1 << 7 | ring << 2 | white (0 keep, 1 on, 2 off)
+        ("set_parts", (True, None), "570f49010181", {"main_isOn": True}),
+        ("set_parts", (False, None), "570f49010182", {"main_isOn": False}),
+        ("set_parts", (None, True), "570f49010184", {"isOn": True}),
+        ("set_parts", (None, False), "570f49010188", {"isOn": False}),
+        ("set_parts", (True, False), "570f49010189", {"main_isOn": True, "isOn": False}),
+        ("turn_on", (), "570f49010184", {"isOn": True}),
+        ("turn_off", (), "570f49010188", {"isOn": False}),
+        # white
+        ("set_main_brightness", (40,), "570f49010928", {"main_brightness": 40}),
+        ("set_main_color_temp", (3000,), "570f4901100bb8", {"cw": 3000}),
+        ("set_main", (60, 5000), "570f4901113c1388", {"main_brightness": 60, "cw": 5000}),
+        # ring
+        ("set_brightness", (30,), "570f4901141e", {"brightness": 30}),
+        ("set_rgb", (50, 255, 0, 16), "570f49011232ff001000ff", {"brightness": 50, "r": 255}),
+    ]
+    for method, args, frame, expect in cases:
+        for status in (0x01, 0x06, 0x0C, 0x0E, 0x80):
+            dev = _cl2([bytes([status])])
+            assert run(getattr(dev, method)(*args)), (method, status)
+            assert sent(dev) == [frame], method  # no read afterwards
+            assert {k: dev.data[k] for k in expect} == expect, method
+    # not accepted: the status is read instead of assuming
+    dev = _cl2([b"\x05", CL2_STATUS])
+    assert run(dev.set_main(60, 5000)) is False
+    assert sent(dev) == ["570f4901113c1388", "570f4a01"] and dev.data["cw"] == 4000
+    # whole light: 5701, then the status (which parts come on is the light's choice)
+    dev = _cl2([b"\x01", CL2_STATUS])
+    run(dev.set_power(True))
+    assert sent(dev) == ["570101", "570f4a01"]
+    with pytest.raises(OperationError):
+        run(_cl2().set_color_temp(50, 3000))
+    with pytest.raises(ValueError):
+        run(_cl2().set_main(50, 2000))
+
+
+@pytest.mark.parametrize("status, ok", [
+    (0x01, True), (0x06, True), (0x0C, True), (0x0E, True), (0x80, True), (0xFE, True),
+    (0x00, False), (0x02, False), (0x05, False), (0x0D, False), (0x7F, False), (0xFF, False),
+])
+def test_rgbicww_ceiling_reply_acceptance(status: int, ok: bool) -> None:
+    assert _cl2()._accepted(bytes([status])) is ok
+
+
+def test_rgbicww_ceiling_effects_and_settings() -> None:
+    dev = _cl2()
+    assert dev.effect_keys() == [p.key for p in RGBIC_EFFECTS]  # the strips' list and keys
+    dev = _cl2([b"\x01"] * 3 + [CL2_STATUS[:10] + b"\x07"], {"brightness": 40})
+    assert run(dev.set_effect("romance"))
+    assert sent(dev) == ["570f490d01350100ff10ee", "570f490d0364", "570f4a01"]
+    # settings: firmware, power-loss, effect speed (no music, no timer)
+    dev = _cl2([bytes.fromhex("01 00 0b"), bytes.fromhex("01 01"),
+                bytes.fromhex("01 0035 80 01")])
+    run(dev.read_settings())
+    assert sent(dev) == ["570003", "570f4a02", "570f4a0d02"]
+    assert (dev.data["firmware"], dev.data["power_on_state"], dev.data["effect_speed"]) == (
+        1.1, "on", 128)
+    dev = _cl2([b"\x01"] * 2)
+    run(dev.set_power_on_state("off"))
+    run(dev.set_effect_speed(200))
+    assert sent(dev) == ["570f490202", "570f490d03c8"]
 

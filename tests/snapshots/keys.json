@@ -8304,6 +8304,18 @@
   "wireless_charging",
   "wireless_charging_utc"
  ],
+ "rgbicww_ceiling_light": [
+  "brightness",
+  "color_mode",
+  "effect_speed",
+  "isOn",
+  "main_brightness",
+  "main_isOn",
+  "power_on_state",
+  "refresh_settings",
+  "sequence_number",
+  "timer_running"
+ ],
  "rgbicww_floor_lamp": [
   "alarm_sound",
   "alarm_sound_utc",

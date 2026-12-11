@@ -545,6 +545,44 @@
                         }
                     }
                 }
+            },
+            "main_light": {
+                "name": "\u015awiat\u0142o g\u0142\u00f3wne"
+            },
+            "ring": {
+                "name": "Pier\u015bcie\u0144",
+                "state_attributes": {
+                    "effect": {
+                        "state": {
+                            "alarm": "Alarm",
+                            "cherry_blossom": "Kwiat wi\u015bni",
+                            "christmas": "Bo\u017ce Narodzenie",
+                            "dream": "Marzenie",
+                            "dynamic": "Dynamiczny",
+                            "energy": "Energia",
+                            "fireworks": "Fajerwerki",
+                            "game": "Gra",
+                            "halloween": "Halloween",
+                            "heartbeat": "Bicie serca",
+                            "lightning": "B\u0142yskawica",
+                            "meditation": "Medytacja",
+                            "movie": "Film",
+                            "mystery": "Tajemnica",
+                            "new_year": "Nowy Rok",
+                            "party": "Impreza",
+                            "rainbow": "T\u0119cza",
+                            "rock": "Rock",
+                            "romance": "Romantyczny",
+                            "sleep": "Sen",
+                            "starlight": "Blask gwiazd",
+                            "starlit_sky": "Gwia\u017adziste niebo",
+                            "sunrise": "Wsch\u00f3d s\u0142o\u0144ca",
+                            "sunset": "Zach\u00f3d s\u0142o\u0144ca",
+                            "valentine_day": "Walentynki",
+                            "waves": "Fale"
+                        }
+                    }
+                }
             }
         },
         "lock": {

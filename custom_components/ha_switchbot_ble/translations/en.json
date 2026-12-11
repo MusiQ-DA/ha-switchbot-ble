@@ -545,6 +545,44 @@
                         }
                     }
                 }
+            },
+            "main_light": {
+                "name": "Main light"
+            },
+            "ring": {
+                "name": "Colour ring",
+                "state_attributes": {
+                    "effect": {
+                        "state": {
+                            "alarm": "Alarm",
+                            "cherry_blossom": "Cherry Blossom",
+                            "christmas": "Christmas",
+                            "dream": "Dream",
+                            "dynamic": "Dynamic",
+                            "energy": "Energy",
+                            "fireworks": "Fireworks",
+                            "game": "Game",
+                            "halloween": "Halloween",
+                            "heartbeat": "Heartbeat",
+                            "lightning": "Lightning",
+                            "meditation": "Meditation",
+                            "movie": "Movie",
+                            "mystery": "Mystery",
+                            "new_year": "New Year",
+                            "party": "Party",
+                            "rainbow": "Rainbow",
+                            "rock": "Rock",
+                            "romance": "Romance",
+                            "sleep": "Sleep",
+                            "starlight": "Starlight",
+                            "starlit_sky": "Starlit Sky",
+                            "sunrise": "Sunrise",
+                            "sunset": "Sunset",
+                            "valentine_day": "Valentine's Day",
+                            "waves": "Waves"
+                        }
+                    }
+                }
             }
         },
         "lock": {

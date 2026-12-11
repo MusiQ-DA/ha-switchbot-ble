@@ -131,6 +131,7 @@
               "christmas": "mdi:string-lights",
               "colorful": "mdi:looks",
               "cool": "mdi:emoticon-cool-outline",
+              "dining": "mdi:silverware",
               "dream": "mdi:sleep",
               "dynamic": "mdi:palette",
               "energy": "mdi:run",
@@ -140,11 +141,14 @@
               "flickering": "mdi:led-strip-variant",
               "flow": "mdi:pulse",
               "forest": "mdi:forest",
+              "full_light": "mdi:brightness-7",
               "game": "mdi:gamepad-variant-outline",
               "halloween": "mdi:halloween",
               "heartbeat": "mdi:heart-pulse",
+              "leisure": "mdi:sofa-outline",
               "lightning": "mdi:flash-outline",
               "meditation": "mdi:meditation",
+              "midnight": "mdi:weather-night",
               "modern": "mdi:school-outline",
               "movie": "mdi:popcorn",
               "mystery": "mdi:alien-outline",
@@ -152,11 +156,13 @@
               "ocean": "mdi:waves",
               "party": "mdi:party-popper",
               "rainbow": "mdi:looks",
+              "reading": "mdi:book-open-variant",
               "relax": "mdi:coffee",
               "rock": "mdi:guitar-electric",
               "romance": "mdi:heart-outline",
               "rose": "mdi:flower",
               "sleep": "mdi:power-sleep",
+              "sleeping": "mdi:bed-outline",
               "smooth": "mdi:led-strip-variant",
               "starlight": "mdi:creation",
               "starlit_sky": "mdi:weather-night",
@@ -165,6 +171,44 @@
               "sunset": "mdi:weather-sunset",
               "valentine_day": "mdi:emoticon-kiss-outline",
               "vitality": "mdi:parachute",
+              "waves": "mdi:waves"
+            }
+          }
+        }
+      },
+      "main_light": {
+        "default": "mdi:ceiling-light"
+      },
+      "ring": {
+        "default": "mdi:circle-double",
+        "state_attributes": {
+          "effect": {
+            "state": {
+              "alarm": "mdi:alarm-light",
+              "cherry_blossom": "mdi:flower-outline",
+              "christmas": "mdi:string-lights",
+              "dream": "mdi:sleep",
+              "dynamic": "mdi:palette",
+              "energy": "mdi:run",
+              "fireworks": "mdi:firework",
+              "game": "mdi:gamepad-variant-outline",
+              "halloween": "mdi:halloween",
+              "heartbeat": "mdi:heart-pulse",
+              "lightning": "mdi:flash-outline",
+              "meditation": "mdi:meditation",
+              "movie": "mdi:popcorn",
+              "mystery": "mdi:alien-outline",
+              "new_year": "mdi:glass-wine",
+              "party": "mdi:party-popper",
+              "rainbow": "mdi:looks",
+              "rock": "mdi:guitar-electric",
+              "romance": "mdi:heart-outline",
+              "sleep": "mdi:power-sleep",
+              "starlight": "mdi:creation",
+              "starlit_sky": "mdi:weather-night",
+              "sunrise": "mdi:weather-sunset-up",
+              "sunset": "mdi:weather-sunset",
+              "valentine_day": "mdi:emoticon-kiss-outline",
               "waves": "mdi:waves"
             }
           }
@@ -302,6 +346,12 @@
       },
       "music": {
         "default": "mdi:music"
+      },
+      "night_light": {
+        "default": "mdi:weather-night",
+        "state": {
+          "off": "mdi:weather-sunny"
+        }
       }
     }
   },

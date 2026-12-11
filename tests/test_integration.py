@@ -31,7 +31,7 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 
 
 # parsed by the library, but no entities for it (not in Home Assistant core either)
-UNSUPPORTED = {M.RGBICWW_CEILING_LIGHT}
+UNSUPPORTED: set[M] = set()
 
 # the models whose commands are encrypted (the catalog said so before the class did)
 ENCRYPTED = {
@@ -43,6 +43,7 @@ ENCRYPTED = {
     M.RELAY_SWITCH_2PM, M.FLOOR_LAMP, M.STRIP_LIGHT_3, M.NEON_LAMP, M.RGBICWW_STRIP_LIGHT,
     M.RGBICWW_FLOOR_LAMP, M.RGBICWW_LIGHT_BARS, M.PERMANENT_OUTDOOR_LIGHT,
     M.CANDLE_WARMER_LAMP, M.RGBIC_NEON_ROPE_LIGHT, M.RGBIC_NEON_WIRE_ROPE_LIGHT,
+    M.RGBICWW_CEILING_LIGHT,
     M.CURTAIN_TRACK_4,
     M.GARAGE_DOOR_OPENER,
 }

@@ -1,5 +1,6 @@
 """Lights: Color Bulb, Ceiling Light (Pro) and the light strips.
 
+RGBICWW Ceiling Light: a main (white) light and a colour ring entity.
 Ceiling Light / Pro follow docs/ceiling-lights.md: night light switch, the
 built-in scenes as effects, key sound; the sleep timer and the power-loss
 behaviour are not on the app's ceiling pages (?) and start disabled.
@@ -17,8 +18,12 @@ from homeassistant.components.switch import SwitchDeviceClass
 from homeassistant.const import PERCENTAGE, Platform, UnitOfTime
 
 from ..button import refresh_button
-from ..entity import SelectDesc, SwitchDesc
-from ..light import SwitchbotLightEntity
+from ..entity import Main, SelectDesc, SwitchDesc
+from ..light import (
+    SwitchbotCeilingMainLightEntity,
+    SwitchbotCeilingRingEntity,
+    SwitchbotLightEntity,
+)
 from ..sbble import Model as M
 from ..sbble.devices.lights.ceiling_light_base import (
     POWER_ON_STATES as CEILING_POWER_ON_STATES,
@@ -131,6 +136,24 @@ CEILING = (
 )
 
 
+# --- RGBICWW Ceiling Light (docs/ceiling-lights.md section 3) ---------------------------
+
+# two lights under one device: unique_id <device>-main_light and <device>-ring
+RGBICWW_CEILING = (
+    Main(Platform.LIGHT, SwitchbotCeilingMainLightEntity, key="main_light"),
+    Main(Platform.LIGHT, SwitchbotCeilingRingEntity, key="ring"),
+    setting_select("power_on_state", POWER_ON_STATES.values(),
+                   lambda d, v: d.set_power_on_state(v)),
+    setting_number("effect_speed", 0, 100, lambda d, v: d.set_effect_speed(round(v * 2.55)),
+                   unit=PERCENTAGE, device_class=None, mode=NumberMode.SLIDER,
+                   value_fn=lambda _d, v: _percent(v)),
+    # the advertisement's timer flag; the timer itself is not offered (its
+    # action codes are not in the APK)
+    binary("timer_running", on=False),
+    refresh_button("-refresh_settings", lambda d: d.read_settings()),
+)
+
+
 def _spec(type_: str, model: M, entities: tuple) -> ModelSpec:
     return ModelSpec(type_, model, entities, refresh=_read_settings)
 
@@ -150,4 +173,5 @@ SPECS = (
     _spec("rgbic_neon_rope_light", M.RGBIC_NEON_ROPE_LIGHT, RGBIC),
     _spec("rgbic_neon_wire_rope_light", M.RGBIC_NEON_WIRE_ROPE_LIGHT, RGBIC),
     _spec("candle_warmer_lamp", M.CANDLE_WARMER_LAMP, (LIGHT, *BASE)),
+    _spec("rgbicww_ceiling_light", M.RGBICWW_CEILING_LIGHT, RGBICWW_CEILING),
 )

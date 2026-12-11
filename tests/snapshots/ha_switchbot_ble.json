@@ -7040,6 +7040,79 @@
    "unique_id": "aabbccddeeff-music"
   }
  ],
+ "rgbicww_ceiling_light": [
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "timer_running",
+   "platform": "binary_sensor",
+   "translation_key": "timer_running",
+   "unique_id": "aabbccddeeff-timer_running"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "SwitchbotCeilingMainLightEntity",
+   "entity_registry_enabled_default": true,
+   "platform": "light",
+   "translation_key": "main_light",
+   "unique_id": "aabbccddeeff-main_light"
+  },
+  {
+   "class": "SwitchbotCeilingRingEntity",
+   "entity_registry_enabled_default": true,
+   "platform": "light",
+   "translation_key": "ring",
+   "unique_id": "aabbccddeeff-ring"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "effect_speed",
+   "native_max_value": 100,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "effect_speed",
+   "unique_id": "aabbccddeeff-effect_speed"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RssiSensor",
+   "device_class": "signal_strength",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rssi",
+   "native_unit_of_measurement": "dBm",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "bluetooth_signal",
+   "unique_id": "aabbccddeeff-rssi"
+  }
+ ],
  "rgbicww_floor_lamp": [
   {
    "class": "DescribedBinarySensor",

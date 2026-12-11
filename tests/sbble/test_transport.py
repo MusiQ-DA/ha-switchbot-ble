@@ -12,6 +12,9 @@ from custom_components.ha_switchbot_ble.sbble.core import connection as conn_mod
 from custom_components.ha_switchbot_ble.sbble.core.crypto import AesMode, Session
 from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light import CeilingLight
 from custom_components.ha_switchbot_ble.sbble.devices.lights.neon_lamp import NeonLamp
+from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_ceiling_light import (
+    RgbicwwCeilingLight,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_strip_light import (
     RgbicwwStripLight,
 )
@@ -472,5 +475,39 @@ def test_ceiling_light_is_plain_and_reads_nothing_after_a_command() -> None:
             "570f5401010001460bb8", "570f5401010101140bb8", "570f540102ff01ffffff")]
         assert lamp.is_night_light_on() is False and lamp.data["isOn"] is False
         await lamp.disconnect()
+    asyncio.run(run())
+
+
+def test_rgbicww_ceiling_light_is_encrypted_and_plays_effects_in_order() -> None:
+    class FakeCeiling2(FakeStrip):
+        """The ring answers like the RGBIC strips; the part mask and the white
+        commands answer with a bare result."""
+
+        def __call__(self, plain: bytes) -> bytes:
+            cmd = plain.hex()
+            if cmd.startswith(("570f490101", "570f490109", "570f490110", "570f490111")):
+                self.seen.append(cmd)
+                return b"\x0e"  # accepted by the JS codec
+            return super().__call__(plain)
+
+    async def run() -> None:
+        lamp = FakeCeiling2()
+        client = FakeClient(lamp, True)
+        light = RgbicwwCeilingLight(BLE, key_id="ab", encryption_key=KEY)
+        with _connect([client]):
+            assert await light.set_parts(white=True)
+            assert await light.set_main(80, 4000)
+            # kept from the frames sent, nothing read
+            assert light.main_on and light.main_brightness == 80
+            assert light.main_color_temp == 4000
+            assert await light.set_effect("rainbow")
+        assert client.written[0].startswith(bytes.fromhex("570000000f2103ab"))
+        assert all(frame[:2] == bytes.fromhex("57ab") for frame in client.written[1:])
+        assert lamp.seen == ["570f49010181", "570f490111500fa0",
+                             "570f490d01160600ff0000ff7f00ffff00",
+                             "570f490d0116060300ff000000ff9400d3",
+                             "570f490d03fa", "570f4a01"]
+        assert light.get_effect() == "rainbow"
+        await light.disconnect()
     asyncio.run(run())
 
