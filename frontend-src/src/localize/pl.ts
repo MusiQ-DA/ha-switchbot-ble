@@ -104,6 +104,7 @@ export const pl: Strings = {
     brightness: "Jasność",
     effect: "Efekt",
     no_effect: "— brak —",
+    color_temp: "Temperatura barwy",
   },
   sensor: {
     intro:

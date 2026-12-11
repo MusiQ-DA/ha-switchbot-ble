@@ -1,6 +1,6 @@
 # SwitchBot ceiling lights: app protocol
 
-Products: Ceiling Light (`WoCeiling`, model `q`/`Q`), Ceiling Light Pro (`WoCeilingPro`, model `n`/`N`), RGBICWW Ceiling Light (W1162000, app type `WoCeilingLight2`, **advertisement only in our code**).
+Products: Ceiling Light (`WoCeiling`, model `q`/`Q`), Ceiling Light Pro (`WoCeilingPro`, model `n`/`N`), RGBICWW Ceiling Light (W1162000, app type `WoCeilingLight2`).
 
 Analysis of 2026-12-11. Source: the SwitchBot app 10.12:
 - Ceiling Light / Pro: native code (package `impl/ceilinglight`, scan parsers `WoCeilingLightParser` / `WoCeilingLightProParser`).
@@ -13,10 +13,29 @@ Encryption:
 - RGBICWW Ceiling Light: always encrypted (every `writeBle(..., encrypt = true)` in the codec).
 
 **Our code:**
-- Library: `sbble/devices/lights/ceiling_light_base.py` (`CeilingLightBase`), `ceiling_light.py`, `ceiling_light_pro.py`, `rgbicww_ceiling_light.py` (advertisement only, a plain `Device`).
-- Integration: `catalog/devices.py` (`LIGHTS`: `ceiling_light`, `ceiling_light_pro`; nothing for the RGBICWW Ceiling Light), `light.py` (`SwitchbotLightEntity`).
+- Library: `sbble/devices/lights/ceiling_light_base.py` (`CeilingLightBase`, the scenes), `ceiling_light.py`, `ceiling_light_pro.py`, `rgbicww_ceiling_light.py` (encrypted, on `rgbic_base`).
+- Integration: `catalog/lights.py` (`CEILING`, `RGBICWW_CEILING`), `light.py` (`SwitchbotLightEntity`; `SwitchbotCeilingMainLightEntity` and `SwitchbotCeilingRingEntity` for the RGBICWW Ceiling Light).
 
-## Summary: our code against the app
+## Status (2026-12-11): what is done
+
+Everything below was built from the app and tested on mocks only; **(?)** items still need a real light.
+
+Ceiling Light / Pro:
+- Bugs 1-6 are fixed. The advertisement gives on, the light type (`mfr[10]` bit 6), the full brightness byte and the colour temperature, so the night light and the colour temperature need no connection. A new sequence number no longer starts a read. Replies are accepted as 01 / 06 / 0C / 80-FE. Brightness and colour temperature send type `00`. The night frame always carries `14`, and leaving the night light goes back to the last daylight brightness and K. The `MUSIC` mode is removed, and unknown modes give no error.
+- On / off now sends 6 bytes, `570F5401 {01|02} FF 01 FF FFFF`, like the app. Ours used to send 5 bytes, one colour-temperature byte short. The table below already showed the app's frame.
+- After a command, nothing is read: the sent state is kept. The status is read only after a reply that is not accepted. The firmware (`5702`) is read with the settings (after startup, every 6 h, "Refresh settings").
+- Added: the "Night light" switch, the six scenes as effects (`full_light`, `midnight`, `sleeping`, `reading`, `leisure`, `dining`; exact match, first wins, so Reading shows as Full light), and the key sound switch.
+- Added, disabled by default **(?)**: the sleep timer (`570F540204 01 {end} {02}`, 0 cancels, the clock is set first with `57000503`) and the power-on state (`570F540302`). The app's 10.12 ceiling pages do not offer either.
+- Not done: toggle (`03`), because nothing in the integration uses it. Out of scope: hub, auto modes, Wi-Fi.
+- Still open **(?)**: whether type `00` from HA leaves the night light (it should, as in the app); what the advertisement reports as brightness in night mode; the status brightness mask (`& 0x7F` kept, Mismatches); `5702` as the firmware read.
+
+RGBICWW Ceiling Light:
+- Library: encrypted device on `rgbic_base`. The ring has colour (`…12 … 00FF`), brightness, the 26 RGBIC effects (same keys as the strips), effect speed and effect read-back. The white light has `09` / `10` / `11`. The parts switch on and off separately with `570F490101 {1 << 7 | ring << 2 | white}`, and the whole light with `5701`. State comes from `570F4A01` and from the advertisement (including the white K at `mfr[10..11]`).
+- Integration: two lights under one device, "Main light" (`<device>-main_light`, colour temperature 2700-6500 K) and "Colour ring" (`<device>-ring`, RGB + effects). Also the power-on state, effect speed, timer flag (disabled) and "Refresh settings".
+- Not done: the sleep timer with fade (`570F4905` / `570F4A05`). Its action codes come from the RN page, which is not in the APK. Services 844-846, 850, 853 and 854 are not supported, as intended.
+- Still open **(?)**: the meaning of the flag bit in `570F490101` (always 1); accepting 0C and 80-FE besides the codec's 01 / 06 / 0E; whether brightness commands switch a part on; which parts `5701 01` switches on; the effect list for W1162000 (taken from the strips, not fetched for this type).
+
+## Summary: our code against the app (analysis before the changes above)
 
 ### Bugs
 1. **The advertisement colour mode is wrong.** `parse_ceiling` always returns `color_mode: 1`, and 1 is `CeilingLightColorMode.NIGHT`. The advertisement carries the real mode in `mfr[10]` bit 6 (0 = daylight, 1 = night light). The module docstring ("the advertisement always reports colour mode 1") is wrong.

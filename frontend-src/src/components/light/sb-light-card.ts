@@ -2,10 +2,26 @@ import { css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 
 import { SbElement, errorMessage, safeElement } from "../../base";
-import { findEntity } from "../../devices";
+import { entityName, findEntity } from "../../devices";
 import { sharedStyles } from "../../styles";
 import type { HassEntityState, SwitchbotDevice } from "../../types";
 import { lightArt, lightArtStyles, lightVariant } from "./light-art";
+
+/** Colours of the RGBIC effects (presets.py), for the ring's drawing: it has no colour preview. */
+const RGBIC_COLOURS: Record<string, string[]> = {
+  romance: ["#FF10EE"], energy: ["#ED070F", "#34FF14", "#FFE114"],
+  heartbeat: ["#FFDEAD", "#FE90FD", "#FF9E3D", "#FCBAFD"], party: ["#FF8A47", "#FF524D", "#FF4DEE", "#4DFF8C"],
+  dynamic: ["#4DFFFB", "#4DFF4F", "#FFBF4D"], mystery: ["#F660F6", "#F6D460", "#C6F660"], lightning: ["#FFD700"],
+  rock: ["#B0F660", "#6864FC", "#FFBC3D"], starlight: ["#FF8C00"], valentine_day: ["#FDE0FF", "#FFCC8A", "#D7FF8A"],
+  dream: ["#A3E5FF", "#73F019", "#FFA8E5"], alarm: ["#FF0000"], fireworks: ["#FFAA33", "#FFE233", "#FF5CDF"],
+  waves: ["#1E90FF"], christmas: ["#DC143C", "#228B22", "#DAA520", "#32CD32"],
+  rainbow: ["#FF0000", "#FF7F00", "#FFFF00", "#00FF00", "#0000FF", "#9400D3"],
+  game: ["#D05CFF", "#668FFF", "#FFEFD5", "#FFC55C"], halloween: ["#FF8C00", "#9370DB", "#32CD32"],
+  meditation: ["#1E90FF", "#9370DB"], starlit_sky: ["#99C8FF"], sleep: ["#FF8C00", "#2E4E3E", "#3E3E5E"],
+  movie: ["#191970", "#4B0082"], sunrise: ["#FFD700", "#FF4500"], sunset: ["#FF4500", "#FFA500", "#483D8B"],
+  new_year: ["#FF0000", "#FFD700", "#228B22"], cherry_blossom: ["#FFB3C1", "#FF69B4"],
+};
+const effectColours = (effect: string): string[] | undefined => RGBIC_COLOURS[effect];
 
 const toHex = (rgb: number[]) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
@@ -19,8 +35,9 @@ function colours(st: HassEntityState): string[] {
 }
 
 /**
- * Light strips (and the other lights of the strip family): the device drawn in
- * its colours, brightness and the effect list. On/off stays in the controls list.
+ * Lights with a drawing: the device in its colours, brightness, colour temperature
+ * (ceiling lights) and the effect list. On/off stays in the controls list. The
+ * RGBICWW Ceiling Light has two lights: the main (white) light and the colour ring.
  */
 @safeElement("sb-light-card")
 export class SbLightCard extends SbElement {
@@ -28,12 +45,29 @@ export class SbLightCard extends SbElement {
   @state() private _busy = false;
   @state() private _error?: string;
 
-  private get _light() {
-    return findEntity(this.hass, this.device, (e) => e.domain === "light" && e.category === null);
+  private _find(key?: string) {
+    return findEntity(this.hass, this.device, (e) =>
+      e.domain === "light" && e.category === null &&
+      (!key || e.translation_key === key || e.entity_id.endsWith(`_${key}`)));
   }
 
-  private async _turnOn(data: Record<string, unknown>) {
-    const entity = this._light;
+  /** The device's light; RGBICWW Ceiling Light: the colour ring. */
+  private get _light() {
+    return lightVariant(this.device.model) === "ceiling_rgbic" ? this._find("ring") : this._find();
+  }
+
+  /** RGBICWW Ceiling Light: the white main light. */
+  private get _main() {
+    return lightVariant(this.device.model) === "ceiling_rgbic" ? this._find("main_light") : undefined;
+  }
+
+  /** Ceiling Light (Pro): the night light switch. */
+  private get _night() {
+    return findEntity(this.hass, this.device, (e) =>
+      e.domain === "switch" && (e.translation_key === "night_light" || e.entity_id.endsWith("_night_light")));
+  }
+
+  private async _turnOn(data: Record<string, unknown>, entity = this._light) {
     if (!entity) return;
     this._busy = true;
     this._error = undefined;
@@ -50,49 +84,96 @@ export class SbLightCard extends SbElement {
     return this.hass.formatEntityAttributeValue ? this.hass.formatEntityAttributeValue(st, "effect", effect) : effect;
   }
 
+  private _brightnessRow(st: HassEntityState, entity: ReturnType<SbLightCard["_find"]>) {
+    const on = st.state === "on";
+    const brightness = Math.round(((st.attributes.brightness as number | undefined) ?? 0) / 2.55);
+    return html`<div class="row">
+      <span class="label">${this.t("light.brightness")}</span>
+      <span class="slider">
+        <input type="range" min="1" max="100" .value=${String(on ? brightness : 0)}
+          ?disabled=${this._busy || st.state === "unavailable"} aria-label=${this.t("light.brightness")}
+          @change=${(ev: Event) => this._turnOn({ brightness_pct: Number((ev.target as HTMLInputElement).value) }, entity)} />
+        <span class="value">${on ? `${brightness} %` : "—"}</span>
+      </span>
+    </div>`;
+  }
+
+  private _kelvinRow(st: HassEntityState, entity: ReturnType<SbLightCard["_find"]>) {
+    const a = st.attributes;
+    if (!((a.supported_color_modes as string[] | undefined) ?? []).includes("color_temp")) return nothing;
+    const min = (a.min_color_temp_kelvin as number | undefined) ?? 2700;
+    const max = (a.max_color_temp_kelvin as number | undefined) ?? 6500;
+    const kelvin = a.color_temp_kelvin as number | undefined;
+    return html`<div class="row">
+      <span class="label">${this.t("light.color_temp")}</span>
+      <span class="slider">
+        <input type="range" class="kelvin" min=${min} max=${max} step="100" .value=${String(kelvin ?? min)}
+          ?disabled=${this._busy || st.state === "unavailable"} aria-label=${this.t("light.color_temp")}
+          @change=${(ev: Event) => this._turnOn({ color_temp_kelvin: Number((ev.target as HTMLInputElement).value) }, entity)} />
+        <span class="value">${kelvin && st.state === "on" ? `${kelvin} K` : "—"}</span>
+      </span>
+    </div>`;
+  }
+
+  private _effectRow(st: HassEntityState, entity: ReturnType<SbLightCard["_find"]>) {
+    const a = st.attributes;
+    const effects = (a.effect_list as string[] | undefined) ?? [];
+    if (!effects.length) return nothing;
+    const current = st.state === "on" ? (a.effect as string | undefined) : undefined; // HA: none when off
+    return html`<div class="row">
+      <span class="label">${this.t("light.effect")}</span>
+      <select ?disabled=${this._busy || st.state === "unavailable"} aria-label=${this.t("light.effect")}
+        @change=${(ev: Event) => {
+          const v = (ev.target as HTMLSelectElement).value;
+          if (v) this._turnOn({ effect: v }, entity);
+        }}>
+        <option value="" ?selected=${!current}>${this.t("light.no_effect")}</option>
+        ${effects.map((e) => html`<option value=${e} ?selected=${e === current}>${this._effectLabel(st, e)}</option>`)}
+      </select>
+    </div>`;
+  }
+
   protected override render() {
     const variant = lightVariant(this.device.model);
-    const st = this._light?.state;
+    const entity = this._light;
+    const st = entity?.state;
     if (!variant || !st) return nothing;
     const a = st.attributes;
     const on = st.state === "on";
-    const unavailable = st.state === "unavailable";
     const brightness = Math.round(((a.brightness as number | undefined) ?? 0) / 2.55);
-    const effects = (a.effect_list as string[] | undefined) ?? [];
     const segmented = (a.color_preview as string[] | undefined)?.length !== undefined;
+    const main = this._main;
+    const ms = main?.state;
+    const white = ms
+      ? {
+          on: ms.state === "on",
+          brightness: Math.max(5, Math.round(((ms.attributes.brightness as number | undefined) ?? 0) / 2.55)) / 100,
+          kelvin: ms.attributes.color_temp_kelvin as number | undefined,
+        }
+      : undefined;
+    const effect = a.effect as string | undefined;
+    const ring = variant === "ceiling_rgbic";
     return html`<section class="card">
       <div class="art">
         ${lightArt(variant, {
           on,
           brightness: on ? Math.max(brightness, 5) / 100 : 0,
-          colours: colours(st),
-          segmented,
-          animated: on && !!a.effect,
+          colours: ring && effect ? effectColours(effect) ?? colours(st) : colours(st),
+          segmented: segmented || (ring && !!effect),
+          animated: on && !!effect,
+          kelvin: a.color_temp_kelvin as number | undefined,
+          night: this._night?.state?.state === "on",
+          white,
         })}
       </div>
       <div class="rows">
-        <div class="row">
-          <span class="label">${this.t("light.brightness")}</span>
-          <span class="slider">
-            <input type="range" min="1" max="100" .value=${String(on ? brightness : 0)}
-              ?disabled=${this._busy || unavailable} aria-label=${this.t("light.brightness")}
-              @change=${(ev: Event) => this._turnOn({ brightness_pct: Number((ev.target as HTMLInputElement).value) })} />
-            <span class="value">${on ? `${brightness} %` : "—"}</span>
-          </span>
-        </div>
-        ${effects.length
-          ? html`<div class="row">
-              <span class="label">${this.t("light.effect")}</span>
-              <select ?disabled=${this._busy || unavailable} aria-label=${this.t("light.effect")}
-                @change=${(ev: Event) => {
-                  const v = (ev.target as HTMLSelectElement).value;
-                  if (v) this._turnOn({ effect: v });
-                }}>
-                <option value="" ?selected=${!a.effect}>${this.t("light.no_effect")}</option>
-                ${effects.map((e) => html`<option value=${e} ?selected=${e === a.effect}>${this._effectLabel(st, e)}</option>`)}
-              </select>
-            </div>`
+        ${ms && main
+          ? html`<div class="part">${entityName(this.device, main)}</div>
+              ${this._brightnessRow(ms, main)} ${this._kelvinRow(ms, main)}
+              <div class="part">${entityName(this.device, entity)}</div>`
           : nothing}
+        ${this._brightnessRow(st, entity)} ${ring ? nothing : this._kelvinRow(st, entity)}
+        ${this._effectRow(st, entity)}
         ${this._error ? html`<div class="row error-text">${this._error}</div>` : nothing}
       </div>
     </section>`;
@@ -143,6 +224,14 @@ export class SbLightCard extends SbElement {
       }
       select {
         max-width: 240px;
+      }
+      .part {
+        margin-top: 8px;
+        font-weight: 500;
+        color: var(--secondary-text-color);
+      }
+      input.kelvin {
+        accent-color: #e0a050;
       }
     `,
   ];

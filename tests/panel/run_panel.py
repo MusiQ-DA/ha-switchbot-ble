@@ -122,7 +122,12 @@ async def main(out: Path) -> int:
 
         # ------------------------------------------------- demo lights
         LIGHTS = ["demo_lightstrip", "demo_striplight3", "demo_floorlamp", "demo_neonlamp", "demo_rgbicwwstrip",
-                  "demo_lightbars", "demo_outdoor", "demo_neonrope", "demo_candle"]
+                  "demo_lightbars", "demo_outdoor", "demo_neonrope", "demo_candle",
+                  "demo_ceiling", "demo_ceilingpro", "demo_ceilingrgbic"]
+
+        async def call(page, domain, service, data):
+            await page.evaluate(f"document.getElementById('p')._h.callService('{domain}', '{service}', {json.dumps(data)})")
+            await page.wait_for_timeout(400)
 
         async def light_state(page, entity_id):
             return await page.evaluate(f"document.getElementById('p')._h.states['{entity_id}']")
@@ -142,7 +147,7 @@ async def main(out: Path) -> int:
                         check(await light_state(page, eid) is not None, f"candle has {eid}", failures)
                     check(await light_state(page, "switch.candle_demo_music") is None, "candle: no music", failures)
                 if (theme == "light" and entry in ("demo_striplight3", "demo_rgbicwwstrip")) \
-                        or entry == "demo_candle":
+                        or entry in ("demo_candle", "demo_ceiling", "demo_ceilingrgbic"):
                     await tab(page, "settings")
                     await shot(page, f"41_{entry}_settings_{theme}")
                     await tab(page, "overview")
@@ -177,6 +182,55 @@ async def main(out: Path) -> int:
             await open_device(page, "demo_striplight3")
             labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
             check(labels[1] == "Boże Narodzenie" and len(labels) == 17, f"scenes labelled in Polish ({labels[:3]})", failures)
+            await back(page)
+            await ceiling_demos(page, theme)
+
+        async def ceiling_demos(page, theme):
+            """Ceiling Light: scenes, night light, key sound; RGBICWW Ceiling: two lights."""
+            card = "#p sb-light-card"
+            await open_device(page, "demo_ceiling")
+            labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
+            check(labels[1:] == ["Pełne światło", "Północ", "Zasypianie", "Czytanie", "Odpoczynek", "Posiłek"],
+                  f"ceiling scenes in app order, Polish ({labels})", failures)
+            check(await page.locator(f"{card} input.kelvin").count() == 1, "ceiling: colour temperature slider", failures)
+            await page.locator(f"{card} select").select_option("leisure")
+            await page.wait_for_timeout(400)
+            st = await light_state(page, "light.ceiling_demo")
+            check((st["attributes"]["brightness"], st["attributes"]["color_temp_kelvin"], st["attributes"]["effect"])
+                  == (127, 2700, "leisure"), f"scene Leisure: 50 %, 2700 K ({st['attributes']})", failures)
+            await page.locator(f"{card} select").select_option("reading")
+            await page.wait_for_timeout(400)
+            st = await light_state(page, "light.ceiling_demo")
+            check(st["attributes"]["effect"] == "full_light", "Reading shows as Full light (first match)", failures)
+            await call(page, "light", "turn_on", {"entity_id": "light.ceiling_demo", "brightness_pct": 40})
+            st = await light_state(page, "light.ceiling_demo")
+            check(st["attributes"]["effect"] is None, "no scene after a brightness change", failures)
+            await call(page, "switch", "turn_on", {"entity_id": "switch.ceiling_demo_night_light"})
+            st = await light_state(page, "light.ceiling_demo")
+            check(st["attributes"]["brightness"] == 51 and st["attributes"]["effect"] is None,
+                  f"night light on ({st['attributes']['brightness']})", failures)
+            await shot(page, f"43_demo_ceiling_night_{theme}")
+            await call(page, "switch", "turn_off", {"entity_id": "switch.ceiling_demo_night_light"})
+            st = await light_state(page, "light.ceiling_demo")
+            check((st["attributes"]["brightness"], st["attributes"]["color_temp_kelvin"]) == (102, 6200),
+                  f"night light off: last daylight back ({st['attributes']})", failures)
+            await call(page, "switch", "turn_off", {"entity_id": "switch.ceiling_demo_sound"})
+            check((await light_state(page, "switch.ceiling_demo_sound"))["state"] == "off", "key sound off", failures)
+            await back(page)
+            await open_device(page, "demo_ceilingrgbic")
+            check(await page.locator(f"{card} .part").count() == 2, "RGBICWW ceiling: two parts on the card", failures)
+            await call(page, "light", "turn_off", {"entity_id": "light.ceilingrgbic_demo_main_light"})
+            main = await light_state(page, "light.ceilingrgbic_demo_main_light")
+            ring = await light_state(page, "light.ceilingrgbic_demo_ring")
+            check(main["state"] == "off" and ring["state"] == "on", "main light off, ring stays on", failures)
+            await shot(page, f"43_demo_ceilingrgbic_ring_only_{theme}")
+            await call(page, "light", "turn_on", {"entity_id": "light.ceilingrgbic_demo_main_light", "color_temp_kelvin": 6000})
+            await call(page, "light", "turn_off", {"entity_id": "light.ceilingrgbic_demo_ring"})
+            main = await light_state(page, "light.ceilingrgbic_demo_main_light")
+            ring = await light_state(page, "light.ceilingrgbic_demo_ring")
+            check(main["state"] == "on" and ring["state"] == "off", "ring off, main light on", failures)
+            await shot(page, f"43_demo_ceilingrgbic_white_only_{theme}")
+            await call(page, "light", "turn_on", {"entity_id": "light.ceilingrgbic_demo_ring", "effect": "christmas"})
             await back(page)
 
         async def cover_wizards(page, theme):
@@ -1071,7 +1125,7 @@ async def main(out: Path) -> int:
         await p.wait_for_timeout(300)
         await shot(p, "17_demo_devices")
         names = await p.locator("#p a.item .headline").all_inner_texts()
-        check(all(n.endswith("(demo)") for n in names) and len(names) == 48, f"demo shows only demo devices ({len(names)})", failures)
+        check(all(n.endswith("(demo)") for n in names) and len(names) == 51, f"demo shows only demo devices ({len(names)})", failures)
         groups = await p.locator("#p h2.card-header").all_inner_texts()
         check(groups == ["Zamki", "Klawiatury", "Zasłony i rolety", "Oświetlenie", "Przełączniki", "Gniazdka",
                          "Urządzenia domowe", "Czujniki"], f"demo groups {groups}", failures)

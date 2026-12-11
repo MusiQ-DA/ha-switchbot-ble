@@ -102,6 +102,7 @@ export const en = {
     brightness: "Brightness",
     effect: "Effect",
     no_effect: "— none —",
+    color_temp: "Colour temperature",
   },
   sensor: {
     intro:

@@ -7,14 +7,28 @@
  *  - bars: a pair of light bars beside a monitor (RGBICWW Light Bars);
  *  - neon: a neon rope bent into a wave on the wall (Neon Lamp, RGBIC neon ropes);
  *  - outdoor: pucks along the eaves of a house (Permanent Outdoor Light);
- *  - candle: a warmer lamp over a jar candle (Candle Warmer Lamp).
+ *  - candle: a warmer lamp over a jar candle (Candle Warmer Lamp);
+ *  - ceiling: a small domed round lamp (Ceiling Light);
+ *  - ceiling_pro: a wide, slim round panel with a frame and a groove (Ceiling Light Pro);
+ *  - ceiling_rgbic: a white centre inside a ring of colour LEDs (RGBICWW Ceiling Light).
+ * The ceiling lights are seen from below at an angle, their light falling to the floor
+ * in the colour of their colour temperature; the night light is a small amber glow.
  * The LEDs take the light's colours (RGBIC: each segment its own); they glow
  * with the brightness and shimmer while an effect runs. One <svg viewBox="0 0 320 200">.
  */
 
 import { css, svg, type SVGTemplateResult } from "lit";
 
-export type LightVariant = "strip" | "floor_lamp" | "bars" | "neon" | "outdoor" | "candle";
+export type LightVariant =
+  | "strip"
+  | "floor_lamp"
+  | "bars"
+  | "neon"
+  | "outdoor"
+  | "candle"
+  | "ceiling"
+  | "ceiling_pro"
+  | "ceiling_rgbic";
 
 export interface LightScene {
   on: boolean;
@@ -26,10 +40,16 @@ export interface LightScene {
   segmented?: boolean;
   /** an effect or scene runs: the LEDs shimmer */
   animated?: boolean;
+  /** ceiling lights: colour temperature of the white light, K */
+  kelvin?: number;
+  /** Ceiling Light (Pro): the night light is on */
+  night?: boolean;
+  /** RGBICWW Ceiling Light: the white main light (on / brightness / colours above are the ring's) */
+  white?: { on: boolean; brightness: number; kelvin?: number };
 }
 
 /**
- * Model -> drawing; null for lights without one (bulb, ceiling lights). Takes the
+ * Model -> drawing; null for lights without one (bulb). Takes the
  * backend's model value ("WoStrip", "RGBICWW Floor Lamp") or a slug ("floor_lamp").
  */
 export function lightVariant(model: string): LightVariant | null {
@@ -39,6 +59,9 @@ export function lightVariant(model: string): LightVariant | null {
   if (m.includes("neon")) return "neon";
   if (m.includes("outdoor")) return "outdoor";
   if (m.includes("candle")) return "candle";
+  if (m === "woceilingpro" || m === "ceiling_light_pro") return "ceiling_pro";
+  if (m === "woceiling" || m === "ceiling_light") return "ceiling";
+  if (m.includes("ceiling")) return "ceiling_rgbic";
   if (["wostrip", "light_strip", "strip_light_3", "rgbicww_strip_light"].includes(m)) return "strip";
   return null;
 }
@@ -191,6 +214,100 @@ function candle(scene: LightScene) {
     ${floor(178)}`;
 }
 
+/* ------------------------------------------------------------------ ceiling lights */
+
+const NIGHT = "#ffb347";
+
+/** Colour of white light at ``kelvin``: warm amber at 2700 K to cool blue-white at 6500 K. */
+export function kelvinColour(kelvin = 4000): string {
+  const t = Math.max(0, Math.min(1, (kelvin - 2700) / 3800));
+  const warm = [255, 184, 108];
+  const cool = [222, 234, 255];
+  return `#${warm.map((w, i) => Math.round(w + (cool[i] - w) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function ceilingLine() {
+  return svg`<rect x="0" y="0" width="320" height="22" class="ceilingplane"/>
+    <line x1="0" y1="22" x2="320" y2="22" class="floor"/>`;
+}
+
+/** The light falling from a lamp of half-width ``w`` at height ``y``. */
+function cone(colour: string, opacity: number, w: number, y: number) {
+  return svg`<path d=${`M${160 - w} ${y} L22 178 H298 L${160 + w} ${y} Z`} class="halo"
+    style="fill:${colour};opacity:${opacity}"/>`;
+}
+
+/** Fill of a lit diffuser: the light's colour over the theme's fill. */
+function lit(colour: string, on: boolean, brightness: number) {
+  return on ? `fill:color-mix(in srgb, ${colour} ${Math.round(45 + 55 * brightness)}%, var(--la-fill))` : "";
+}
+
+/** Ceiling Light / Pro: daylight in its colour temperature, or the night light. */
+function whiteLight(scene: LightScene): { colour: string; glow: number; face: string } {
+  if (!scene.on) return { colour: "none", glow: 0, face: "" };
+  if (scene.night) return { colour: NIGHT, glow: 0.12, face: "" };
+  const colour = kelvinColour(scene.kelvin);
+  return { colour, glow: 0.12 + 0.3 * scene.brightness, face: lit(colour, true, scene.brightness) };
+}
+
+function nightDot(scene: LightScene, cy: number) {
+  if (!scene.on || !scene.night) return svg``;
+  return svg`<circle cx="160" cy=${cy} r="16" class="glow" style="fill:${NIGHT};opacity:.6"/>
+    <circle cx="160" cy=${cy} r="5" class="led" style="fill:${NIGHT}"/>`;
+}
+
+function ceiling(scene: LightScene) {
+  // a small dome: mounting plate, short shell, the round diffuser seen from below
+  const w = whiteLight(scene);
+  return svg`
+    ${cone(w.colour, w.glow, 62, 44)}
+    ${ceilingLine()}
+    <path d="M92 22 V36 A68 24 0 0 0 228 36 V22 Z" class="shell"/>
+    <ellipse cx="160" cy="36" rx="68" ry="24" class="diffuser" style=${w.face}/>
+    <ellipse cx="160" cy="33" rx="40" ry="12" class="sheen"/>
+    ${nightDot(scene, 38)}
+    ${floor(178)}`;
+}
+
+function ceilingPro(scene: LightScene) {
+  // wide and slim: a framed panel with a decorative groove
+  const w = whiteLight(scene);
+  return svg`
+    ${cone(w.colour, w.glow, 100, 36)}
+    ${ceilingLine()}
+    <path d="M48 22 V30 A112 26 0 0 0 272 30 V22 Z" class="shell"/>
+    <ellipse cx="160" cy="30" rx="112" ry="26" class="frame"/>
+    <ellipse cx="160" cy="30" rx="98" ry="21" class="diffuser" style=${w.face}/>
+    <ellipse cx="160" cy="30" rx="62" ry="13" class="groove"/>
+    ${nightDot(scene, 30)}
+    ${floor(178)}`;
+}
+
+function ellipsePoints(cx: number, cy: number, rx: number, ry: number, n: number): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * 2 * Math.PI + Math.PI / 2;
+    return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
+  });
+}
+
+function ceilingRgbic(scene: LightScene) {
+  // white centre (main light) inside a ring of RGBIC LEDs (the colour ring)
+  const white = scene.white ?? { on: false, brightness: 0 };
+  const wc = kelvinColour(white.kelvin);
+  const ring = scene.on && scene.colours.length ? led(scene, 0, 1) : "none";
+  return svg`
+    ${cone(white.on ? wc : "none", white.on ? 0.1 + 0.3 * white.brightness : 0, 70, 34)}
+    <ellipse cx="160" cy="70" rx="150" ry="50" class="halo"
+      style="fill:${ring};opacity:${scene.on ? 0.08 + 0.18 * scene.brightness : 0}"/>
+    ${ceilingLine()}
+    <path d="M48 22 V32 A112 26 0 0 0 272 32 V22 Z" class="shell"/>
+    <ellipse cx="160" cy="32" rx="112" ry="26" class="frame"/>
+    <ellipse cx="160" cy="32" rx="102" ry="23" class="ringtrack"/>
+    <ellipse cx="160" cy="32" rx="74" ry="16" class="diffuser" style=${lit(wc, white.on, white.brightness)}/>
+    ${leds(scene, ellipsePoints(160, 32, 90, 20, 28), 3)}
+    ${floor(178)}`;
+}
+
 const DRAW: Record<LightVariant, (s: LightScene) => SVGTemplateResult> = {
   strip,
   floor_lamp: floorLamp,
@@ -198,6 +315,9 @@ const DRAW: Record<LightVariant, (s: LightScene) => SVGTemplateResult> = {
   neon,
   outdoor,
   candle,
+  ceiling,
+  ceiling_pro: ceilingPro,
+  ceiling_rgbic: ceilingRgbic,
 };
 
 export function lightArt(variant: LightVariant, scene: LightScene): SVGTemplateResult {
@@ -247,6 +367,12 @@ export const lightArtStyles = css`
   .lightart .jar { fill: color-mix(in srgb, var(--la-fill) 60%, transparent); stroke: var(--la-line); stroke-width: 1.5; }
   .lightart .wax { fill: color-mix(in srgb, #f3e3c3 80%, var(--la-fill)); }
   .lightart .wick { stroke: var(--la-line); stroke-width: 2; }
+  .lightart .ceilingplane { fill: color-mix(in srgb, var(--la-fill2) 70%, var(--la-fill)); }
+  .lightart .shell, .lightart .frame { fill: var(--la-fill2); stroke: var(--la-line); stroke-width: 1.4; }
+  .lightart .diffuser { fill: var(--la-fill); stroke: var(--la-line); stroke-width: 1.2; transition: fill .4s ease; }
+  .lightart .sheen { fill: var(--la-fill); opacity: .35; }
+  .lightart .groove { fill: none; stroke: var(--la-soft); stroke-width: 1; opacity: .6; }
+  .lightart .ringtrack { fill: color-mix(in srgb, var(--la-line) 12%, var(--la-fill2)); stroke: var(--la-soft); stroke-width: 1; }
   @keyframes la-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) {
     .lightart .leds.animated .led, .lightart .rope.animated { animation: none; }

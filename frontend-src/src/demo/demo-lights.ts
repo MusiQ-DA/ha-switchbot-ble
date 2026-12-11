@@ -1,8 +1,9 @@
 /**
  * Demo lights: one simulated device per light-strip family (Light Strip, Strip
  * Light 3, Floor Lamp, Neon Lamp, RGBICWW Strip Light, RGBICWW Light Bars,
- * Permanent Outdoor Light, RGBIC Neon Rope Light, Candle Warmer Lamp) with the
- * entities catalog/lights.py gives them (those disabled by default left out).
+ * Permanent Outdoor Light, RGBIC Neon Rope Light, Candle Warmer Lamp) and the
+ * three ceiling lights (Ceiling Light, Ceiling Light Pro, RGBICWW Ceiling Light)
+ * with the entities catalog/lights.py gives them (those disabled by default left out).
  * Effects, speed, music, the off timer and power follow the services; the
  * colour preview follows the running effect like the advertisement does.
  * Effect lists, names and colours come from sbble/devices/lights/presets.py.
@@ -100,12 +101,46 @@ const LIGHTS: Spec[] = [
     modes: ["brightness"], on: true, brightness: 40 },
 ];
 
-export const LIGHT_DEVICES: SwitchbotDevice[] = LIGHTS.map((l, i) => ({
-  entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model,
-  model_name: l.name === "Neon Lamp" ? l.model : l.name, address: `DE:MO:00:00:03:${String(i).padStart(2, "0")}`, available: true, kind: "light",
-  features: { correction: false, device_calibration: false, lock_calibration: false, half_lock: false,
-    auto_calibration: false, keypad: false },
-}));
+/* ---------------------------------------------------------------- ceiling lights */
+
+/** Ceiling Light / Pro built-in scenes (ceiling_light_base.CEILING_SCENES), app order. */
+const CEILING_SCENES: [key: string, name: [en: string, pl: string], brightness: number, kelvin: number][] = [
+  ["full_light", ["Full light", "Pełne światło"], 100, 6200],
+  ["midnight", ["Midnight", "Północ"], 1, 2700],
+  ["sleeping", ["Sleeping", "Zasypianie"], 20, 2700],
+  ["reading", ["Reading", "Czytanie"], 100, 6200],
+  ["leisure", ["Leisure", "Odpoczynek"], 50, 2700],
+  ["dining", ["Dining", "Posiłek"], 70, 3000],
+];
+
+interface CeilingSpec {
+  id: string;
+  name: string;
+  model: string; // backend model value
+  rgbic: boolean;
+}
+
+const CEILINGS: CeilingSpec[] = [
+  { id: "ceiling", name: "Ceiling Light", model: "WoCeiling", rgbic: false },
+  { id: "ceilingpro", name: "Ceiling Light Pro", model: "WoCeilingPro", rgbic: false },
+  { id: "ceilingrgbic", name: "RGBICWW Ceiling Light", model: "RGBICWW Ceiling Light", rgbic: true },
+];
+
+const FEATURES = { correction: false, device_calibration: false, lock_calibration: false, half_lock: false,
+  auto_calibration: false, keypad: false };
+
+export const LIGHT_DEVICES: SwitchbotDevice[] = [
+  ...LIGHTS.map((l, i): SwitchbotDevice => ({
+    entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model,
+    model_name: l.name === "Neon Lamp" ? l.model : l.name, address: `DE:MO:00:00:03:${String(i).padStart(2, "0")}`,
+    available: true, kind: "light", features: FEATURES,
+  })),
+  ...CEILINGS.map((c, i): SwitchbotDevice => ({
+    entry_id: `demo_${c.id}`, device_id: `demo-${c.id}`, name: `${c.name} (demo)`, model: c.model,
+    model_name: c.name, address: `DE:MO:00:00:04:${String(i).padStart(2, "0")}`, available: true, kind: "light",
+    features: FEATURES,
+  })),
+];
 
 const ON_STATES = { off: ["Off", "Wyłączona"], on: ["On", "Włączona"], last_state: ["Last state", "Ostatni stan"] } as Record<string, Text>;
 const MUSIC_STYLES: Record<string, Text> = {
@@ -143,6 +178,7 @@ function lightAttrs(l: Spec, effect: string | null, rgb: [number, number, number
 
 export function setupLightDemo(demo: DemoApi): void {
   api = demo;
+  setupCeilingDemo();
   for (const l of LIGHTS) {
     const dev = `demo-${l.id}`;
     const s = slug(l);
@@ -179,16 +215,127 @@ export function setupLightDemo(demo: DemoApi): void {
   }
 }
 
+/** Ceiling Light / Pro: the last daylight brightness and K, as the library keeps them. */
+const daylight: Record<string, { brightness: number; kelvin: number }> = {};
+const cslug = (c: CeilingSpec) => `${c.id}_demo`;
+
+/** The scene with exactly these values, the first one winning (CeilingCommonUtils.w). */
+const sceneOf = (brightness: number, kelvin: number) =>
+  CEILING_SCENES.find(([, , b, k]) => b === brightness && k === kelvin)?.[0] ?? null;
+
+function ceilingAttrs(brightness: number, kelvin: number, night: boolean) {
+  // the night light: brightness 20 in the frame; what the light reports then is not known (?)
+  return {
+    brightness: Math.round((night ? 20 : brightness) * 2.55),
+    color_temp_kelvin: kelvin,
+    color_mode: "color_temp",
+    effect: night ? null : sceneOf(brightness, kelvin),
+  };
+}
+
+function setupCeilingDemo(): void {
+  for (const c of CEILINGS) {
+    const dev = `demo-${c.id}`;
+    const s = cslug(c);
+    if (c.rgbic) {
+      api.entity(`light.${s}_main_light`, dev, ["Main light", "Światło główne"], "on", {
+        brightness: Math.round(80 * 2.55), color_temp_kelvin: 4000, color_mode: "color_temp",
+        supported_color_modes: ["color_temp"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500,
+      });
+      api.entity(`light.${s}_ring`, dev, ["Colour ring", "Pierścień"], "on", {
+        brightness: Math.round(60 * 2.55), supported_color_modes: ["rgb"], color_mode: "brightness",
+        effect_list: EFFECTS.map((e) => e[0]), supported_features: 4, effect: "rainbow", rgb_color: null,
+      });
+      api.entity(`select.${s}_power_on_state`, dev, ["Power-on state", "Stan po zaniku prądu"], "last_state",
+        { options: ["off", "on", "last_state"] }, "config", ON_STATES);
+      api.entity(`number.${s}_effect_speed`, dev, ["Effect speed", "Prędkość efektu"], "98",
+        { min: 0, max: 100, step: 1, mode: "slider", unit_of_measurement: "%" }, "config");
+    } else {
+      daylight[c.id] = { brightness: 70, kelvin: 3000 };
+      api.entity(`light.${s}`, dev, "", "on", {
+        supported_color_modes: ["color_temp"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500,
+        effect_list: CEILING_SCENES.map((e) => e[0]), supported_features: 4,
+        ...ceilingAttrs(70, 3000, false),
+      });
+      api.entity(`switch.${s}_night_light`, dev, ["Night light", "Światło nocne"], "off", { device_class: "switch" });
+      api.entity(`switch.${s}_sound`, dev, ["Key tone", "Dźwięk przycisków"], "on", {}, "config");
+    }
+    api.entity(`button.${s}_refresh_settings`, dev, ["Refresh settings", "Odśwież ustawienia"],
+      new Date(Date.now() - 2 * 3600000).toISOString(), {}, "diagnostic");
+  }
+}
+
+/** Services of the demo ceiling lights; false: not theirs. */
+function ceilingService(domain: string, service: string, data: Record<string, any>): boolean {
+  const id = data.entity_id as string;
+  const c = CEILINGS.find((x) => id.split(".")[1].startsWith(cslug(x)));
+  if (!c) return false;
+  const s = cslug(c);
+  const on = service === "turn_on";
+  const pct = data.brightness_pct !== undefined ? Number(data.brightness_pct)
+    : data.brightness !== undefined ? Math.round(Number(data.brightness) / 2.55) : undefined;
+  if (c.rgbic) {
+    if (domain !== "light") return false; // settings: the generic handlers
+    if (!on) {
+      api.setEntity(id, "off"); // each part on its own (570F490101 mask)
+      return true;
+    }
+    const attrs: Record<string, any> = {};
+    if (pct !== undefined) attrs.brightness = Math.round(pct * 2.55);
+    if (id.endsWith("_main_light")) {
+      if (data.color_temp_kelvin) attrs.color_temp_kelvin = Number(data.color_temp_kelvin);
+    } else if (data.effect !== undefined) {
+      Object.assign(attrs, { effect: data.effect, rgb_color: null, color_mode: "brightness" });
+    } else if (data.rgb_color) {
+      Object.assign(attrs, { effect: null, rgb_color: data.rgb_color, color_mode: "rgb" });
+    }
+    api.setEntity(id, "on", attrs);
+    return true;
+  }
+  const light = `light.${s}`;
+  const night = `switch.${s}_night_light`;
+  const day = daylight[c.id];
+  if (domain === "switch" && id === night) {
+    // on: the night frame; off: back to the last daylight brightness and K
+    api.setEntity(night, on ? "on" : "off");
+    api.setEntity(light, "on", ceilingAttrs(day.brightness, day.kelvin, on));
+    return true;
+  }
+  if (domain !== "light") return false;
+  if (!on) {
+    api.setEntity(light, "off");
+    return true;
+  }
+  const scene = CEILING_SCENES.find((x) => x[0] === data.effect);
+  const nightOn = api.getEntity(night)?.state === "on";
+  if (scene) Object.assign(day, { brightness: scene[2], kelvin: scene[3] });
+  else if (data.color_temp_kelvin) Object.assign(day, { kelvin: Number(data.color_temp_kelvin), brightness: pct ?? day.brightness });
+  else if (pct !== undefined) day.brightness = pct;
+  else {
+    // plain on: the light keeps its mode
+    api.setEntity(light, "on", ceilingAttrs(day.brightness, day.kelvin, nightOn));
+    return true;
+  }
+  // scenes and sliders are daylight (type 00): they leave the night light
+  api.setEntity(night, "off");
+  api.setEntity(light, "on", ceilingAttrs(day.brightness, day.kelvin, false));
+  return true;
+}
+
 const bySlug = (id: string) => LIGHTS.find((l) => id.split(".")[1].startsWith(`${slug(l)}`));
 
 /** Effect name of a demo light, for formatEntityAttributeValue. */
 export function lightEffectLabel(entityId: string, value: string): Text | undefined {
   const l = LIGHTS.find((x) => lightId(x) === entityId);
-  return l && effects(l).find((e) => e[0] === value)?.[1];
+  if (l) return effects(l).find((e) => e[0] === value)?.[1];
+  const c = CEILINGS.find((x) => entityId.split(".")[1]?.startsWith(cslug(x)));
+  if (!c) return undefined;
+  return c.rgbic ? EFFECTS.find((e) => e[0] === value)?.[1] : CEILING_SCENES.find((e) => e[0] === value)?.[1];
 }
 
 /** Light services of the demo lights; false: not ours. */
 export function lightService(domain: string, service: string, data: Record<string, any>): boolean {
+  if (ceilingService(domain, service, data)) return true;
   const id = data.entity_id as string;
   const l = bySlug(id);
   if (!l) return false;
