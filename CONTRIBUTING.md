@@ -77,6 +77,15 @@ setting_select("backlight_mode", BACKLIGHT_MODES.values(),
 
 Description fields (`entity.py`, `SbDescription`): `data_key` (default `key`), `uid` (unique_id suffix, default `-{key}`; never change a released one), `add` (`"data"`: key present at setup, `"dynamic"`, `"always"`, or a callable), `value_fn(device, raw)`, `set_fn(device, value)`, `cls` for a special entity class (`PolledSelect`, `RestoredSelect`…). `on=False` / `entity_registry_enabled_default=False` disables by default.
 
+### Code style
+
+Ruff (`pyproject.toml`) covers formatting and imports. Beyond it:
+
+- Python 3.14: `from __future__ import annotations`, `type` aliases, `@override`, `X | None`.
+- Short docstrings that say what a function is for, not how. Comments only for the why: a protocol quirk, a firmware bug, an app behaviour. An observation from a real device gets its date, e.g. `# Seen on a real unit (2026-11-23): it answers 05 ...` in `keypad_touch.py`.
+- Delete code that is no longer used; no compatibility shims or dead branches "just in case". Behaviour a user relies on is not dead code: ask first.
+- Prefer fewer lines that follow the existing structure over extra layers of safety.
+
 ## Tests and lint
 
 Python 3.14. `requirements_test.txt` pins Home Assistant 2026.11.0, the packages of the core integrations this one depends on, `pytest` and `ruff`:
@@ -131,6 +140,11 @@ unconfirmed items.
 
 Write frames in backticks as hex (`570F5201 08 02`), byte positions as `reply[3]` / `svc[2]` / `mfr[8]`. Leave out sections with nothing to say. A family's protocol in one file with a section per device beats several files per feature. Credit third-party sources (other projects, their licence) in the note.
 
+## Reverse engineering and private data
+
+- **No app internals in the repository.** Describe what the app does in plain words ("the SwitchBot app 10.10 sends…", "as the app does"). Do not put the app's internals into code, comments, tests or docs: file or asset names from the APK, decompiled class, method or function names, plugin names and versions, the app's internal numeric service ids, or quoted source code and comments. Frames, byte layouts and values are fine: they are what the device speaks.
+- **No private data.** No real Bluetooth addresses, encryption keys or key ids, account ids, tokens, passcodes or NFC card ids in tests, docs, screenshots or diagnostics output. Tests use `AA:BB:CC:DD:EE:FF` and the dummy key from `tests/sbble/recorded/common.py`. Before you commit bytes captured from a real device, check that they carry no such values; replace them if they do.
+
 ## Texts
 
 - **Translations:** new keys go into `translations/en.json` (`entity.<platform>.<translation_key>.name` / `.state.<option>`, errors under `exceptions`). Other languages are optional; the maintainer completes them. The files are JSON with 4-space indentation and non-ASCII characters escaped (`ensure_ascii`), without a trailing newline.
@@ -146,6 +160,13 @@ cd frontend-src && npm ci && npm run build
 The built bundle (`custom_components/ha_switchbot_ble/frontend/switchbot-panel.js`) is committed: the integration is installed from the repository as it is. CI fails when it is not rebuilt after a change in `frontend-src/`.
 
 End-to-end test with Playwright, driving every demo device and wizard: `python3 tests/panel/run_panel.py <screenshot directory>`.
+
+Conventions (layout in `frontend-src/README.md`):
+
+- The panel looks and behaves like Home Assistant's own pages: shared styles from `styles.ts`, HA's components and spacing, no own design language.
+- A new view or wizard gets a demo device in `frontend-src/src/demo/` and checks in `tests/panel/run_panel.py`, so it can be tested without hardware.
+- Texts go into `localize/en.ts` and `localize/pl.ts`, never inline.
+- **Device art:** every model gets its own illustrations (`lock-art.ts`, `cover-art.ts`, `light-art.ts`), not one picture per family. Draw them as our own SVG, modelled on how the device and the app's pictures look; never copy the app's images or bitmaps. States follow the live device data.
 
 ## CI
 

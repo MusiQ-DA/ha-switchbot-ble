@@ -30,6 +30,14 @@ Before writing code, read `CONTRIBUTING.md`: "How it fits together", "Adding a m
 - One protocol note per device or family, `docs/<device>.md`, following the outline in `CONTRIBUTING.md`.
 - New strings only in `translations/en.json`; update the device's row in both READMEs.
 
+## Reverse engineering and private data
+- No app internals in code, comments, tests or docs: no APK file or asset names, decompiled class, method or function names, plugin names or versions, internal service ids, or quoted app source. Describe behaviour in plain words; frames and byte layouts are fine.
+- No real Bluetooth addresses, keys, key ids, account ids, tokens, passcodes or card ids anywhere. Use `AA:BB:CC:DD:EE:FF` and the dummy key from the tests; scrub captured bytes before committing them.
+
+## Style and panel
+- Follow "Code style" and "Panel" in `CONTRIBUTING.md`: comments only for the why (date device observations), delete unused code, no compatibility shims.
+- Panel changes: HA look, texts in `localize/en.ts` + `pl.ts`, a demo device and a Playwright check for each new view, and per-model SVG art drawn by us, never copied from the app.
+
 ## Pull request
 - Fill in the template. Say which model and firmware were tested on real hardware and what was only tested with mocks.
 - Keep the diff small: less code that follows the existing structure beats more code with extra safety layers.
