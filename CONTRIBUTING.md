@@ -22,6 +22,61 @@ A new model is one `ModelSpec` in `catalog/` and one class in `sbble/devices/<fa
 
 `sbble` has no Home Assistant imports. Shared code goes into family base modules (`*_base.py`); each concrete device sets `model` and `parse` and registers its advertisement codes with `@device(name, *codes)`.
 
+If you work with an AI coding agent, point it at [`AGENTS.md`](AGENTS.md) as well: it lists the rules reviews keep coming back to.
+
+## How it fits together
+
+1. **Advertisement → `device.data`.** The coordinator (`coordinator.py`) hands each advertisement to the library device. `sbble/core/advertisement.py` finds the model by its code, the device's `parse(service, mfr)` turns the bytes into a dict, and `Device.merge()` merges it into `device.data`. A `None` never replaces a known value. `device.data` is the single source of every entity value.
+2. **Reads and writes over a connection.** Device methods send frames with `request()` (raw reply; `retry=0` for frames that must not be sent twice), `command()` (raises `OperationError` unless the status byte is OK) or `commands()`. Encryption (`EncryptedDevice`), the connection, locking and retries are handled underneath; device code never touches `Connection`. After a successful write, a method `merge()`s the new value, which notifies the entities.
+3. **Settings refresh.** `ModelSpec.refresh` is called after Home Assistant has started (after `refresh_delay` seconds) and every 6 h, as `refresh(device, first)`. It reads the settings and `merge()`s them. The refresh button calls the same kind of function.
+4. **Catalog → entities.** `catalog/<family>.py` lists one `ModelSpec` per model with its entity descriptions. `entity.py` creates the entities for each platform; the platform modules (`sensor.py`, `select.py`…) only name their generic class. `catalog/common.py` holds entities every model gets when its data has the key (battery, RSSI, temperature…); a model's own entry with the same key replaces the common one.
+5. **Panel.** The panel lists devices and shows their entities generically: the settings tab is built from the configuration entities, so a new setting needs no panel code. `panel/` (websocket API) and `frontend-src/` only change for real wizards or editors (calibration, passcodes, sensor correction).
+
+### Adding a model
+
+1. `sbble/devices/<family>/<device>.py`: a class with `model`, `parse` and `@device("Name", *codes)`. Put what it shares with its siblings into the family's `*_base.py`. Add the `Model` member in `sbble/core/const.py`.
+2. `catalog/<family>.py`: a `ModelSpec(type, model, entities, refresh=...)`. `type` is the config entry's `sensor_type` and never changes once released.
+3. Texts in `translations/en.json`, the README row (both READMEs), `docs/<device>.md`.
+4. Tests (see below), then regenerate the entity snapshot.
+
+### Adding a setting
+
+The pattern, from `KeypadBase` and `catalog/keypad.py`:
+
+```python
+# sbble: read it with the other settings, write it with command(), then merge()
+"backlight_mode": BACKLIGHT_MODES.get(reply[10], "auto"),   # in parse_basic_info()
+
+async def set_keypad_enabled(self, enabled: bool) -> None:
+    await self.command(f"{SETTING}02{1 if enabled else 2:02x}", "enabling the keypad")
+    self.merge({"keypad_enabled": enabled})
+
+# catalog: one entity per setting; it shows the current value and writes it
+setting_switch("keypad_enabled", lambda d, v: d.set_keypad_enabled(v)),
+setting_select("backlight_mode", BACKLIGHT_MODES.values(),
+               lambda d, v: d.set_backlight_and_sound(mode=v)),
+```
+
+- One entity per setting: a writable setting is a select, switch or number showing the current value, never a read-only sensor plus a separate control.
+- The data key is the entity key (`data_key=` only when they must differ) and the translation key. Reuse the keys other models already use for the same thing (`backlight_mode`, `sound_enabled`, `voice_language`…).
+- `setting_*` entities are created once the device reports the key (`add="dynamic"`), so a setting a firmware lacks never shows up.
+- A setting not yet confirmed on a real device: `entity_registry_enabled_default=False`. A write not confirmed on the model: leave the write out and show the value read-only.
+- Errors: raise `OperationError`; pass `key=` with an `exceptions` translation key for errors the user can act on. Entities turn it into a `HomeAssistantError`.
+
+### Catalog helpers (`catalog/base.py`)
+
+| Helper | Creates |
+|---|---|
+| `sensor(key, tk=, cat=, on=)` | sensor; `tk=""` translation key = key, `tk=None` none (device-class name) |
+| `diag`, `enum`, `duration`, `battery` | diagnostic sensor, enum sensor (`options`), duration sensor, battery % |
+| `binary`, `problem`, `charging` | binary sensors (diagnostic by default) |
+| `setting_switch`, `setting_select`, `setting_number` | configuration entities with a `set_fn(device, value)`, added when the key is reported |
+| `refresh_button("-refresh_settings", read)` | the standard settings refresh button |
+| `dynamic(...)`, `always(...)` | the same descriptions, added when the key gets a value / unconditionally |
+| `ModelSpec`, `models(...)` | one model; several models sharing fields |
+
+Description fields (`entity.py`, `SbDescription`): `data_key` (default `key`), `uid` (unique_id suffix, default `-{key}`; never change a released one), `add` (`"data"`: key present at setup, `"dynamic"`, `"always"`, or a callable), `value_fn(device, raw)`, `set_fn(device, value)`, `cls` for a special entity class (`PolledSelect`, `RestoredSelect`…). `on=False` / `entity_registry_enabled_default=False` disables by default.
+
 ## Tests and lint
 
 Python 3.14. `requirements_test.txt` pins Home Assistant 2026.11.0, the packages of the core integrations this one depends on, `pytest` and `ruff`:
@@ -37,7 +92,50 @@ pytest
 
 `tests/sbble/test_vectors.py` checks bytes from real devices and from the app. `tests/sbble/recorded/` pins parser results and command frames for generated inputs to `recorded/data/` (see `recorded/record.py`). Re-record with `SBBLE_RECORD=1` only after confirming an intended change.
 
+Where a test goes (no new test file per feature):
+
+| What | File |
+|---|---|
+| parser, replies, command frames of a family | `tests/sbble/recorded/test_<family>.py`: mock `device.request` with an `AsyncMock`, pass results to `check()`, frames via `sent()` (`recorded/common.py`); generated inputs from a seeded `random` |
+| bytes captured from a real device or the app | `tests/sbble/test_vectors.py`, with the expected values |
+| connection, encryption, retries | `tests/sbble/test_transport.py` |
+| catalog, entities, panel websocket, storage | `tests/test_integration.py` |
+| panel UI | the Playwright run, `tests/panel/run_panel.py` (demo devices in `frontend-src/src/demo/`) |
+
 `test_entity_snapshot` compares the entities of every model (unique_id, names, categories, units) with `tests/snapshots/ha_switchbot_ble.json`. After an intended change regenerate it with `python3 tests/snapshots/entity_snapshot.py custom_components.ha_switchbot_ble tests/snapshots/keys.json > tests/snapshots/ha_switchbot_ble.json`.
+
+## Protocol notes (`docs/`)
+
+One file per device or family, `docs/<device>.md`, in English. It records what the app and the device do, and what this integration does with it, for whoever touches the code next. Most notes follow this outline (see `docs/motion-sensor.md`, `docs/presence-sensor.md`):
+
+```markdown
+# SwitchBot <Device>: app protocol
+
+Product: one line. Source: app version and/or the devices; date. What was tested
+on a real device (model, firmware) and what only on mocks. **(?)** marks
+unconfirmed items.
+
+**Our code:**
+- Library: `sbble/devices/<family>/<device>.py`
+- Integration: `catalog/<family>.py` (what it adds)
+
+## 1. Identity            model ids, advertisement code, encryption
+## 2. Commands            table: command | used for | meaning; layouts of multi-byte payloads
+## 3. Read reply layouts  table per reply: byte | value | meaning
+## 4. Advertisement       table: field | location (`svc[2] & 0x7F`, `mfr[8]` bit 1)
+## 5. What ha_switchbot_ble does   table: feature | source | entity | notes (incl. what is left out and why)
+## 6. Notes
+## 7. Dangerous commands (never send)   OTA, factory reset, cloud binding…
+## 8. Open questions
+```
+
+Write frames in backticks as hex (`570F5201 08 02`), byte positions as `reply[3]` / `svc[2]` / `mfr[8]`. Leave out sections with nothing to say. A family's protocol in one file with a section per device beats several files per feature. Credit third-party sources (other projects, their licence) in the note.
+
+## Texts
+
+- **Translations:** new keys go into `translations/en.json` (`entity.<platform>.<translation_key>.name` / `.state.<option>`, errors under `exceptions`). Other languages are optional; the maintainer completes them. The files are JSON with 4-space indentation and non-ASCII characters escaped (`ensure_ascii`), without a trailing newline.
+- **README:** update the device's row in the feature table of both `README.md` and `README.pl.md`: what the device gets, in the same terse style as the other rows. If you cannot write Polish, say so in the pull request.
+- **Panel texts** live in `frontend-src/src/localize/en.ts` (the source of keys) and `pl.ts`.
 
 ## Panel
 
