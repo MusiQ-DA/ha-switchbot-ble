@@ -87,7 +87,6 @@ class HistoryEvent(DescribedEntity, EventEntity):
             if desc.enrich_fn:
                 desc.enrich_fn(self, record, attrs)
             self._trigger_event(record["type"], attrs)
-        if records:
             self.async_write_ha_state()
         return records
 
