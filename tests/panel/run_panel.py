@@ -588,6 +588,53 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await shot(page, f"53_{theme}_vision_history")
             await back(page)
 
+        async def keypad_vision_pro_demo(page, theme):
+            """Demo Keypad Vision Pro: Pro art, periodic codes, schedule in use, palm veins."""
+            await open_device(page, "demo_keypad_vision_pro")
+            await page.wait_for_timeout(300)
+            check(await page.locator("#p sb-keypad-status svg.keypadart.keypad_vision_pro").count() == 1,
+                  f"{theme}: Keypad Vision Pro art in the overview", failures)
+            await shot(page, f"58_{theme}_vision_pro_overview")
+            await tab(page, "passcodes")
+            await page.locator('#p [data-act="new"]').click()
+            options = await page.locator('#p [data-f="type"] option').evaluate_all("o => o.map(x => x.value)")
+            check("periodic" in options, f"{theme}: Pro fw 3.2 offers periodic codes ({options})", failures)
+            await tab(page, "schedule")
+            await page.wait_for_timeout(300)
+            S = "#p sb-keypad-schedule"
+            head = (await page.locator(f"{S} .intro .headline").inner_text()).lower()
+            check(("według" in head or "follows" in head) and await page.locator(f"{S} .period").count() == 1,
+                  f"{theme}: Pro schedule in use with one period ({head!r})", failures)
+            await tab(page, "biometrics")
+            await page.wait_for_timeout(200)
+            B = "#p sb-keypad-biometrics"
+            kinds = await page.locator(f"{B} section.card").evaluate_all("s => s.map(x => x.dataset.kind)")
+            check(kinds == ["fingerprint", "face", "palm_vein"], f"{theme}: Pro biometric kinds ({kinds})", failures)
+            palm = page.locator(f'{B} section[data-kind="palm_vein"]')
+            rows = await palm.locator(".item").count()
+            check(rows == 2, f"{theme}: Pro demo palm veins ({rows})", failures)
+            await shot(page, f"59_{theme}_vision_pro_biometrics")
+            await palm.locator('[data-act="bio-new"]').click()
+            types = await palm.locator('[data-f="type"] option').evaluate_all("o => o.map(x => x.value)")
+            check(types == ["permanent", "time_limited"], f"{theme}: no duress palms ({types})", failures)
+            await palm.locator('[data-act="bio-start"]').click()
+            await palm.locator('.wizard[data-phase="enroll"]').wait_for(timeout=5000)
+            await page.wait_for_timeout(1600)
+            hint = await palm.locator('[data-f="enroll-text"]').inner_text()
+            check("dłoń" in hint.lower() or "palm" in hint.lower(), f"{theme}: palm enrollment hint ({hint!r})", failures)
+            await shot(page, f"60_{theme}_vision_pro_palm_enroll")
+            await palm.locator('.wizard[data-phase="name"]').wait_for(timeout=10000)
+            await palm.locator('[data-f="name"]').fill("Guest palm")
+            await palm.locator('[data-act="bio-save"]').click()
+            await page.locator("#p sb-keypad-view .alert.success").wait_for(timeout=5000)
+            check(await palm.locator(".item").count() == 3, f"{theme}: enrolled palm listed", failures)
+            await tab(page, "history")
+            await page.wait_for_timeout(300)
+            sources = await page.locator("#p sb-history .supporting").all_inner_texts()
+            check(any("dłoń" in t or "palm" in t for t in sources), f"{theme}: palm vein history source ({sources})", failures)
+            await shot(page, f"61_{theme}_vision_pro_history")
+            await back(page)
+
         async def lstep(page):
             return await page.eval_on_selector(L, "e => e._mode ? (e._blocked ? 'jam' : (e._step || '')) : 'home'")
 
@@ -1110,7 +1157,11 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await demo(page, "block")
             await back(page)
 
-        sections = {"keypad_vision": keypad_vision_demo, "lights": light_demos,
+        async def keypad_vision_demos(page, theme):
+            await keypad_vision_demo(page, theme)
+            await keypad_vision_pro_demo(page, theme)
+
+        sections = {"keypad_vision": keypad_vision_demos, "lights": light_demos,
                     "locks": lock_wizards, "covers": cover_wizards}
         if only:
             for theme, dark, width in (("light", False, 900), ("dark", True, 390)):
@@ -1260,7 +1311,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await p.wait_for_timeout(300)
         await shot(p, "17_demo_devices")
         names = await p.locator("#p a.item .headline").all_inner_texts()
-        check(all(n.endswith("(demo)") for n in names) and len(names) == 54, f"demo shows only demo devices ({len(names)})", failures)
+        check(all(n.endswith("(demo)") for n in names) and len(names) == 55, f"demo shows only demo devices ({len(names)})", failures)
         groups = await p.locator("#p h2.card-header").all_inner_texts()
         check(groups == ["Zamki", "Klawiatury", "Zasłony i rolety", "Oświetlenie", "Przełączniki", "Gniazdka",
                          "Urządzenia domowe", "Czujniki"], f"demo groups {groups}", failures)
@@ -1369,7 +1420,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await light_demos(p, "light")
         await lock_wizards(p, "light")
         await cover_wizards(p, "light")
-        await keypad_vision_demo(p, "light")
+        await keypad_vision_demos(p, "light")
         await p.locator("#p .demo-toggle").click()
         await p.wait_for_timeout(300)
 
@@ -1387,7 +1438,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await lock_wizards(p, "dark")
         await cover_wizards(p, "dark")
         await shot(p, "32_dark_narrow_cover_list")
-        await keypad_vision_demo(p, "dark")
+        await keypad_vision_demos(p, "dark")
         await p.locator("#p .demo-toggle").click()
         p = await page_for(lang="en")
         await open_device(p, "e2")

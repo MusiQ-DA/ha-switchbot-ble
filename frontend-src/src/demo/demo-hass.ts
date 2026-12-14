@@ -54,7 +54,8 @@ const FEATURES = {
 
 /** [library model value, product name] as the backend sends them, by catalog type. */
 const MODELS: Record<string, [model: string, name: string]> = {
-  keypad: ["WoKeypad", "Keypad"], keypad_vision: ["Keypad Vision", "Keypad Vision"], plug_mini_eu: ["Plug Mini (EU)", "Plug Mini (EU)"],
+  keypad: ["WoKeypad", "Keypad"], keypad_vision: ["Keypad Vision", "Keypad Vision"],
+  keypad_vision_pro: ["Keypad Vision Pro", "Keypad Vision Pro"], plug_mini_eu: ["Plug Mini (EU)", "Plug Mini (EU)"],
   garage_door_opener: ["Garage Door Opener", "Garage Door Opener"], bulb: ["WoBulb", "Color Bulb"],
   bot: ["WoHand", "Bot"], relay_switch_1pm: ["Relay Switch 1PM", "Relay Switch 1PM"],
   evaporative_humidifier: ["Evaporative Humidifier", "Evaporative Humidifier"],
@@ -84,6 +85,10 @@ const DEVICES: SwitchbotDevice[] = [
     entry_id: "demo_keypad_vision", device_id: "demo-keypad-vision", name: "Keypad Vision (demo)",
     address: "DE:MO:00:00:00:13", available: true, kind: "keypad", features: { ...FEATURES, keypad: true, recognition_schedule: true, biometrics: true },
   }, "keypad_vision"),
+  device({
+    entry_id: "demo_keypad_vision_pro", device_id: "demo-keypad-vision-pro", name: "Keypad Vision Pro (demo)",
+    address: "DE:MO:00:00:00:14", available: true, kind: "keypad", features: { ...FEATURES, keypad: true, recognition_schedule: true, biometrics: true },
+  }, "keypad_vision_pro"),
   device({
     entry_id: "demo_plug", device_id: "demo-plug", name: "Plug Mini (demo)",
     address: "DE:MO:00:00:00:04", available: true, kind: "plug", features: FEATURES,
@@ -207,6 +212,30 @@ entity("switch.keypad_vision_demo_tamper_alarm_enabled", "demo-keypad-vision", [
 entity("switch.keypad_vision_demo_quick_unlock", "demo-keypad-vision", ["Quick unlock", "Szybkie odblokowanie"], "off", {}, "config");
 entity("sensor.keypad_vision_demo_face_module_version", "demo-keypad-vision", ["Face module version", "Wersja modułu rozpoznawania twarzy"], "120305", {}, "diagnostic");
 entity("button.keypad_vision_demo_sync_time", "demo-keypad-vision", ["Set clock", "Ustaw zegar"], now, {}, "config");
+// Keypad Vision Pro: palm vein reader and radar; the same settings as the Vision
+entity("sensor.keypad_vision_pro_demo_battery", "demo-keypad-vision-pro", ["Battery", "Bateria"], "88", { device_class: "battery", unit_of_measurement: "%" });
+entity("event.keypad_vision_pro_demo_keypad_history", "demo-keypad-vision-pro", ["History", "Historia"], now, { event_type: "unlocked", event_types: VISION_HISTORY_TYPES });
+entity("binary_sensor.keypad_vision_pro_demo_lockout", "demo-keypad-vision-pro", ["Lockout", "Blokada"], "off", { device_class: "problem" });
+entity("binary_sensor.keypad_vision_pro_demo_high_temperature", "demo-keypad-vision-pro", ["High temperature", "Wysoka temperatura"], "off", { device_class: "heat" }, "diagnostic");
+entity("select.keypad_vision_pro_demo_voice_volume", "demo-keypad-vision-pro", ["Voice volume", "Głośność głosu"], "high",
+  { options: ["mute", "low", "medium", "high"] }, "config", LEVELS);
+entity("select.keypad_vision_pro_demo_signal_tone_volume", "demo-keypad-vision-pro", ["Signal tone volume", "Głośność sygnałów"], "medium",
+  { options: ["mute", "low", "medium", "high"] }, "config", LEVELS);
+entity("select.keypad_vision_pro_demo_detection_sensitivity", "demo-keypad-vision-pro", ["Recognition sensitivity", "Czułość rozpoznawania"], "high",
+  { options: ["low", "medium", "high"] }, "config", { low: LEVELS.low, medium: LEVELS.medium, high: LEVELS.high });
+entity("select.keypad_vision_pro_demo_detection_trigger", "demo-keypad-vision-pro", ["Recognition trigger", "Wyzwalanie rozpoznawania"], "schedule",
+  { options: ["auto", "manual", "schedule"] }, "config", { auto: ["Automatic", "Automatyczne"], manual: ["Manual", "Ręczne"], schedule: ["Custom", "Własne"] });
+entity("select.keypad_vision_pro_demo_deactivation_interval", "demo-keypad-vision-pro", ["Deactivation interval", "Czas wyłączenia"], "15",
+  { options: ["0", "5", "15", "30", "60"] }, "config", { "0": ["0 s", "0 s"], "5": ["5 s", "5 s"], "15": ["15 s", "15 s"], "30": ["30 s", "30 s"], "60": ["60 s", "60 s"] });
+entity("select.keypad_vision_pro_demo_voice_language", "demo-keypad-vision-pro", ["Voice language", "Język komunikatów"], "german",
+  { options: ["english", "japanese", "german", "italian", "chinese"] }, "config",
+  { english: ["English", "Angielski"], japanese: ["Japanese", "Japoński"], german: ["German", "Niemiecki"], italian: ["Italian", "Włoski"], chinese: ["Chinese", "Chiński"] });
+entity("switch.keypad_vision_pro_demo_keypad_enabled", "demo-keypad-vision-pro", ["Keypad enabled", "Klawiatura włączona"], "on", {}, "config");
+entity("switch.keypad_vision_pro_demo_tamper_alarm_enabled", "demo-keypad-vision-pro", ["Tamper alarm", "Alarm sabotażu"], "on", {}, "config");
+entity("switch.keypad_vision_pro_demo_quick_unlock", "demo-keypad-vision-pro", ["Quick unlock", "Szybkie odblokowanie"], "on", {}, "config");
+entity("sensor.keypad_vision_pro_demo_face_module_version", "demo-keypad-vision-pro", ["Face module version", "Wersja modułu rozpoznawania twarzy"], "130102", {}, "diagnostic");
+entity("sensor.keypad_vision_pro_demo_radar_version", "demo-keypad-vision-pro", ["Radar module version", "Wersja modułu radaru"], "267", {}, "diagnostic");
+entity("button.keypad_vision_pro_demo_sync_time", "demo-keypad-vision-pro", ["Set clock", "Ustaw zegar"], now, {}, "config");
 entity("switch.plug_mini_demo", "demo-plug", "", "on");
 entity("sensor.plug_mini_demo_power", "demo-plug", ["Power", "Moc"], "41.2", { device_class: "power", unit_of_measurement: "W" });
 entity("sensor.plug_mini_demo_voltage", "demo-plug", ["Voltage", "Napięcie"], "231", { device_class: "voltage", unit_of_measurement: "V" });
@@ -562,6 +591,8 @@ const kp = {
     { time: iso(Date.now() - 20 * 3600e3), type: "locked", source: "lock_button" },
   ] as HistoryRecord[],
   historyId: "event.keypad_demo_keypad_history",
+  /** entity id prefix of the demo device ("select.<prefix>_detection_trigger") */
+  prefix: "keypad_demo",
   subs: new Set<KeypadCb>(),
   nextIndex: 6,
   nfc: null as null | { polls: number; tapped?: boolean },
@@ -637,7 +668,7 @@ const kp = {
         const b = this.bio!;
         b.polls++;
         if (b.kind === "fingerprint") return { status: b.polls > 4 ? "success" : "idle", step: Math.min(b.polls, 4), step_error: b.polls === 2 };
-        const hints = [null, "closer", "turn_left", null];
+        const hints = b.kind === "palm_vein" ? [null, "palm_back", "dry_palm", null] : [null, "closer", "turn_left", null];
         return { status: b.polls > 3 ? "success" : "idle", hint: hints[b.polls] ?? null };
       }
       case "bio_finish":
@@ -671,7 +702,7 @@ const kp = {
         if (d.use) {
           if (!periods.some((p) => p.enabled)) throw new Error("demo: add an enabled schedule period first");
           s.detection_trigger = "schedule";
-          setEntity("select.keypad_vision_demo_detection_trigger", "schedule");
+          setEntity(`select.${this.prefix}_detection_trigger`, "schedule");
         }
         return null;
       }
@@ -722,10 +753,65 @@ const kpv: typeof kp = {
     { time: iso(Date.now() - 22 * 3600e3), type: "locked", source: "lock_button" },
   ] as HistoryRecord[],
   historyId: "event.keypad_vision_demo_keypad_history",
+  prefix: "keypad_vision_demo",
   nextIndex: 5,
   nfc: null,
 };
-const KEYPADS: Record<string, typeof kp> = { demo_keypad: kp, demo_keypad_vision: kpv };
+/** Keypad Vision Pro on firmware 3.2: periodic codes, palm veins, the schedule in use. */
+const kpvp: typeof kp = {
+  ...kp,
+  data: {
+    entry_id: "demo_keypad_vision_pro", name: "Keypad Vision Pro (demo)", model: "Keypad Vision Pro", type: "keypad_vision_pro",
+    available: true, passcode_types: ["permanent", "time_limited", "one_time", "emergency", "periodic"],
+    schedule_supported: true,
+    schedule: [
+      { enabled: true, days: [0, 1, 2, 3, 4, 5, 6], start: 7 * 60, end: 23 * 60 },
+    ],
+    biometrics: {
+      fingerprint: {
+        types: ["permanent", "time_limited", "emergency"],
+        items: { 0: { name: "Tomek, index", type: "permanent", start: iso(Date.now() - 90 * DAY), end: NO_END } } as Record<string, Credential>,
+      },
+      face: {
+        types: ["permanent", "time_limited"],
+        items: {} as Record<string, Credential>,
+      },
+      palm_vein: {
+        types: ["permanent", "time_limited"],
+        items: {
+          0: { name: "Tomek", type: "permanent", start: iso(Date.now() - 90 * DAY), end: NO_END },
+          1: { name: "Ola", type: "permanent", start: iso(Date.now() - 40 * DAY), end: NO_END },
+        } as Record<string, Credential>,
+      },
+    },
+    state: {
+      battery: 88, battery_charging: false, firmware: 3.2, lockout: false, passcode_locked_out: false,
+      nfc_locked_out: false, fingerprint_locked_out: false, tamper_alarm: false, duress_alarm: false,
+      keypad_enabled: true, tamper_alarm_enabled: true, lock_button_mode: "timed", lock_button_time: 30,
+      passcodes_count: 2, nfc_cards_count: 0, supports_fingerprint: true, high_temperature: false,
+      frequent_wakeups: false, detection_trigger: "schedule",
+    },
+    passcodes: {
+      1: { name: "Cleaner", type: "periodic", start: iso(Date.now() - 10 * DAY), end: NO_END, weekdays: [1, 3], begin_minute: 9 * 60, end_minute: 13 * 60 },
+      2: { name: "Family", type: "permanent", start: iso(Date.now() - 90 * DAY), end: NO_END },
+    } as Record<string, Credential>,
+    cards: {} as Record<string, Credential>,
+  } as KeypadPayload,
+  log: [
+    { time: iso(Date.now() - 0.5 * 3600e3), type: "unlocked", source: "palm_vein", credential_id: 1 },
+    { time: iso(Date.now() - 2 * 3600e3), type: "unlocked", source: "palm_vein", credential_id: 0 },
+    { time: iso(Date.now() - 5 * 3600e3), type: "verification_failed", source: "palm_vein", credential_id: null, unknown_credential: true },
+    { time: iso(Date.now() - 7 * 3600e3), type: "unlocked", source: "passcode", credential_id: 1 },
+    { time: iso(Date.now() - 9 * 3600e3), type: "unlocked", source: "fingerprint", credential_id: 0 },
+    { time: iso(Date.now() - 20 * 3600e3), type: "locked", source: "lock_button" },
+  ] as HistoryRecord[],
+  historyId: "event.keypad_vision_pro_demo_keypad_history",
+  prefix: "keypad_vision_pro_demo",
+  nextIndex: 3,
+  nfc: null,
+  bio: null,
+};
+const KEYPADS: Record<string, typeof kp> = { demo_keypad: kp, demo_keypad_vision: kpv, demo_keypad_vision_pro: kpvp };
 
 /* ---------------- demo bar buttons */
 

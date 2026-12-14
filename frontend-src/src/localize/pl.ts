@@ -392,7 +392,7 @@ export const pl: Strings = {
   },
   keypad: {
     bio: {
-      kinds: { fingerprint: "Odciski palców", face: "Twarze", palm_vein: "Dłonie (naczynia)" } as Record<string, string>,
+      kinds: { fingerprint: "Odciski palców", face: "Twarze", palm_vein: "Dłonie" } as Record<string, string>,
       types: { permanent: "Stały", time_limited: "Czasowy", emergency: "Pod przymusem (alarm)" } as Record<string, string>,
       steps: { form: "Rodzaj", enroll: "Przy klawiaturze", name: "Nazwa" } as Record<string, string>,
       scan: "Sprawdź urządzenie",
