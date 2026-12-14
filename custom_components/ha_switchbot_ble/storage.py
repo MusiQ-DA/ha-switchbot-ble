@@ -1,8 +1,9 @@
 """Data kept per config entry in Home Assistant (not on the device).
 
 ``{entry_id: {section: {key: value}}}`` in one store; sections in use:
-"offsets" (sensor corrections), "passcodes" and "cards" (keypad credential
-names and metadata — the keypad itself only knows their index).
+"offsets" (sensor corrections), "passcodes", "cards", "fingerprints", "faces" and
+"palm_veins" (keypad credential names and metadata — the keypad itself only knows
+their index).
 """
 
 from __future__ import annotations

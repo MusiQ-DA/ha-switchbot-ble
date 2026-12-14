@@ -1,8 +1,10 @@
-"""Keypads: passcodes and NFC cards (protocol: docs/keypad.md, docs/keypad-vision.md). Settings,
-actions and the history are entities (catalog/keypad.py).
+"""Keypads: passcodes, NFC cards, biometrics, the recognition schedule (protocol:
+docs/keypad.md, docs/keypad-vision.md). Settings, actions and the history are entities
+(catalog/keypad.py).
 
 Passcodes are never stored in Home Assistant; only their index, name, type and
-validity (storage.py, sections "passcodes" and "cards").
+validity (storage.py, sections "passcodes", "cards", "fingerprints", "faces",
+"palm_veins").
 """
 
 from __future__ import annotations
@@ -39,6 +41,15 @@ def is_keypad(entry: ConfigEntry) -> bool:
     return isinstance(entry.runtime_data.device, KeypadBase)
 
 
+def has_biometrics(entry: ConfigEntry) -> bool:
+    return is_keypad(entry) and bool(entry.runtime_data.device.biometric_kinds)
+
+
+def _section(kind: str) -> str:
+    """Store section of a biometric kind ("fingerprint" -> "fingerprints")."""
+    return f"{kind}s"
+
+
 def supports_schedule(entry: ConfigEntry) -> bool:
     return is_keypad(entry) and entry.runtime_data.device.schedule_supported
 
@@ -67,6 +78,11 @@ def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "schedule": None if schedule is None else schedule_to_local(schedule, _schedule_offset()),
         "passcodes": store.section(entry.entry_id, "passcodes"),
         "cards": store.section(entry.entry_id, "cards"),
+        "biometrics": {
+            kind: {"types": list(coordinator.device.biometric_types(kind)),
+                   "items": store.section(entry.entry_id, _section(kind))}
+            for kind in coordinator.device.biometric_kinds
+        },
     }
 
 
@@ -153,6 +169,8 @@ async def _delete_passcode(hass, entry, dev, data):
 async def _rename(hass, entry, dev, data):
     """Name a credential, also one created in the SwitchBot app."""
     kind, index = data["kind"], int(data["index"])
+    if kind not in ("passcodes", "cards", *map(_section, dev.biometric_kinds)):
+        raise ValueError(f"unknown credential kind {kind}")
     item = entry_store(hass).section(entry.entry_id, kind).get(str(index)) or {"type": "unknown"}
     _store(hass, entry, kind, index, item | {"name": str(data.get("name") or "").strip()[:40]})
 
@@ -175,6 +193,57 @@ async def _schedule_write(hass, entry, dev, data):
     await dev.write_schedule(schedule_to_utc(periods, _schedule_offset()))
     if data.get("use"):
         await dev.set_detection_trigger("schedule")
+
+
+@op
+async def _bio_start(hass, entry, dev, data):
+    kind_type = data.get("type", "permanent")
+    if kind_type == "time_limited":
+        await dev.sync_time()
+    return {"index": await dev.biometric_start(data["kind"], kind_type)}
+
+
+@op
+async def _bio_status(hass, entry, dev, data):
+    return await dev.biometric_status(data["kind"])
+
+
+@op
+async def _bio_finish(hass, entry, dev, data):
+    kind, index, kind_type = data["kind"], int(data["index"]), data.get("type", "permanent")
+    start, end = _ts(data.get("start")), _ts(data.get("end"))
+    await dev.biometric_finish(kind, index, kind_type, start or int(time.time()), end)
+    _store(hass, entry, _section(kind), index, _meta(data, kind_type, start, end))
+    return {"index": index}
+
+
+@op
+async def _bio_cancel(hass, entry, dev, data):
+    await dev.biometric_cancel(data["kind"])
+
+
+@op
+async def _bio_delete(hass, entry, dev, data):
+    kind, index = data["kind"], int(data["index"])
+    await dev.biometric_delete(kind, index)
+    _store(hass, entry, _section(kind), index, None)
+
+
+@op
+async def _bio_scan(hass, entry, dev, data):
+    """Ask the keypad which slots hold a credential: slots it has are listed (unnamed when
+    added in the app), names of slots it no longer has are dropped."""
+    kind, slots = data["kind"], min(int(data.get("slots", 20)), 100)
+    known = entry_store(hass).section(entry.entry_id, _section(kind))
+    found = []
+    for index in range(slots):
+        if await dev.biometric_exists(kind, index):
+            found.append(index)
+            if str(index) not in known:
+                _store(hass, entry, _section(kind), index, {"name": "", "type": "unknown"})
+        elif str(index) in known:
+            _store(hass, entry, _section(kind), index, None)
+    return {"found": found}
 
 
 @op

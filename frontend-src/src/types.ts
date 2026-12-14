@@ -55,6 +55,8 @@ export interface DeviceFeatures {
   cover_calibration?: boolean;
   /** Keypad Vision: recognition schedule ("Custom" trigger) */
   recognition_schedule?: boolean;
+  /** Keypad Vision: fingerprints, faces, palm veins enrolled from the panel */
+  biometrics?: boolean;
   /** Night Latch setting of an EU lock when known (true / false); unknown: the wizard asks */
   night_latch?: boolean | null;
 }
@@ -227,6 +229,8 @@ export interface KeypadPayload {
   state: KeypadState;
   passcodes: Record<string, Credential>;
   cards: Record<string, Credential>;
+  /** per kind (fingerprint, face, palm_vein): the types it accepts and the stored names */
+  biometrics?: Record<string, { types: string[]; items: Record<string, Credential> }>;
 }
 
 /** One record of a lock / keypad history event entity (from the recorder). */

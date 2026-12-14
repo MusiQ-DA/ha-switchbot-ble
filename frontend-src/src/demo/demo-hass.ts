@@ -82,7 +82,7 @@ const DEVICES: SwitchbotDevice[] = [
   }, "keypad"),
   device({
     entry_id: "demo_keypad_vision", device_id: "demo-keypad-vision", name: "Keypad Vision (demo)",
-    address: "DE:MO:00:00:00:13", available: true, kind: "keypad", features: { ...FEATURES, keypad: true, recognition_schedule: true },
+    address: "DE:MO:00:00:00:13", available: true, kind: "keypad", features: { ...FEATURES, keypad: true, recognition_schedule: true, biometrics: true },
   }, "keypad_vision"),
   device({
     entry_id: "demo_plug", device_id: "demo-plug", name: "Plug Mini (demo)",
@@ -565,6 +565,7 @@ const kp = {
   subs: new Set<KeypadCb>(),
   nextIndex: 6,
   nfc: null as null | { polls: number; tapped?: boolean },
+  bio: null as null | { kind: string; polls: number },
   push() {
     for (const cb of this.subs) cb({ keypads: [structuredClone(this.data)] });
   },
@@ -626,6 +627,35 @@ const kp = {
         s.nfc_cards_count = (s.nfc_cards_count ?? 0) + 1;
         this.nfc = null;
         return { index: d.index };
+      case "bio_start": {
+        const items = this.data.biometrics![d.kind].items;
+        this.bio = { kind: d.kind, polls: 0 };
+        return { index: Math.max(-1, ...Object.keys(items).map(Number)) + 1 };
+      }
+      case "bio_status": {
+        // the demo user presents the finger / face: a few polls, then success
+        const b = this.bio!;
+        b.polls++;
+        if (b.kind === "fingerprint") return { status: b.polls > 4 ? "success" : "idle", step: Math.min(b.polls, 4), step_error: b.polls === 2 };
+        const hints = [null, "closer", "turn_left", null];
+        return { status: b.polls > 3 ? "success" : "idle", hint: hints[b.polls] ?? null };
+      }
+      case "bio_finish":
+        this.data.biometrics![d.kind].items[d.index] = this.credential(d);
+        this.bio = null;
+        return { index: d.index };
+      case "bio_cancel":
+        this.bio = null;
+        return null;
+      case "bio_delete":
+        delete this.data.biometrics![d.kind].items[d.index];
+        return null;
+      case "bio_scan": {
+        // the demo keypad also holds fingerprint #3, added in the SwitchBot app
+        const items = this.data.biometrics![d.kind].items;
+        if (d.kind === "fingerprint") items[3] ??= { name: "", type: "unknown" };
+        return { found: Object.keys(items).map(Number) };
+      }
       case "schedule_read":
         // what the demo keypad holds: weekday mornings and a disabled weekend period
         this.data.schedule ??= [
@@ -662,6 +692,16 @@ const kpv: typeof kp = {
     entry_id: "demo_keypad_vision", name: "Keypad Vision (demo)", model: "Keypad Vision", type: "keypad_vision",
     available: true, passcode_types: ["permanent", "time_limited", "one_time", "emergency"],
     schedule_supported: true, schedule: null,
+    biometrics: {
+      fingerprint: {
+        types: ["permanent", "time_limited", "emergency"],
+        items: { 1: { name: "Anna, right thumb", type: "permanent", start: iso(Date.now() - 30 * DAY), end: NO_END } } as Record<string, Credential>,
+      },
+      face: {
+        types: ["permanent", "time_limited"],
+        items: { 0: { name: "Marta", type: "time_limited", start: iso(Date.now() - DAY), end: iso(Date.now() + 20 * DAY) } } as Record<string, Credential>,
+      },
+    },
     state: {
       battery: 64, battery_charging: true, firmware: 2.8, lockout: false, passcode_locked_out: false,
       nfc_locked_out: false, fingerprint_locked_out: false, tamper_alarm: false, duress_alarm: false,

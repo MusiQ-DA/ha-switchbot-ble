@@ -34,3 +34,7 @@ class KeypadVisionPro(KeypadVisionBase):
     @property
     def schedule_supported(self) -> bool:
         return True
+
+    @property
+    def biometric_kinds(self) -> tuple[str, ...]:
+        return ("fingerprint", "face", "palm_vein")

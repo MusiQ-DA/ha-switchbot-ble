@@ -90,7 +90,7 @@ def weekday_mask(weekdays: list[int]) -> int:
     return mask
 
 
-def _u32(value: float) -> str:
+def u32(value: float) -> str:
     return f"{int(value) & 0xFFFFFFFF:08x}"
 
 
@@ -114,6 +114,11 @@ class KeypadBase(EncryptedDevice):
     def schedule_supported(self) -> bool:
         """A recognition schedule (Keypad Vision family)."""
         return False
+
+    @property
+    def biometric_kinds(self) -> tuple[str, ...]:
+        """Biometric credentials enrolled from Home Assistant (Keypad Vision family)."""
+        return ()
 
     @staticmethod
     def parse_basic_info(reply: bytes) -> dict[str, Any]:
@@ -197,7 +202,7 @@ class KeypadBase(EncryptedDevice):
         now = int(time.time()) if now is None else int(now)
         if utc_offset is None:
             utc_offset = int(time.localtime().tm_gmtoff)
-        await self.command(f"{SET_UTC}00000000{_u32(now)}", "setting the time")
+        await self.command(f"{SET_UTC}00000000{u32(now)}", "setting the time")
         hours, minutes = divmod(abs(utc_offset) // 60, 60)
         await self.set_time_zone(hours if utc_offset >= 0 else -hours, minutes)
 
@@ -236,7 +241,7 @@ class KeypadBase(EncryptedDevice):
         return slot
 
     async def set_passcode_validity(self, index: int, start: int, end: int) -> None:
-        await self.command(f"{PASSCODE}03{index:02x}{_u32(start)}{_u32(end)}",
+        await self.command(f"{PASSCODE}03{index:02x}{u32(start)}{u32(end)}",
                            "setting passcode validity")
 
     async def add_periodic_passcode(self, code: str, weekdays: list[int], begin_minute: int,
@@ -277,7 +282,7 @@ class KeypadBase(EncryptedDevice):
         return ENROLL_STATUSES.get(reply[2] if len(reply) > 2 else 0, "unknown")
 
     async def nfc_set_validity(self, index: int, start: int, end: int) -> None:
-        await self.command(f"{NFC}03{index:02x}{_u32(start)}{_u32(end)}", "setting card validity")
+        await self.command(f"{NFC}03{index:02x}{u32(start)}{u32(end)}", "setting card validity")
 
     async def nfc_confirm(self, index: int) -> None:
         await self.command(f"{NFC}07{index:02x}", "confirming a card")

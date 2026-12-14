@@ -233,3 +233,73 @@ def test_schedule_trigger_needs_an_enabled_period() -> None:
         asyncio.run(old.set_detection_trigger("schedule"))
     assert _device(Model.KEYPAD_VISION_PRO).schedule_supported
     check([device.data, sent(device.request)])
+
+
+@pytest.mark.parametrize("model", VISION, ids=str)
+def test_biometric_kinds_and_types(model: Model) -> None:
+    device = _device(model)
+    kinds = device.biometric_kinds
+    assert ("palm_vein" in kinds) is (model is Model.KEYPAD_VISION_PRO)
+    assert device.biometric_types("fingerprint")[-1] == "emergency"
+    assert "emergency" not in device.biometric_types("face")
+    check([list(kinds), {k: list(device.biometric_types(k)) for k in kinds}])
+
+
+def test_fingerprint_enrollment() -> None:
+    device = _device(Model.KEYPAD_VISION)
+    device.request = AsyncMock(side_effect=[
+        b"\x01\x07",  # start: slot 7
+        bytes.fromhex("0100002000000000"),  # 2 presses done
+        bytes.fromhex("01000030c0000000"),  # 4th press: bad quality (step 3, bits 6-7 = 3)
+        bytes.fromhex("0100004100000000"),  # done
+        b"\x01", b"\x01\x00\x01",  # validity, confirm
+    ])
+    assert asyncio.run(device.biometric_start("fingerprint", "time_limited")) == 7
+    statuses = [asyncio.run(device.biometric_status("fingerprint")) for _ in range(3)]
+    assert statuses[0] == {"status": "idle", "step": 2, "step_error": False}
+    assert statuses[1]["step_error"] and statuses[2]["status"] == "success"
+    asyncio.run(device.biometric_finish("fingerprint", 7, "time_limited", 1000, 2000))
+    assert sent(device.request) == [
+        "570f5204010102" "00", "570f530106", "570f530106", "570f530106",
+        "570f52040207000003e8000007d0", "570f52040507",
+    ]
+    check([statuses, sent(device.request)])
+
+
+def test_face_and_palm_enrollment() -> None:
+    device = _device(Model.KEYPAD_VISION_PRO)
+    device.request = AsyncMock(side_effect=[
+        b"\x01\x03", bytes.fromhex("01000000000014"), bytes.fromhex("01000000000100"),
+        b"\x01\x00\x02",  # confirmation timed out
+        b"\x01\x09", bytes.fromhex("0100000000003a"), bytes.fromhex("01000000000300"),
+        b"\x01",  # leave enrollment
+    ])
+    assert asyncio.run(device.biometric_start("face")) == 3
+    face = [asyncio.run(device.biometric_status("face")) for _ in range(2)]
+    assert face == [{"status": "idle", "hint": "turn_right"}, {"status": "success", "hint": None}]
+    with pytest.raises(OperationError, match="timed out"):
+        asyncio.run(device.biometric_finish("face", 3))
+    assert asyncio.run(device.biometric_start("palm_vein")) == 9
+    palm = [asyncio.run(device.biometric_status("palm_vein")) for _ in range(2)]
+    assert palm == [{"status": "idle", "hint": "real_palm"},
+                    {"status": "already_exists", "hint": None}]
+    asyncio.run(device.biometric_cancel("palm_vein"))
+    assert sent(device.request)[-1] == "570f520606"
+    with pytest.raises(OperationError):  # no duress faces
+        asyncio.run(device.biometric_start("face", "emergency"))
+    with pytest.raises(OperationError):  # no palm reader on the standard Vision
+        asyncio.run(_device(Model.KEYPAD_VISION).biometric_start("palm_vein"))
+    check([face, palm, sent(device.request)])
+
+
+def test_biometric_delete_and_exists() -> None:
+    device = _device(Model.KEYPAD_VISION)
+    device.request = AsyncMock(side_effect=[b"\x01", b"\x01", b"\x02", b"\x07"])
+    asyncio.run(device.biometric_delete("face", 4))
+    assert asyncio.run(device.biometric_exists("fingerprint", 1)) is True
+    assert asyncio.run(device.biometric_exists("fingerprint", 2)) is False
+    with pytest.raises(OperationError):
+        asyncio.run(device.biometric_exists("fingerprint", 3))
+    assert sent(device.request) == ["570f52050304", "570f53040101", "570f53040102",
+                                    "570f53040103"]
+    check([sent(device.request)])

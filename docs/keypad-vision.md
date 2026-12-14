@@ -24,11 +24,10 @@ The Vision family speaks the Keypad / Keypad Touch protocol (`docs/keypad.md`): 
 - **Basic info.** `5702` has the full Keypad layout on the Vision too (`docs/keypad.md`): [3] hardware revision, [5..7] lock button, [8] keypad disabled, [9] tamper alarm on, [10..12] backlight / level / key sound, [13] penalty, [15] "radar/PIR triggers too often" flag. The old note called [9] and [11] unconfirmed.
 - **Recognition trigger "schedule" (3).** It exists in the app ("Custom") on a standard Vision from firmware 15 and on every Vision Pro. Selecting it there also writes a schedule (section 2.3). Done: the panel edits the schedule, the trigger select accepts "Custom" once an enabled period exists.
 
-**Missing**
-- History: the same records and frames as the Keypad / Keypad Touch, with face (6) and palm vein (8) sources (section 2.1).
-- Settings the app shows for Vision and Pro: doorbell button binding (never sent, section 7). Lock button, keypad enabled, tamper alarm, voice language write and quick unlock are done (section 5).
-- Credentials: passcodes and NFC cards as on the Keypad, plus fingerprints, faces (Vision, Pro) and palm vein (Pro): enrollment, validity, delete, existence check.
-- Daylight saving time rule.
+**Missing** (history, credentials, settings, schedule and biometrics are done: section 5)
+- Doorbell button binding: never sent (section 7).
+- Daylight saving time rule: not implemented (time base and offset unit unknown).
+- A second sample for an existing fingerprint; the face / palm test mode.
 
 ## 1. Identity
 
@@ -120,23 +119,28 @@ Passcodes and NFC cards: `docs/keypad.md`. Extras:
 |---|---|
 | `570F520308 TYPE 02` | start NFC enrollment, overwriting an existing card ("force") |
 | `570F530302 IDX` / `570F520302 …` | read / copy NFC card data (copy a card from another device) |
-| `570F520401 TYPE 02 E` | start fingerprint enrollment; TYPE 0 permanent, 1 time-limited, 2 duress; E 1 = "enhanced" |
+| `570F520401 TYPE 02 E` | start fingerprint enrollment; TYPE 0 permanent, 1 time-limited, 2 duress; E 1 adds a second sample to an existing fingerprint (the app keeps the link in the cloud), else 0; reply[1] = slot |
 | `570F520402 IDX START END` | fingerprint validity (u32 BE UTC seconds) |
 | `570F520403 IDX` / `…05 IDX` / `…06` | delete / confirm / leave enrollment |
 | `570F530401 IDX` | does the fingerprint exist (reply[0] == 2: no) |
 | `570F520501 TYPE 02` | start **face** enrollment; TYPE 0 permanent, 1 time-limited; reply[1] = slot |
 | `570F520502 IDX START END` | face validity |
-| `570F520503 IDX` / `…05 IDX` / `…06` | delete / confirm (reply[2] == 2: confirmation timed out) / leave enrollment |
+| `570F520503 IDX` / `…05 IDX` / `…06` | delete / confirm (reply[2] == 2: confirmation timed out; the same for fingerprints and palms) / leave enrollment (reply ignored) |
 | `570F520507 1/2` | enter / leave face test mode |
 | `570F530501 IDX` | does the face exist |
 | `570F5206 01..07`, `570F530601 IDX` | the same for **palm vein** (Pro) |
 | `570F530106` | enrollment status, polled once per second |
 
-Enrollment status (`570F530106`): [1] passcode, [2] NFC, [3] low nibble fingerprint status, high nibble fingerprint step; [5] face / palm status (0 in progress, 1 success, 2 failed, 3 already enrolled, 4 timeout); [6] hint while in progress (1 no face, 7 move further away, 18/19 clean the camera, 20 turn right, 21 turn left, …); [7] test mode result (0 in progress, 1 success, 2 failed, 10 app timeout).
+Enrollment status (`570F530106`): [1] passcode, [2] NFC, [3] low nibble fingerprint status (0 in progress, 1 success, 2 failed, 3 already enrolled, 4 timeout), high nibble presses done (four presses; 4 = done); [4] quality of each press, two bits per press (press 0 = bits 0–1 … press 3 = bits 6–7; 3 = not read well, the user lifts and presses again); [5] face / palm status (as the fingerprint's, no "already enrolled" for palms); [6] hint while in progress; [7] test mode result (0 in progress, 1 success, 2 failed, 10 app timeout).
+
+Face hints: 1 no face, 6 / 17 come closer, 7 move away, 10 face covered, 18 / 19 clean the camera, 20 / 21 / 22 / 23 turn right / left / down / up. Palm hints: 41, 44, 45, 48, 49 palm facing the sensor (normal), 42, 43, 47, 53, 54, 60 dry and clean palm, 46 / 52 do not cover the palm, 50 avoid bright light, 51 more light, 56 palm slightly back, 57 slightly closer, 58 a real palm, 61–68 face the sensor or move back.
+
+Flow in the app: start → poll once a second (fingerprint 60 s, face / palm 30 s) → on success the validity (time-limited only) → the cloud entry → confirm. On an error the app leaves enrollment (`…06`); it never deletes the slot over Bluetooth after a failed confirm. Face / palm test mode (`…07 01`, poll [7] up to 8 s, `…07 02`) is an optional check after enrollment. The app asks for a permanent passcode before any biometric **(?)** whether the keypad requires it. App limits: under 100 fingerprints (90 normal, 10 duress), faces and palms each.
+
 
 Faces, fingerprints and palms are enrolled on the device: the user stands at the keypad while the app polls. The credential list (slots, names, types, validity) lives only in the cloud; the device answers only "does slot N exist".
 
-`570F530100` returns credential counts on the Keypad (passcodes, cards, fingerprints, duress passcodes, duress fingerprints). **(?)** whether the Vision adds faces / palms.
+`570F530100` returns credential counts on the Keypad (passcodes, cards, fingerprints, duress passcodes, duress fingerprints). The app does not send it to the Vision models at all; **(?)** whether they answer it and count faces / palms.
 
 ### 2.5 Other
 
@@ -190,10 +194,11 @@ Settings replies: section 2.2. All replies start with status `01`; `06` is also 
 | Recognition schedule | `57004F` / `57004E` (section 2.3) | panel tab *Schedule* | read when the tab opens; saved as the count, then each period; converted with the standard-time offset of HA's time zone (January 1st), as the app does: no daylight saving shift **(?)**; up to 16 periods (the index is one nibble) **(?)**; the last enabled period cannot be removed while the trigger is "Custom" |
 | Voice language | `570F5201 0D` + read-back | select | codes 1/2/4/6; hardware 25: 1 Chinese, 2 English; a language the unit lacks is refused before sending **(?)** write |
 | Vision Pro settings | same frames | the same selects and switches as the Vision | never tested **(?)**; the 1.1.2 read-only sensors are replaced by selects with the same unique id suffix |
+| Biometrics | `570F5204` / `05` / `06` (section 2.4) | panel tab *Biometrics* | fingerprints and faces on both models, palm veins on the Pro; types permanent / time-limited, duress for fingerprints; enrollment wizard with the press count or the keypad's hints; names in HA (store sections `fingerprints`, `faces`, `palm_veins`); *Check keypad* probes slots 0–19 with the existence check; never tested **(?)** |
 | Diagnostics | `5702` [3], [15]; `570F530703` / `570F530901` / `570F530803` | `hardware_revision`, `face_module_version`, `radar_version` (disabled by default), `frequent_wakeups` | radar read on Pro fw ≥ 11 and radar Vision (hw 26/27) **(?)** version encodings |
 | Advertisement | section 4 | battery, charging, alarms, motion, doorbell | battery from `svc[2]` as in the app |
 
-Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented: daylight saving rule (owner decision 2026-12-14: time base and offset unit unknown). Not implemented yet: biometric credentials. Never sent: section 7.
+Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented: daylight saving rule (owner decision 2026-12-14: time base and offset unit unknown); a second sample for an existing fingerprint; the face / palm test mode. Never sent: section 7.
 
 ## 6. Notes
 

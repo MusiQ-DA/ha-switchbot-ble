@@ -559,3 +559,30 @@ def test_schedule_uses_standard_time() -> None:
         with patch.object(panel_keypad.dt_util, "get_default_time_zone",
                           return_value=ZoneInfo(zone)):
             assert panel_keypad._schedule_offset() == offset
+
+
+def test_biometric_scan_and_rename() -> None:
+    """Check keypad lists slots added in the app and drops names of slots that are gone."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.async_set("e", "fingerprints", 2, {"name": "Old", "type": "permanent"})
+    store.async_set("e", "fingerprints", 5, {"name": "Kept", "type": "permanent"})
+    entry = SimpleNamespace(entry_id="e")
+    dev = MagicMock(biometric_kinds=("fingerprint", "face"))
+    dev.biometric_exists = AsyncMock(side_effect=lambda kind, index: index in (1, 5))
+    with patch.object(panel_keypad, "entry_store", return_value=store):
+        result = asyncio.run(panel_keypad.OPS["bio_scan"](None, entry, dev, {"kind": "fingerprint",
+                                                                            "slots": 8}))
+        assert result == {"found": [1, 5]}
+        assert store.section("e", "fingerprints") == {
+            "1": {"name": "", "type": "unknown"}, "5": {"name": "Kept", "type": "permanent"}}
+        asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "fingerprints",
+                                                                  "index": 1, "name": "Ann"}))
+        assert store.section("e", "fingerprints")["1"]["name"] == "Ann"
+        with pytest.raises(ValueError):  # only credential sections
+            asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "offsets",
+                                                                      "index": 1, "name": "x"}))
