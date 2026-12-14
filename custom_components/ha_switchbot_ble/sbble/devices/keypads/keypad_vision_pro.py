@@ -9,6 +9,8 @@ from ...core.advertisement import device
 from ...core.const import Model
 from .keypad_vision_base import KeypadVisionBase, parse_keypad_vision_common
 
+RADAR_FIRMWARE = 11  # the app reads the radar from firmware 11
+
 
 def parse_keypad_vision_pro(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     if not (data := parse_keypad_vision_common(service, mfr)):
@@ -24,3 +26,7 @@ def parse_keypad_vision_pro(service: bytes | None, mfr: bytes | None) -> dict[st
 class KeypadVisionPro(KeypadVisionBase):
     model = Model.KEYPAD_VISION_PRO
     parse = staticmethod(parse_keypad_vision_pro)
+
+    @property
+    def has_radar(self) -> bool:
+        return self.firmware_at_least(RADAR_FIRMWARE)

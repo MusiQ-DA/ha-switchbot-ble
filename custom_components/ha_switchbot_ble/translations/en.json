@@ -274,6 +274,9 @@
             },
             "sound_enabled": {
                 "name": "Sound"
+            },
+            "frequent_wakeups": {
+                "name": "Frequent wake-ups"
             }
         },
         "button": {
@@ -787,7 +790,9 @@
                     "german": "German",
                     "english": "English",
                     "french": "French",
-                    "italian": "Italian"
+                    "italian": "Italian",
+                    "japanese": "Japanese",
+                    "chinese": "Chinese"
                 }
             },
             "weather_announcement": {
@@ -1173,52 +1178,14 @@
             "backlight_level": {
                 "name": "Backlight brightness"
             },
-            "detection_sensitivity": {
-                "name": "Detection sensitivity",
-                "state": {
-                    "low": "Low",
-                    "medium": "Medium",
-                    "high": "High"
-                }
+            "hardware_revision": {
+                "name": "Hardware revision"
             },
-            "detection_trigger": {
-                "name": "Detection trigger",
-                "state": {
-                    "auto": "Auto",
-                    "manual": "Manual",
-                    "schedule": "Schedule"
-                }
+            "face_module_version": {
+                "name": "Face module version"
             },
-            "deactivation_interval": {
-                "name": "Deactivation interval"
-            },
-            "voice_volume": {
-                "name": "Voice volume",
-                "state": {
-                    "mute": "Mute",
-                    "low": "Low",
-                    "medium": "Medium",
-                    "high": "High"
-                }
-            },
-            "signal_tone_volume": {
-                "name": "Signal tone volume",
-                "state": {
-                    "mute": "Mute",
-                    "low": "Low",
-                    "medium": "Medium",
-                    "high": "High"
-                }
-            },
-            "voice_language": {
-                "name": "Voice language",
-                "state": {
-                    "english": "English",
-                    "german": "German",
-                    "italian": "Italian",
-                    "japanese": "Japanese",
-                    "chinese": "Chinese"
-                }
+            "radar_version": {
+                "name": "Radar module version"
             }
         },
         "switch": {
@@ -1318,6 +1285,9 @@
             },
             "night_light": {
                 "name": "Night light"
+            },
+            "quick_unlock": {
+                "name": "Quick unlock"
             }
         },
         "vacuum": {

@@ -440,13 +440,21 @@ def test_vision_catalog_extends_the_keypad() -> None:
         assert not {"backlight_mode", "backlight_level", "sound_enabled"} & keys
         lockout = next(i for i in spec.items(Platform.BINARY_SENSOR) if i.key == "lockout")
         assert lockout.uid == "-lockout_alarm"  # released in 1.1.2
-        language = next(i for i in spec.items(Platform.SENSOR) if i.key == "voice_language")
+        language = next(i for i in spec.items(Platform.SELECT) if i.key == "voice_language")
         assert "french" not in language.options and "chinese" in language.options
-    assert {item.key for item in standard.items(Platform.SELECT)} == {
-        "voice_volume", "signal_tone_volume", "detection_sensitivity",
-        "detection_trigger", "deactivation_interval",
+        # one setting, one entity: the 1.1.2 Pro sensors are now selects with the same uid
+        assert not {i.key for i in spec.items(Platform.SENSOR)} & {
+            i.key for i in spec.items(Platform.SELECT)}
+        assert {"keypad_enabled", "tamper_alarm_enabled", "quick_unlock"} <= {
+            i.key for i in spec.items(Platform.SWITCH)}
+    # the same entities for both; the units report what they have
+    assert standard.entities is pro.entities
+    selects = {item.key: item.add for item in standard.items(Platform.SELECT)}
+    assert selects == {
+        "voice_language": "always", "voice_volume": "always", "detection_sensitivity": "always",
+        "detection_trigger": "always", "deactivation_interval": "always",
+        "lock_button_mode": "dynamic", "signal_tone_volume": "dynamic",
     }
-    assert all(item.add == "always" for item in standard.items(Platform.SELECT))
     for spec in (standard, pro):
         refresh = next(item for item in spec.items(Platform.BUTTON)
                        if item.key == "refresh_settings")

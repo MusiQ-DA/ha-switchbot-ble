@@ -615,6 +615,7 @@ def _vision_keypad(seen: list[str], records: list[bytes]):
         return {
             "570f530108": b"\x01\x02", "570f53010a": b"\x07", "570f53010b": b"\x01\x05",
             "570f53010c": b"\x01\x03\x02", "570f53010d": b"\x01\x04",
+            "570f530107": b"\x07", "570f530703": bytes([1, 0, 0, 1, 2, 0, 3, 0, 5]),
         }[cmd]
     return respond
 

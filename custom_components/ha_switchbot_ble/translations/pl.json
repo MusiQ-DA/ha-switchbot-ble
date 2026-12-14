@@ -274,6 +274,9 @@
             },
             "sound_enabled": {
                 "name": "D\u017awi\u0119k"
+            },
+            "frequent_wakeups": {
+                "name": "Cz\u0119ste wybudzenia"
             }
         },
         "button": {
@@ -787,7 +790,9 @@
                     "german": "Niemiecki",
                     "english": "Angielski",
                     "french": "Francuski",
-                    "italian": "W\u0142oski"
+                    "italian": "W\u0142oski",
+                    "japanese": "Japo\u0144ski",
+                    "chinese": "Chi\u0144ski"
                 }
             },
             "weather_announcement": {
@@ -1173,52 +1178,14 @@
             "backlight_level": {
                 "name": "Jasno\u015b\u0107 pod\u015bwietlenia"
             },
-            "detection_sensitivity": {
-                "name": "Czu\u0142o\u015b\u0107 wykrywania",
-                "state": {
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
+            "hardware_revision": {
+                "name": "Rewizja sprz\u0119tu"
             },
-            "detection_trigger": {
-                "name": "Wyzwalanie wykrywania",
-                "state": {
-                    "auto": "Automatyczne",
-                    "manual": "R\u0119czne",
-                    "schedule": "Wed\u0142ug harmonogramu"
-                }
+            "face_module_version": {
+                "name": "Wersja modu\u0142u rozpoznawania twarzy"
             },
-            "deactivation_interval": {
-                "name": "Czas dezaktywacji"
-            },
-            "voice_volume": {
-                "name": "G\u0142o\u015bno\u015b\u0107 g\u0142osu",
-                "state": {
-                    "mute": "Wyciszona",
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
-            },
-            "signal_tone_volume": {
-                "name": "G\u0142o\u015bno\u015b\u0107 sygna\u0142\u00f3w",
-                "state": {
-                    "mute": "Wyciszona",
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
-            },
-            "voice_language": {
-                "name": "J\u0119zyk komunikat\u00f3w",
-                "state": {
-                    "english": "Angielski",
-                    "german": "Niemiecki",
-                    "italian": "W\u0142oski",
-                    "japanese": "Japo\u0144ski",
-                    "chinese": "Chi\u0144ski"
-                }
+            "radar_version": {
+                "name": "Wersja modu\u0142u radaru"
             }
         },
         "switch": {
@@ -1318,6 +1285,9 @@
             },
             "night_light": {
                 "name": "\u015awiat\u0142o nocne"
+            },
+            "quick_unlock": {
+                "name": "Szybkie odblokowanie"
             }
         },
         "vacuum": {

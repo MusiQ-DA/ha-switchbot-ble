@@ -4,8 +4,10 @@ The Vision family speaks the Keypad protocol (``keypad_base``: basic info, clock
 alarms, passcodes, NFC cards, history). Extra here:
 
 * the advertisement: high / low temperature, doorbell, motion sensor (per model)
-* ``570f5301 <reg>`` / ``570f5201 <reg> …``  registers 08 (recognition sensitivity),
-  0A (trigger), 0B (deactivation interval), 0C (volume), 0D (voice language)
+* ``570f5301 <reg>`` / ``570f5201 <reg> …``  registers 07 (quick unlock), 08 (recognition
+  sensitivity), 0A (trigger), 0B (deactivation interval), 0C (volume), 0D (voice language)
+* ``570f530703`` face module version (``570f530901`` on a radar Vision),
+  ``570f530803`` radar version
 
 Register 04 (backlight, key sound) is hidden in the app for both models, so it is
 neither read nor offered here.
@@ -31,6 +33,9 @@ SENSITIVITIES = {1: "low", 2: "medium", 3: "high"}
 TRIGGERS = {1: "auto", 2: "manual", 3: "schedule"}
 INTERVALS = (0, 5, 15, 30, 60)
 LANGUAGES = {1: "english", 2: "japanese", 4: "german", 6: "italian"}
+# Settings every unit answers; quick unlock (only while bound to a lock (?)) and the
+# module versions are left out quietly when refused.
+REQUIRED_READS = ("08", "0a", "0b", "0c", "0d")
 # Register 04 values of the Keypad's basic info; the app hides them for Vision.
 HIDDEN_BASIC_INFO = ("backlight_mode", "backlight_level", "sound_enabled")
 
@@ -39,10 +44,9 @@ def parse_keypad_vision_common(service: bytes | None, mfr: bytes | None) -> dict
     """The Keypad fields plus temperature and doorbell (mfr 13+ bytes)."""
     if service is None or mfr is None or len(service) < 3 or len(mfr) < 14:
         return {}
+    # battery from svc[2] (parse_keypad), as the app reads it; (?) mfr[7] & 0x7F
+    # seems to carry a copy (docs/keypad-vision.md, section 8)
     return parse_keypad(service, mfr) | {
-        # (?) the app reads the battery from svc[2] like on every keypad; mfr[7]
-        # has carried the same value so far (docs/keypad-vision.md, section 8)
-        "battery": mfr[7] & 0x7F,
         "high_temperature": bool(mfr[8] & 0x40),
         # (?) low temperature and the doorbell bits are not read by the app
         "low_temperature": bool(mfr[8] & 0x80),
@@ -73,6 +77,15 @@ class KeypadVisionBase(KeypadBase):
         return 30
 
     @property
+    def radar_vision(self) -> bool:
+        """A standard Vision with the radar module (its face module answers another frame)."""
+        return False
+
+    @property
+    def has_radar(self) -> bool:
+        return self.radar_vision
+
+    @property
     def passcode_types(self) -> tuple[str, ...]:
         types = super().passcode_types
         if self.firmware_at_least(self.periodic_passcode_firmware):
@@ -89,11 +102,13 @@ class KeypadVisionBase(KeypadBase):
             info["frequent_wakeups"] = reply[15] > 0
         return info
 
-    # --- registers 08..0D ----------------------------------------------------------------
+    # --- registers 07..0D ----------------------------------------------------------------
 
     def _decode(self, register: str, reply: bytes) -> dict[str, Any]:
         value = reply[1]
         match register:
+            case "07":
+                return {"quick_unlock": value != 0}
             case "08":
                 return {"detection_sensitivity": SENSITIVITIES.get(value)}
             case "0a":
@@ -115,15 +130,34 @@ class KeypadVisionBase(KeypadBase):
                                    min_length=2)
         return self._decode(register, reply)
 
+    async def _read_face_version(self) -> dict[str, Any]:
+        if self.radar_vision:
+            reply = await self.command("570f530901", "reading the face module version",
+                                       min_length=6)
+            return {"face_module_version": int("".join(f"{b:02d}" for b in reply[2:6]))}
+        reply = await self.command("570f530703", "reading the face module version", min_length=9)
+        # one decimal digit per byte, as the app reads it (?) layout unconfirmed
+        return {"face_module_version": int("".join(str(b) for b in reply[1:9]))}
+
+    async def _read_radar_version(self) -> dict[str, Any]:
+        reply = await self.command("570f530803", "reading the radar version", min_length=3)
+        return {"radar_version": int.from_bytes(reply[1:3], "big")}
+
     async def read_vision_settings(self) -> None:
-        """Registers 08..0D; a group that fails keeps its known values, the others are read."""
+        """Registers 07..0D and the module versions; a read that fails keeps its known
+        values, the others are still read."""
         failed = []
-        for register in ("08", "0a", "0b", "0c", "0d"):
+        reads = {r: lambda r=r: self._read_register(r) for r in ("07", "08", "0a", "0b", "0c", "0d")}
+        reads["face"] = self._read_face_version
+        if self.has_radar:
+            reads["radar"] = self._read_radar_version
+        for name, read in reads.items():
             try:
-                self.merge(await self._read_register(register))
+                self.merge(await read())
             except OperationError as err:
                 _LOGGER.debug("%s", err)
-                failed.append(register)
+                if name in REQUIRED_READS:
+                    failed.append(name)
         if failed:
             raise OperationError(f"{self.name}: reading settings {', '.join(failed)} failed")
 
@@ -149,6 +183,13 @@ class KeypadVisionBase(KeypadBase):
             await self._write_register("0c", f"{code:02x}", {channel: level})
         else:
             raise OperationError(f"{self.name}: this firmware has a single volume")
+
+    async def set_quick_unlock(self, enabled: bool) -> None:
+        await self._write_register("07", "01" if enabled else "00", {"quick_unlock": enabled})
+
+    async def set_voice_language(self, language: str) -> None:
+        await self._write_register("0d", f"{code_of(self.languages, language):02x}",
+                                   {"voice_language": language})
 
     async def set_detection_sensitivity(self, value: str) -> None:
         await self._write_register("08", f"{code_of(SENSITIVITIES, value):02x}",

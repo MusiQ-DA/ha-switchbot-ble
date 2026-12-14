@@ -8,9 +8,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.const import UnitOfTime
-
 from ..entity import ButtonDesc, EventDesc
 from ..event import HistoryEvent
 from ..sbble import Model as M
@@ -30,7 +27,6 @@ from .base import (
     always,
     diag,
     dynamic,
-    enum,
     keyed,
     problem,
     setting_number,
@@ -100,16 +96,22 @@ SHARED = (
     ),
 )
 
-ENTITIES = (
-    *SHARED,
+# the 5702 settings the Vision keypads share with the Keypad (not backlight / key sound)
+LOCK_BUTTON_AND_GUARD = (
     setting_switch("keypad_enabled", lambda d, v: d.set_keypad_enabled(v)),
     setting_switch("tamper_alarm_enabled", lambda d, v: d.set_tamper_alarm(v)),
-    setting_switch("sound_enabled", lambda d, v: d.set_backlight_and_sound(sound=v)),
-    setting_select("backlight_mode", BACKLIGHT_MODES.values(),
-                   lambda d, v: d.set_backlight_and_sound(mode=v)),
     setting_select("lock_button_mode", LOCK_BUTTON_MODES.values(),
                    lambda d, v: d.set_lock_button(v)),
     setting_number("lock_button_time", 1, 600, lambda d, v: d.set_lock_button("timed", int(v))),
+)
+
+ENTITIES = (
+    *SHARED,
+    *LOCK_BUTTON_AND_GUARD[:2],
+    setting_switch("sound_enabled", lambda d, v: d.set_backlight_and_sound(sound=v)),
+    setting_select("backlight_mode", BACKLIGHT_MODES.values(),
+                   lambda d, v: d.set_backlight_and_sound(mode=v)),
+    *LOCK_BUTTON_AND_GUARD[2:],
 )
 
 
@@ -119,47 +121,49 @@ async def read_vision(device: KeypadVisionBase, first: bool = False) -> None:
 
 
 VOLUME_OPTIONS = tuple(VOLUME_LEVELS.values())
+# the options of every hardware revision; the device refuses one its table lacks
 VISION_LANGUAGES = ("english", "japanese", "german", "italian", "chinese")
-VISION_SHARED = (
+# Vision and Pro: same settings and writes (owner decision 2026-12-14, mock-tested only)
+VISION_ENTITIES = (
     *SHARED,
     # released in 1.1.2 as "lockout_alarm"; same data key as the other keypads now
     replace(problem("lockout", cat=None), uid="-lockout_alarm", translation_key="lockout_alarm"),
-)
-# The scheduler needs an enabled control in the registry before the first read.
-VISION_STANDARD_ENTITIES = VISION_SHARED + dynamic(
-    enum("voice_language", VISION_LANGUAGES),
-) + always(
-    setting_select("voice_volume", VOLUME_OPTIONS,
-                   lambda d, v: d.set_volume("voice_volume", v)),
+    *LOCK_BUTTON_AND_GUARD,
+    # only reported when the keypad is bound to a lock
+    setting_switch("quick_unlock", lambda d, v: d.set_quick_unlock(v)),
+    # firmware 18+ on the standard Vision; one volume (voice_volume) below
     setting_select("signal_tone_volume", VOLUME_OPTIONS,
                    lambda d, v: d.set_volume("signal_tone_volume", v)),
-    setting_select("detection_sensitivity", SENSITIVITIES.values(),
-                   lambda d, v: d.set_detection_sensitivity(v)),
-    setting_select("detection_trigger", TRIGGERS.values(),
-                   lambda d, v: d.set_detection_trigger(v)),
-    setting_select("deactivation_interval", [str(s) for s in INTERVALS],
-                   lambda d, v: d.set_deactivation_interval(int(v)),
-                   value_fn=lambda _d, value: str(value) if value is not None else None),
+    *dynamic(
+        diag("hardware_revision", on=False),
+        diag("face_module_version", on=False),
+        diag("radar_version", on=False),
+        problem("frequent_wakeups"),
+    ),
+    # The scheduler needs an enabled control in the registry before the first read.
+    *always(
+        setting_select("voice_language", VISION_LANGUAGES,
+                       lambda d, v: d.set_voice_language(v)),
+        setting_select("voice_volume", VOLUME_OPTIONS,
+                       lambda d, v: d.set_volume("voice_volume", v)),
+        setting_select("detection_sensitivity", SENSITIVITIES.values(),
+                       lambda d, v: d.set_detection_sensitivity(v)),
+        setting_select("detection_trigger", TRIGGERS.values(),
+                       lambda d, v: d.set_detection_trigger(v)),
+        setting_select("deactivation_interval", [str(s) for s in INTERVALS],
+                       lambda d, v: d.set_deactivation_interval(int(v)),
+                       value_fn=lambda _d, value: str(value) if value is not None else None),
+    ),
 )
-VISION_PRO_ENTITIES = VISION_SHARED + tuple(
-    replace(item, entity_registry_enabled_default=False) for item in dynamic(
-        enum("voice_language", VISION_LANGUAGES),
-        enum("detection_sensitivity", SENSITIVITIES.values()),
-        enum("detection_trigger", TRIGGERS.values()),
-        diag("deactivation_interval", device_class=SensorDeviceClass.DURATION,
-             native_unit_of_measurement=UnitOfTime.SECONDS),
-        enum("voice_volume", VOLUME_OPTIONS),
-        enum("signal_tone_volume", VOLUME_OPTIONS),
-    )
-)
-
 
 SPECS = (
     *(
         ModelSpec(type_, model, ENTITIES, refresh=read_keypad)
         for model, type_ in ((M.KEYPAD, "keypad"), (M.KEYPAD_TOUCH, "keypad_touch"))
     ),
-    ModelSpec("keypad_vision", M.KEYPAD_VISION, VISION_STANDARD_ENTITIES, refresh=read_vision),
-    ModelSpec("keypad_vision_pro", M.KEYPAD_VISION_PRO, VISION_PRO_ENTITIES,
-              refresh=read_vision),
+    *(
+        ModelSpec(type_, model, VISION_ENTITIES, refresh=read_vision)
+        for model, type_ in ((M.KEYPAD_VISION, "keypad_vision"),
+                             (M.KEYPAD_VISION_PRO, "keypad_vision_pro"))
+    ),
 )

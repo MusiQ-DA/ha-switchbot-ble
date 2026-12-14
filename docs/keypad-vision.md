@@ -17,19 +17,18 @@ The Vision family speaks the Keypad / Keypad Touch protocol (`docs/keypad.md`): 
 3. **Fingerprint lockout target** (`keypad_base.py`, shared): the app lifts a fingerprint lockout with `570F5201 05 04`, not `03` (the values are bits: 1 passcode, 2 NFC, 4 fingerprint). Not used by any entity today; it would bite as soon as Vision gets the lockout buttons.
 
 **Mismatches**
-- **Battery.** The app reads the battery from service data `svc[2] & 0x7F` (as for every keypad); we read `mfr[7] & 0x7F`. **(?)** whether both carry the same value.
+- **Battery.** The app reads the battery from service data `svc[2] & 0x7F` (as for every keypad); we used `mfr[7] & 0x7F`. Now `svc[2]` as in the app. **(?)** whether both carry the same value.
 - **Advertisement fields the app does not read:** `mfr[6]` (sequence), `mfr[8]` bit 7 (low temperature), `mfr[12]` bit 3 and bits 0–2 (doorbell and its counter), `mfr[13]` (PIR / radar level and distance). They come from third-party research (see Attribution) and are unconfirmed by the app. **(?)**
 - **Radar on the standard Vision.** The app treats a Keypad Vision with hardware revision 26 or 27 as a "Vision with radar" (one screen also lists 20 **(?)**). We always decode `mfr[13]` bits 0–1 as a PIR level on the standard Vision.
-- **Charging.** The app takes "charging" from `5702` reply[14] `(b & 0x06) >> 1` on every model; the 3-bit value `(b & 0x0E) >> 1` is a charge *type*. We use mask `0x0E` as "charging" on the Vision Pro.
+- **Charging.** The app takes "charging" from `5702` reply[14] `(b & 0x06) >> 1` on every model; the 3-bit value `(b & 0x0E) >> 1` is a charge *type*. We used mask `0x0E` as "charging" on the Vision Pro; now `0x06` on both.
 - **Basic info.** `5702` has the full Keypad layout on the Vision too (`docs/keypad.md`): [3] hardware revision, [5..7] lock button, [8] keypad disabled, [9] tamper alarm on, [10..12] backlight / level / key sound, [13] penalty, [15] "radar/PIR triggers too often" flag. The old note called [9] and [11] unconfirmed.
 - **Recognition trigger "schedule" (3).** It exists in the app ("Custom") on a standard Vision from firmware 15 and on every Vision Pro. Selecting it there also writes a schedule (section 2.3). We show it read-only and refuse it, which is fine, but on firmware < 15 the value cannot occur.
 
 **Missing**
 - History: the same records and frames as the Keypad / Keypad Touch, with face (6) and palm vein (8) sources (section 2.1).
-- Settings the app shows for Vision and Pro: lock button, keypad enabled, tamper alarm, voice language (write), quick unlock (when bound to a lock), recognition schedule, doorbell button binding.
-- Alarms: lift the lockout, cancel the duress alarm, clear the tamper alarm, high temperature (we have the flag).
+- Settings the app shows for Vision and Pro: recognition schedule, doorbell button binding (never sent, section 7). Lock button, keypad enabled, tamper alarm, voice language write and quick unlock are done (section 5).
 - Credentials: passcodes and NFC cards as on the Keypad, plus fingerprints, faces (Vision, Pro) and palm vein (Pro): enrollment, validity, delete, existence check.
-- Daylight saving time rule, face / radar module version (diagnostics).
+- Daylight saving time rule.
 
 ## 1. Identity
 
@@ -183,14 +182,17 @@ Settings replies: section 2.2. All replies start with status `01`; `06` is also 
 | Passcodes, NFC cards | `docs/keypad.md` | panel tabs | periodic codes only from firmware 29 (radar Vision and Pro: 30); `add_password` adds through the same frames |
 | Clock | `57000501` / `57000502` | *Set clock* button, first settings read | as Keypad **(?)** on Vision |
 | Alarms | `570F5201 05/06/03` | lockout / duress / tamper buttons, panel actions | fingerprint lockout `05 04` from the panel |
-| Settings read | `5702`, `570F5301` 08, 0A, 0B, 0C, 0D | sensors / selects | after start-up, every 6 h and with the refresh button; a register that fails keeps its value, the others are read |
+| Settings read | `5702`, `570F5301` 07, 08, 0A, 0B, 0C, 0D, module versions | switches / selects / diagnostics | after start-up, every 6 h and with the refresh button; a register that fails keeps its value, the others are read; a refused 07 (no lock bound) or module version read is not an error |
+| Lock button, keypad enabled, tamper alarm | `570F5201 01/02/03`, values from `5702` | `lock_button_mode` / `lock_button_time`, `keypad_enabled`, `tamper_alarm_enabled` | as Keypad **(?)** on Vision |
+| Quick unlock | `570F5201 07 01/00` + read-back | `quick_unlock` switch | only when `570F5301 07` answers (keypad bound to a lock) **(?)** |
 | Volume | `570F5201 0C` + read-back | voice / signal-tone selects | fw ≥ 18 per channel; fw < 18 one level (`voice_volume`); tested on Vision V28.48 |
 | Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "Custom" (schedule) refused until the schedule is written |
-| Voice language | `570F5301 0D` | sensor | codes 1/2/4/6; hardware 25: 1 Chinese, 2 English |
-| Vision Pro settings | same reads | read-only, disabled by default | never tested |
-| Advertisement | section 4 | battery, charging, alarms, motion, doorbell | battery still from `mfr[7]` **(?)** |
+| Voice language | `570F5201 0D` + read-back | select | codes 1/2/4/6; hardware 25: 1 Chinese, 2 English; a language the unit lacks is refused before sending **(?)** write |
+| Vision Pro settings | same frames | the same selects and switches as the Vision | never tested **(?)**; the 1.1.2 read-only sensors are replaced by selects with the same unique id suffix |
+| Diagnostics | `5702` [3], [15]; `570F530703` / `570F530901` / `570F530803` | `hardware_revision`, `face_module_version`, `radar_version` (disabled by default), `frequent_wakeups` | radar read on Pro fw ≥ 11 and radar Vision (hw 26/27) **(?)** version encodings |
+| Advertisement | section 4 | battery, charging, alarms, motion, doorbell | battery from `svc[2]` as in the app |
 
-Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented yet: lock button / keypad enabled / tamper alarm switches, language write, quick unlock, schedule, daylight saving, face / radar module versions, biometric credentials. Never sent: section 7.
+Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented yet: recognition schedule ("Custom"), daylight saving, biometric credentials. Never sent: section 7.
 
 ## 6. Notes
 

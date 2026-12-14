@@ -33,7 +33,11 @@ class KeypadVision(KeypadVisionBase):
 
     @property
     def periodic_passcode_firmware(self) -> int:
-        return 30 if self.data.get("hardware_revision") in RADAR_HARDWARE else 29
+        return 30 if self.radar_vision else 29
+
+    @property
+    def radar_vision(self) -> bool:
+        return self.data.get("hardware_revision") in RADAR_HARDWARE
 
     @property
     def languages(self) -> dict[int, str]:

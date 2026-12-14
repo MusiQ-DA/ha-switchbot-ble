@@ -198,8 +198,13 @@ entity("select.keypad_vision_demo_detection_sensitivity", "demo-keypad-vision", 
   { options: ["low", "medium", "high"] }, "config", { low: LEVELS.low, medium: LEVELS.medium, high: LEVELS.high });
 entity("select.keypad_vision_demo_detection_trigger", "demo-keypad-vision", ["Recognition trigger", "Wyzwalanie rozpoznawania"], "auto",
   { options: ["auto", "manual", "schedule"] }, "config", { auto: ["Automatic", "Automatyczne"], manual: ["Manual", "Ręczne"], schedule: ["Custom", "Własne"] });
-entity("sensor.keypad_vision_demo_voice_language", "demo-keypad-vision", ["Voice language", "Język głosu"], "english",
-  { device_class: "enum", options: ["english", "japanese", "german", "italian", "chinese"] }, "diagnostic", { english: ["English", "Angielski"] });
+entity("select.keypad_vision_demo_voice_language", "demo-keypad-vision", ["Voice language", "Język komunikatów"], "english",
+  { options: ["english", "japanese", "german", "italian", "chinese"] }, "config",
+  { english: ["English", "Angielski"], japanese: ["Japanese", "Japoński"], german: ["German", "Niemiecki"], italian: ["Italian", "Włoski"], chinese: ["Chinese", "Chiński"] });
+entity("switch.keypad_vision_demo_keypad_enabled", "demo-keypad-vision", ["Keypad enabled", "Klawiatura włączona"], "on", {}, "config");
+entity("switch.keypad_vision_demo_tamper_alarm_enabled", "demo-keypad-vision", ["Tamper alarm", "Alarm sabotażu"], "on", {}, "config");
+entity("switch.keypad_vision_demo_quick_unlock", "demo-keypad-vision", ["Quick unlock", "Szybkie odblokowanie"], "off", {}, "config");
+entity("sensor.keypad_vision_demo_face_module_version", "demo-keypad-vision", ["Face module version", "Wersja modułu rozpoznawania twarzy"], "120305", {}, "diagnostic");
 entity("button.keypad_vision_demo_sync_time", "demo-keypad-vision", ["Set clock", "Ustaw zegar"], now, {}, "config");
 entity("switch.plug_mini_demo", "demo-plug", "", "on");
 entity("sensor.plug_mini_demo_power", "demo-plug", ["Power", "Moc"], "41.2", { device_class: "power", unit_of_measurement: "W" });

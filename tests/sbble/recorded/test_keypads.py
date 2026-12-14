@@ -78,24 +78,34 @@ def test_event_does_not_connect() -> None:
     asyncio.run(go())
 
 
-SETTINGS_REPLIES = [bytes.fromhex(h) for h in ("0103", "0101", "010f", "010103", "0102")]
+SETTINGS = {
+    "570f530107": b"\x01\x01", "570f530108": b"\x01\x03", "570f53010a": b"\x01\x01",
+    "570f53010b": b"\x01\x0f", "570f53010c": b"\x01\x01\x03", "570f53010d": b"\x01\x02",
+    "570f530703": bytes([1, 0, 0, 1, 2, 0, 3, 0, 5]), "570f530901": bytes([1, 0, 1, 2, 3, 4]),
+    "570f530803": b"\x01\x01\x0b",
+}
+
+
+def _keypad_replies(**changes: bytes) -> AsyncMock:
+    """Answers by frame: SETTINGS with ``changes`` (key = frame); b"" refuses."""
+    replies = SETTINGS | {f"570f53{k}": v for k, v in changes.items()}
+    return AsyncMock(side_effect=lambda frame, **_kw: replies[frame.lower()] or b"\x07")
 
 
 @pytest.mark.parametrize("model", VISION, ids=str)
-@pytest.mark.parametrize("hardware", [24, 25])
-def test_vision_settings_refresh(model: Model, hardware: int) -> None:
-    device = _device(model, firmware=2.8, hardware_revision=hardware)
-    device.request = AsyncMock(side_effect=SETTINGS_REPLIES)
+@pytest.mark.parametrize("hardware", [24, 25, 26])
+@pytest.mark.parametrize("firmware", [1.0, 2.8])
+def test_vision_settings_refresh(model: Model, hardware: int, firmware: float) -> None:
+    device = _device(model, firmware=firmware, hardware_revision=hardware)
+    single = model is Model.KEYPAD_VISION and firmware < 1.8  # one volume below firmware 18
+    device.request = _keypad_replies(**({"010c": b"\x01\x02"} if single else {}))
     asyncio.run(device.read_vision_settings())
-    assert sent(device.request) == [
-        "570f530108", "570f53010a", "570f53010b", "570f53010c", "570f53010d",
-    ]
     check([device.data, sent(device.request)])
 
 
 def test_single_volume_below_firmware_18() -> None:
     device = _device(Model.KEYPAD_VISION, firmware=1.7)
-    device.request = AsyncMock(side_effect=[*SETTINGS_REPLIES[:3], b"\x01\x02", b"\x01\x04"])
+    device.request = _keypad_replies(**{"010c": b"\x01\x02"})
     asyncio.run(device.read_vision_settings())
     assert device.data["voice_volume"] == "low" and "signal_tone_volume" not in device.data
     device.request = AsyncMock(side_effect=[b"\x01", b"\x01\x04"])
@@ -108,16 +118,27 @@ def test_single_volume_below_firmware_18() -> None:
 
 def test_failed_group_keeps_values_and_reads_the_rest() -> None:
     device = _device(Model.KEYPAD_VISION, firmware=2.8, voice_volume="low",
-                     signal_tone_volume="high", detection_trigger="manual")
-    # a 2-byte volume reply on firmware 18+ is refused, the trigger read fails
-    device.request = AsyncMock(side_effect=[
-        b"\x01\x03", b"\x09", b"\x01\x0f", b"\x01\x01", b"\x01\x04",
-    ])
-    with pytest.raises(OperationError, match="0a, 0c"):
+                     signal_tone_volume="high", detection_trigger="manual", quick_unlock=True)
+    # a 2-byte volume reply on firmware 18+ is refused, the trigger read fails; a refused
+    # quick unlock read (keypad not bound to a lock) is not an error
+    device.request = _keypad_replies(**{"010a": b"", "010c": b"\x01\x01", "0107": b""})
+    with pytest.raises(OperationError, match=r"0a, 0c failed$"):
         asyncio.run(device.read_vision_settings())
-    assert device.data["voice_volume"] == "low"
+    assert device.data["voice_volume"] == "low" and device.data["quick_unlock"] is True
     assert device.data["detection_trigger"] == "manual"
-    assert device.data["voice_language"] == "german"
+    assert device.data["voice_language"] == "japanese"
+    check([device.data, sent(device.request)])
+
+
+def test_quick_unlock_and_language_writes() -> None:
+    device = _device(Model.KEYPAD_VISION, hardware_revision=25)
+    device.request = AsyncMock(side_effect=[b"\x01", b"\x01\x01", b"\x01", b"\x01\x01"])
+    asyncio.run(device.set_quick_unlock(True))
+    asyncio.run(device.set_voice_language("chinese"))
+    assert sent(device.request) == ["570f52010701", "570f530107", "570f52010d01", "570f53010d"]
+    assert device.data["voice_language"] == "chinese" and device.data["quick_unlock"]
+    with pytest.raises(OperationError):  # no Japanese on hardware 25
+        asyncio.run(device.set_voice_language("japanese"))
     check([device.data, sent(device.request)])
 
 
