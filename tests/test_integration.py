@@ -415,3 +415,36 @@ def test_periodic_settings_read_needs_a_path_and_an_enabled_setting(
         patch.object(coord.er, "async_entries_for_config_entry", return_value=registry),
     ):
         assert coord.SwitchbotDataUpdateCoordinator._settings_wanted(fake) is expected
+
+
+def test_vision_catalog_matches_family_conventions() -> None:
+    from homeassistant.const import Platform
+
+    standard = BY_MODEL[M.KEYPAD_VISION]
+    pro = BY_MODEL[M.KEYPAD_VISION_PRO]
+    assert standard.refresh is not None and pro.refresh is not None
+    assert {item.key for item in standard.items(Platform.SELECT)} == {
+        "voice_volume", "signal_tone_volume", "detection_sensitivity",
+        "detection_trigger", "deactivation_interval",
+    }
+    assert all(item.add == "always" for item in standard.items(Platform.SELECT))
+    assert not pro.items(Platform.SELECT)
+    assert not pro.items(Platform.SWITCH)
+    assert not pro.items(Platform.NUMBER)
+
+    for spec in (standard, pro):
+        refresh = next(item for item in spec.items(Platform.BUTTON)
+                       if item.key == "refresh_settings")
+        assert refresh.uid.format(key=refresh.key, channel=None).endswith("-refresh_settings")
+
+    standard_sensors = {item.key for item in standard.items(Platform.SENSOR)}
+    assert {"backlight_mode", "backlight_level", "voice_language"} <= standard_sensors
+    for spec in (standard, pro):
+        assert "sound_enabled" in {item.key for item in spec.items(Platform.BINARY_SENSOR)}
+    assert not {"voice_volume", "signal_tone_volume", "detection_sensitivity",
+                "detection_trigger", "deactivation_interval"} & standard_sensors
+    pro_sensors = {item.key for item in pro.items(Platform.SENSOR)}
+    assert {"voice_volume", "signal_tone_volume", "detection_sensitivity",
+            "detection_trigger", "deactivation_interval"} <= pro_sensors
+    assert all(not item.entity_registry_enabled_default for item in pro.entities
+               if item.platform != Platform.BUTTON)

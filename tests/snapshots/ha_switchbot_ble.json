@@ -3380,11 +3380,29 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "sound_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "sound_enabled",
+   "unique_id": "aabbccddeeff-sound_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "tamper",
    "entity_registry_enabled_default": true,
    "key": "tamper_alarm",
    "platform": "binary_sensor",
    "unique_id": "aabbccddeeff-tamper_alarm"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "CounterEvent",
@@ -3396,6 +3414,104 @@
    "key": "doorbell",
    "platform": "event",
    "unique_id": "aabbccddeeff-doorbell"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "deactivation_interval",
+   "options": [
+    "0",
+    "15",
+    "30",
+    "5",
+    "60"
+   ],
+   "platform": "select",
+   "translation_key": "deactivation_interval",
+   "unique_id": "aabbccddeeff-deactivation_interval"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "detection_sensitivity",
+   "options": [
+    "high",
+    "low",
+    "medium"
+   ],
+   "platform": "select",
+   "translation_key": "detection_sensitivity",
+   "unique_id": "aabbccddeeff-detection_sensitivity"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "detection_trigger",
+   "options": [
+    "auto",
+    "manual",
+    "schedule"
+   ],
+   "platform": "select",
+   "translation_key": "detection_trigger",
+   "unique_id": "aabbccddeeff-detection_trigger"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "signal_tone_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "mute"
+   ],
+   "platform": "select",
+   "translation_key": "signal_tone_volume",
+   "unique_id": "aabbccddeeff-signal_tone_volume"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "voice_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "mute"
+   ],
+   "platform": "select",
+   "translation_key": "voice_volume",
+   "unique_id": "aabbccddeeff-voice_volume"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "backlight_level",
+   "platform": "sensor",
+   "translation_key": "backlight_level",
+   "unique_id": "aabbccddeeff-backlight_level"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "backlight_mode",
+   "options": [
+    "auto",
+    "off",
+    "on"
+   ],
+   "platform": "sensor",
+   "translation_key": "backlight_mode",
+   "unique_id": "aabbccddeeff-backlight_mode"
   },
   {
    "class": "DescribedSensor",
@@ -3428,6 +3544,22 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "voice_language",
+   "options": [
+    "english",
+    "french",
+    "german",
+    "italian"
+   ],
+   "platform": "sensor",
+   "translation_key": "voice_language",
+   "unique_id": "aabbccddeeff-voice_language"
   }
  ],
  "keypad_vision_pro": [
@@ -3480,11 +3612,29 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "sound_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "sound_enabled",
+   "unique_id": "aabbccddeeff-sound_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "tamper",
    "entity_registry_enabled_default": true,
    "key": "tamper_alarm",
    "platform": "binary_sensor",
    "unique_id": "aabbccddeeff-tamper_alarm"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "CounterEvent",
@@ -3499,6 +3649,30 @@
   },
   {
    "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "backlight_level",
+   "platform": "sensor",
+   "translation_key": "backlight_level",
+   "unique_id": "aabbccddeeff-backlight_level"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "backlight_mode",
+   "options": [
+    "auto",
+    "off",
+    "on"
+   ],
+   "platform": "sensor",
+   "translation_key": "backlight_mode",
+   "unique_id": "aabbccddeeff-backlight_mode"
+  },
+  {
+   "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -3507,6 +3681,47 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "deactivation_interval",
+   "native_unit_of_measurement": "s",
+   "platform": "sensor",
+   "translation_key": "deactivation_interval",
+   "unique_id": "aabbccddeeff-deactivation_interval"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "detection_sensitivity",
+   "options": [
+    "high",
+    "low",
+    "medium"
+   ],
+   "platform": "sensor",
+   "translation_key": "detection_sensitivity",
+   "unique_id": "aabbccddeeff-detection_sensitivity"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "detection_trigger",
+   "options": [
+    "auto",
+    "manual",
+    "schedule"
+   ],
+   "platform": "sensor",
+   "translation_key": "detection_trigger",
+   "unique_id": "aabbccddeeff-detection_trigger"
   },
   {
    "class": "DescribedSensor",
@@ -3537,6 +3752,54 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "signal_tone_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "mute"
+   ],
+   "platform": "sensor",
+   "translation_key": "signal_tone_volume",
+   "unique_id": "aabbccddeeff-signal_tone_volume"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "voice_language",
+   "options": [
+    "english",
+    "french",
+    "german",
+    "italian"
+   ],
+   "platform": "sensor",
+   "translation_key": "voice_language",
+   "unique_id": "aabbccddeeff-voice_language"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "voice_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "mute"
+   ],
+   "platform": "sensor",
+   "translation_key": "voice_volume",
+   "unique_id": "aabbccddeeff-voice_volume"
   }
  ],
  "leak": [

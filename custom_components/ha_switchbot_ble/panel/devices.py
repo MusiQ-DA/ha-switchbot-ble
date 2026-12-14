@@ -37,7 +37,8 @@ def _kind(entry: ConfigEntry) -> str:
                                         Platform.CLIMATE, Platform.FAN})),
         ("light", Platform.LIGHT in platforms),
         ("switch", Platform.SWITCH in platforms),
-        ("sensor", platforms <= {Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT}),
+        ("sensor", platforms <= {Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT,
+                                Platform.SELECT, Platform.BUTTON}),
     ):
         if matches:
             return kind

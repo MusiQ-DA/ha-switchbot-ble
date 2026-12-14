@@ -5,19 +5,30 @@ Passcode and NFC card management is in panel/keypad.py (the panel's Keypad tab).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
+
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import UnitOfTime
 
 from ..entity import ButtonDesc, EventDesc
 from ..event import HistoryEvent
 from ..sbble import Model as M
 from ..sbble.devices.keypads.keypad_base import BACKLIGHT_MODES, LOCK_BUTTON_MODES, KeypadBase
 from ..sbble.devices.keypads.keypad_history import KEYPAD_EVENT_TYPES
+from ..sbble.devices.keypads.keypad_vision_base import (
+    VISION_DETECTION_OPTIONS,
+    VISION_VOLUME_LEVELS,
+)
 from ..storage import entry_store
 from .base import (
     CONFIG,
     ModelSpec,
+    always,
+    binary,
     diag,
     dynamic,
+    enum,
     keyed,
     problem,
     setting_number,
@@ -93,14 +104,67 @@ ENTITIES = (
     ),
 )
 
+async def read_vision(device, _first: bool = False) -> None:
+    await device.read_vision_settings()
+
+
+VISION_READ_ONLY = dynamic(
+    enum("backlight_mode", ("off", "auto", "on")),
+    diag("backlight_level"),
+    binary("sound_enabled"),
+    enum("voice_language", ("english", "german", "french", "italian")),
+)
+VISION_STANDARD_READ_ONLY = tuple(
+    replace(item, entity_registry_enabled_default=False)
+    if item.key in {"backlight_mode", "backlight_level", "sound_enabled"} else item
+    for item in VISION_READ_ONLY
+)
+# The scheduler needs an enabled control in the registry before the first read.
+VISION_STANDARD_CONTROLS = always(
+    setting_select(
+        "voice_volume", VISION_VOLUME_LEVELS,
+        lambda d, v: d.set_vision_volume("voice_volume", v),
+    ),
+    setting_select(
+        "signal_tone_volume", VISION_VOLUME_LEVELS,
+        lambda d, v: d.set_vision_volume("signal_tone_volume", v),
+    ),
+    setting_select(
+        "detection_sensitivity", tuple(VISION_DETECTION_OPTIONS["detection_sensitivity"]),
+        lambda d, v: d.set_vision_detection("detection_sensitivity", v),
+    ),
+    setting_select(
+        "detection_trigger", tuple(VISION_DETECTION_OPTIONS["detection_trigger"]),
+        lambda d, v: d.set_vision_detection("detection_trigger", v),
+    ),
+    setting_select(
+        "deactivation_interval", tuple(VISION_DETECTION_OPTIONS["deactivation_interval"]),
+        lambda d, v: d.set_vision_detection("deactivation_interval", v),
+        value_fn=lambda _d, value: str(value) if value is not None else None,
+    ),
+)
+VISION_STANDARD_ENTITIES = VISION_STANDARD_CONTROLS + VISION_STANDARD_READ_ONLY
+VISION_PRO_READ_ENTITIES = VISION_READ_ONLY + dynamic(
+    enum("detection_sensitivity", tuple(VISION_DETECTION_OPTIONS["detection_sensitivity"])),
+    enum("detection_trigger", tuple(VISION_DETECTION_OPTIONS["detection_trigger"])),
+    diag("deactivation_interval", device_class=SensorDeviceClass.DURATION,
+         native_unit_of_measurement=UnitOfTime.SECONDS),
+    enum("voice_volume", VISION_VOLUME_LEVELS),
+    enum("signal_tone_volume", VISION_VOLUME_LEVELS),
+)
+VISION_PRO_ENTITIES = tuple(
+    replace(item, entity_registry_enabled_default=False)
+    for item in VISION_PRO_READ_ENTITIES
+)
+
+
 SPECS = (
     *(
         ModelSpec(type_, model, ENTITIES, refresh=read_keypad)
         for model, type_ in ((M.KEYPAD, "keypad"), (M.KEYPAD_TOUCH, "keypad_touch"))
     ),
-    *(
-        ModelSpec(type_, model)
-        for model, type_ in ((M.KEYPAD_VISION, "keypad_vision"),
-                             (M.KEYPAD_VISION_PRO, "keypad_vision_pro"))
-    ),
+    ModelSpec("keypad_vision", M.KEYPAD_VISION, VISION_STANDARD_ENTITIES,
+              refresh=read_vision),
+    ModelSpec("keypad_vision_pro", M.KEYPAD_VISION_PRO, VISION_PRO_ENTITIES,
+              refresh=read_vision),
 )

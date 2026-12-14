@@ -387,8 +387,13 @@
   "tamper_alarm_enabled"
  ],
  "keypad_vision": [
+  "backlight_level",
+  "backlight_mode",
   "battery",
   "battery_charging",
+  "deactivation_interval",
+  "detection_sensitivity",
+  "detection_trigger",
   "doorbell",
   "doorbell_seq",
   "duress_alarm",
@@ -397,11 +402,20 @@
   "low_temperature",
   "pir_triggered_level",
   "sequence_number",
-  "tamper_alarm"
+  "signal_tone_volume",
+  "sound_enabled",
+  "tamper_alarm",
+  "voice_language",
+  "voice_volume"
  ],
  "keypad_vision_pro": [
+  "backlight_level",
+  "backlight_mode",
   "battery",
   "battery_charging",
+  "deactivation_interval",
+  "detection_sensitivity",
+  "detection_trigger",
   "doorbell",
   "doorbell_seq",
   "duress_alarm",
@@ -411,7 +425,11 @@
   "radar_triggered_distance",
   "radar_triggered_level",
   "sequence_number",
-  "tamper_alarm"
+  "signal_tone_volume",
+  "sound_enabled",
+  "tamper_alarm",
+  "voice_language",
+  "voice_volume"
  ],
  "leak": [
   "alarm_active",
