@@ -1,123 +1,225 @@
-# SwitchBot Keypad Vision: protocol notes
+# SwitchBot Keypad Vision / Keypad Vision Pro: app protocol
 
-Product: Keypad Vision and Keypad Vision Pro. Physical testing was performed on a standard Keypad Vision, firmware V28.48, on 11 December 2026. The Vision Pro protocol remains reference-only.
+Products: Keypad Vision (face + fingerprint + passcode + NFC) and Keypad Vision Pro (adds palm vein and a radar). Source: the SwitchBot app 10.12 (2026-12-14), plus the hardware tests of the settings read/write on a standard Keypad Vision, firmware V28.48 (2026-12-11). Nothing else in this note has been tried on a real device; the Vision Pro has never been tested. **(?)** marks unconfirmed items.
+
+The Vision family speaks the Keypad / Keypad Touch protocol (`docs/keypad.md`): the same encryption, basic info, history, passcode and NFC frames. This note lists only what is different or extra, and refers to `docs/keypad.md` for the rest.
 
 **Our code:**
+- Library: `sbble/devices/keypads/` (`keypad_vision_base.py`, `keypad_vision.py`, `keypad_vision_pro.py`; shared with the Keypad: `keypad_base.py`, `keypad_history.py`).
+- Integration: `catalog/keypad.py` (Vision settings; no history, no credentials).
 
-- Library: `sbble/devices/keypads/keypad_vision_base.py`
-- Integration: `catalog/keypad.py`
+## Summary: our code against the app
+
+**Bugs**
+1. **Voice language codes.** The app uses 1 English, 2 Japanese, 4 German, 6 Italian. On a standard Vision with hardware revision 25 (`5702` reply[3]) the table is 1 Chinese, 2 English, 4 German, 6 Italian. We decode only 1 English / 4 German and offer a `french` option that does not exist.
+2. **Volume on older firmware.** A standard Vision below firmware 18 has one volume only: read `570F5301 0C` → reply[1], write `570F5201 0C <level>` without a channel byte. We require a 3-byte reply, so on such a device the volume read fails and with it the whole settings refresh (one failing group aborts `read_vision_settings`).
+3. **Fingerprint lockout target** (`keypad_base.py`, shared): the app lifts a fingerprint lockout with `570F5201 05 04`, not `03` (the values are bits: 1 passcode, 2 NFC, 4 fingerprint). Not used by any entity today; it would bite as soon as Vision gets the lockout buttons.
+
+**Mismatches**
+- **Battery.** The app reads the battery from service data `svc[2] & 0x7F` (as for every keypad); we read `mfr[7] & 0x7F`. **(?)** whether both carry the same value.
+- **Advertisement fields the app does not read:** `mfr[6]` (sequence), `mfr[8]` bit 7 (low temperature), `mfr[12]` bit 3 and bits 0–2 (doorbell and its counter), `mfr[13]` (PIR / radar level and distance). They come from third-party research (see Attribution) and are unconfirmed by the app. **(?)**
+- **Radar on the standard Vision.** The app treats a Keypad Vision with hardware revision 26 or 27 as a "Vision with radar" (one screen also lists 20 **(?)**). We always decode `mfr[13]` bits 0–1 as a PIR level on the standard Vision.
+- **Charging.** The app takes "charging" from `5702` reply[14] `(b & 0x06) >> 1` on every model; the 3-bit value `(b & 0x0E) >> 1` is a charge *type*. We use mask `0x0E` as "charging" on the Vision Pro.
+- **Basic info.** `5702` has the full Keypad layout on the Vision too (`docs/keypad.md`): [3] hardware revision, [5..7] lock button, [8] keypad disabled, [9] tamper alarm on, [10..12] backlight / level / key sound, [13] penalty, [15] "radar/PIR triggers too often" flag. The old note called [9] and [11] unconfirmed.
+- **Recognition trigger "schedule" (3).** It exists in the app ("Custom") on a standard Vision from firmware 15 and on every Vision Pro. Selecting it there also writes a schedule (section 2.3). We show it read-only and refuse it, which is fine, but on firmware < 15 the value cannot occur.
+
+**Missing**
+- History: the same records and frames as the Keypad / Keypad Touch, with face (6) and palm vein (8) sources (section 2.1).
+- Settings the app shows for Vision and Pro: lock button, keypad enabled, tamper alarm, voice language (write), quick unlock (when bound to a lock), recognition schedule, doorbell button binding.
+- Alarms: lift the lockout, cancel the duress alarm, clear the tamper alarm, high temperature (we have the flag).
+- Credentials: passcodes and NFC cards as on the Keypad, plus fingerprints, faces (Vision, Pro) and palm vein (Pro): enrollment, validity, delete, existence check.
+- Daylight saving time rule, face / radar module version (diagnostics).
 
 ## 1. Identity
 
-Both devices use encrypted BLE commands. The Vision Pro shares the standard Vision advertisement and settings read protocol in the available references, but it has not been physically validated here.
+| Model | Service data | Product id `svc[4..6]` | Pairing |
+|---|---|---|---|
+| Keypad Vision | `svc[0] & 0x7F == 0` | `11 03 78` (1115000) | `svc[3] & 1` |
+| Keypad Vision Pro | `svc[0] & 0x7F == 0` | `11 51 98` (1135000) | `svc[3] & 1` |
 
-Sources include the SwitchBot BLE device documentation, PySwitchbot's Vision implementation and tests, and Aggro600's MIT-licensed Keypad Vision protocol research. The latter's license attribution is retained in the repository.
+Variants the app tells apart (from `5702`: [2] firmware, [3] hardware revision):
 
-## 2. Commands
-
-### Settings refresh
-
-The settings read uses six fixed groups. Reads use the default retries from `Device.request()`. Setting writes are sent once. A failed reply raises `OperationError`; values not returned by a successful read remain unchanged in the device data.
-
-| Frame | Used for |
+| Condition | Effect in the app |
 |---|---|
-| `570F5301 04` | Backlight mode, brightness and key tone |
-| `570F5301 08` | Recognition sensitivity |
-| `570F5301 0A` | Recognition trigger |
-| `570F5301 0B` | Deactivation interval |
-| `570F5301 0C` | Voice and signal tone volume |
-| `570F5301 0D` | Voice language |
+| Vision, hardware 25 | voice language table starts with Chinese |
+| Vision, hardware 26 / 27 | "Vision with radar": radar module, radar firmware, no charge-limit notice |
+| Vision firmware ≥ 13, Pro | doorbell button settings |
+| Vision firmware ≥ 15, Pro | recognition schedule ("Custom" trigger) |
+| Vision firmware ≥ 18, Pro | separate voice and signal-tone volume |
+| Vision firmware ≥ 24, Pro firmware ≥ 11 | recognition falls back to manual at ≤ 20 % battery (app notice) |
+| Vision firmware ≥ 29 (≥ 30 radar Vision), Pro firmware ≥ 30 | periodic passcodes |
+| Vision firmware ≥ 30, Pro | new daylight saving command (`570F520A`) |
+| Pro firmware ≥ 11 | radar |
 
-A supported write first reads the relevant fields, sends one write frame with retries disabled, then reads back and compares the values. The standard Vision supports the volume and recognition writes below. A schedule-active recognition trigger blocks recognition writes. Vision Pro write entities are not registered.
+Encryption and key: as for the Keypad. The app sends every frame encrypted with the device's own key, fetched from the account like a lock's key, and talks to the keypad directly. When the keypad is not in Bluetooth range the app reads the history from the cloud (uploaded by a hub) instead.
 
-### Volume
+## 2. Commands (plaintext, before encryption)
 
-| Frame | Used for |
+Every frame of `docs/keypad.md` section 3 applies (time, settings `570F5201 01..06`, passcodes, NFC cards, history). Additions and differences:
+
+### 2.1 History
+
+Identical to the Keypad: `57001401 TTTTTTTT` sets the cursor (Unix seconds), then each `57001403` returns one record, newest first. The app opens the log page with the cursor at "now" and reads up to 20 records; "load more" sets the cursor to the oldest record's time and reads 20 more. It reads the history only on that page; nothing in the advertisement triggers a read. A reply that is all zeros after the status byte, or `FF FF FF` in [8..10], ends the read.
+
+| Byte | Meaning |
 |---|---|
-| `570F5201 0C <level> 02` | Voice volume |
-| `570F5201 0C <level> 01` | Signal tone volume |
+| [3..6] | time, Unix seconds BE |
+| [7] | record number |
+| [8] | source |
+| [9] | action |
+| [10] | value |
 
-Level bytes are 1 mute, 2 low, 3 medium and 4 high.
+| Source | Meaning | Actions | Value |
+|---|---|---|---|
+| 1 / 2 / 3 / 6 / 8 | passcode / NFC card / fingerprint / face / palm vein | 0 unlocked, 1 unlock failed, 2 verification failed (unknown credential), 3 expired credential | credential slot; 255 unknown; 10 test passcode |
+| 4 | lock button | 0 locked, 1 lock failed | |
+| 5 | alarm | 0 low battery, 1 locked out (value 1 passcode, 2 NFC, 3 fingerprint), 2 tamper | |
+| 7 | doorbell button | 0 rang, 1 ran a scene | |
 
-### Recognition
+The app names a credential by looking up (category, slot, time) in the cloud key list; the keypad stores no names.
 
-| Register | Setting | Values |
-|---|---|---|
-| `08` | Sensitivity | 1 low, 2 medium, 3 high |
-| `0A` | Trigger | 1 auto, 2 manual, 3 schedule |
-| `0B` | Deactivation interval | 0, 5, 15, 30 or 60 seconds |
+### 2.2 Settings (`570F5201 <reg> …` write, `570F5301 <reg>` read, reply[0] = 1 on success)
 
-The trigger select deliberately displays Schedule when the device reports it. Choosing Schedule is rejected. Custom schedules remain managed in the SwitchBot app.
+| Reg | Setting | Write payload | Read reply | Notes |
+|---|---|---|---|---|
+| `01` | lock button | `M [SSSS]` (1 off, 2 always, 3 timed + seconds) | [1] mode | as Keypad; shown for Vision |
+| `02` | keypad enabled | 1 enabled / 2 disabled | [1] | as Keypad |
+| `03` | tamper alarm | 1 off / 2 on / 3 clear active alarm | [1] | as Keypad |
+| `04` | backlight, level, key sound | `MODE LEVEL SOUND` | [1..3] | **hidden** in the app for Vision / Pro **(?)** |
+| `05` | lift lockout | 1 passcode / 2 NFC / 4 fingerprint | | |
+| `06` | cancel duress alarm | `01` | | |
+| `07` | quick unlock | 1 on / 0 off | [1] ≠ 0 | only while bound to a lock |
+| `08` | recognition sensitivity | 1 low / 2 medium / 3 high | [1] | the Pro uses the same registers for palm vein recognition **(?)** whether they also cover its face reader |
+| `09` | doorbell button binding | see below | | Vision fw ≥ 13, Pro |
+| `0A` | recognition trigger | 1 auto / 2 manual / 3 custom (schedule) | [1] | 3 only fw ≥ 15 / Pro |
+| `0B` | deactivation interval | seconds: 0, 5, 15, 30, 60 | [1] | |
+| `0C` | volume (fw ≥ 18, Pro) | `LEVEL CH` (CH 2 voice, 1 signal tone) | [1] voice, [2] signal tone | level 1 mute … 4 high |
+| `0C` | volume (fw < 18) | `LEVEL` | [1] | single volume |
+| `0D` | voice language | code | [1] | 1 English (Chinese on hw 25), 2 Japanese (English on hw 25), 4 German, 6 Italian |
 
-### Basic information and passcodes
+Doorbell button (`09`): `570F5201 09 02 FUNC TYPE` binds the button to a function (1 device, 2 scene) and a device type, `570F5201 09 01 01 IDX` clears one bound device, `570F5201 09 01 00 00` clears all. The bound device or scene is kept in the cloud **(?)**; leave this to the app.
 
-`5702` reads basic information. The existing passcode command uses
-`570F5202 02` with payload `FF 00 <length> <digits>`, split into packets by
-the shared keypad helper. Passcode writes are outside this settings change.
+### 2.3 Recognition schedule ("Custom" trigger)
+
+Generic schedule frames (shared with other devices). Times are **UTC** on the device; the app converts from local time and shifts the weekdays when the UTC hour crosses midnight.
+
+| Frame | Meaning |
+|---|---|
+| `57004F01` | number of periods → reply[1] |
+| `57004F (n<<4 \| 2)` | read period n: [1] bit 7 enabled **(?)**, [2] bit 7 one-time, bits 6..0 Monday..Sunday, [3] hour, [4] minute, [5..6] duration in minutes BE |
+| `57004E01 N` | set the number of periods (0 deletes all) |
+| `57004E (n<<4 \| 2) EN DAYS HH MM DDDD` | write period n: EN 1/0, DAYS as above (`0x80` = once), UTC start, duration |
+
+Enabled is written as 0/1 but read from bit 7 **(?)**. The app refuses "Custom" without at least one enabled period, writes the periods first and then `570F5201 0A 03`. It remembers the last non-custom choice in the cloud.
+
+### 2.4 Credentials
+
+Passcodes and NFC cards: `docs/keypad.md`. Extras:
+
+| Frame | Meaning |
+|---|---|
+| `570F520308 TYPE 02` | start NFC enrollment, overwriting an existing card ("force") |
+| `570F530302 IDX` / `570F520302 …` | read / copy NFC card data (copy a card from another device) |
+| `570F520401 TYPE 02 E` | start fingerprint enrollment; TYPE 0 permanent, 1 time-limited, 2 duress; E 1 = "enhanced" |
+| `570F520402 IDX START END` | fingerprint validity (u32 BE UTC seconds) |
+| `570F520403 IDX` / `…05 IDX` / `…06` | delete / confirm / leave enrollment |
+| `570F530401 IDX` | does the fingerprint exist (reply[0] == 2: no) |
+| `570F520501 TYPE 02` | start **face** enrollment; TYPE 0 permanent, 1 time-limited; reply[1] = slot |
+| `570F520502 IDX START END` | face validity |
+| `570F520503 IDX` / `…05 IDX` / `…06` | delete / confirm (reply[2] == 2: confirmation timed out) / leave enrollment |
+| `570F520507 1/2` | enter / leave face test mode |
+| `570F530501 IDX` | does the face exist |
+| `570F5206 01..07`, `570F530601 IDX` | the same for **palm vein** (Pro) |
+| `570F530106` | enrollment status, polled once per second |
+
+Enrollment status (`570F530106`): [1] passcode, [2] NFC, [3] low nibble fingerprint status, high nibble fingerprint step; [5] face / palm status (0 in progress, 1 success, 2 failed, 3 already enrolled, 4 timeout); [6] hint while in progress (1 no face, 7 move further away, 18/19 clean the camera, 20 turn right, 21 turn left, …); [7] test mode result (0 in progress, 1 success, 2 failed, 10 app timeout).
+
+Faces, fingerprints and palms are enrolled on the device: the user stands at the keypad while the app polls. The credential list (slots, names, types, validity) lives only in the cloud; the device answers only "does slot N exist".
+
+`570F530100` returns credential counts on the Keypad (passcodes, cards, fingerprints, duress passcodes, duress fingerprints). **(?)** whether the Vision adds faces / palms.
+
+### 2.5 Other
+
+| Frame | Meaning |
+|---|---|
+| `57000501 00000000 TTTTTTTT` | set UTC time (as Keypad) |
+| `57000502 HH MM` | time zone (as Keypad) |
+| `570F5209 …` / `570F520A …` | daylight saving rule: `01 M D H MIN M D H MIN OFFSET(u16)` (start, end, offset), all zeros = none. `0A` on Vision fw ≥ 30 and Pro, `09` otherwise. Time base and offset unit **(?)** |
+| `570F530703` | face module version (reply[1..]) |
+| `570F530901` | face module version on a radar Vision (hw 26/27) |
+| `570F530803` | radar module version, reply[1..2] BE |
 
 ## 3. Read reply layouts
 
-For the `5702` reply, `reply[1] & 0x7F` is battery percentage,
-`reply[2] / 10` is firmware, and `reply[14]` carries the charging bits
-(mask `0x06` for Vision and `0x0E` for Vision Pro). Earlier code
-interpreted bytes 9 and 11 as tamper-alarm enablement and backlight level.
-Those meanings are unconfirmed in this reply and upstream no longer decodes them.
+`5702` basic info (same as Keypad): [1] & 0x7F battery, [2] firmware, [3] hardware revision, [4] fingerprint reader, [5] lock button mode, [6..7] its time, [8] 2 = keypad disabled, [9] 2 = tamper alarm on, [10] backlight 1/2/3, [11] level, [12] 2 = key sound on, [13] penalty state, [14] bits 1–2 charge mode (≠ 0 charging), bits 1–3 charge type, [15] > 0: recognition triggers too often (app shows a tip).
 
-All replies begin with status byte `01`. The following field bytes are used:
-
-| Read group | Fields |
-|---|---|
-| Backlight | `reply[1]`: mode (1 off, 2 auto, 3 on); `reply[2]`: brightness; `reply[3]`: key tone (1 off, 2 on) |
-| Sensitivity | `reply[1]`: low, medium or high |
-| Trigger | `reply[1]`: auto, manual or schedule |
-| Interval | `reply[1]`: zero or a supported interval |
-| Volume | `reply[1]`: voice; `reply[2]`: signal tone; each uses 1 mute through 4 high |
-| Language | `reply[1]`: observed values 1 English and 4 German |
-
-Replies shorter than the documented group length or with a non-success status are rejected. Unknown field values remain unknown; the integration does not clamp or infer them.
+Settings replies: section 2.2. All replies start with status `01`; `06` is also a success for some writes.
 
 ## 4. Advertisement
 
-| Field | Location |
-|---|---|
-| Sequence number | `mfr[6]` |
-| Battery and charging | `mfr[7]`: low seven bits battery; bit 7 charging |
-| Lockout, tamper, duress and temperature flags | `mfr[8]`: bit 0 lockout, bit 1 tamper, bit 2 duress, bit 6 high temperature, bit 7 low temperature |
-| Doorbell and counter | `mfr[12]`: bit 3 doorbell; low three bits counter |
-| Motion | `mfr[13]`: bits 0–1 PIR level on Vision or radar level on Pro; Pro bits 2–3 are radar distance |
+| Field | Location | App |
+|---|---|---|
+| battery | `svc[2] & 0x7F` | yes |
+| pairing | `svc[3] & 1` | yes |
+| sequence | `mfr[6]` | no **(?)** |
+| charging | `mfr[7]` bit 7 | yes |
+| battery (copy) | `mfr[7] & 0x7F` | no **(?)** |
+| lockout / tamper / duress | `mfr[8]` bits 0 / 1 / 2 | yes |
+| high temperature (recognition paused) | `mfr[8]` bit 6 | yes (Vision and Pro) |
+| low temperature | `mfr[8]` bit 7 | no **(?)** |
+| duress by passcode / NFC / fingerprint | `mfr[9]` bits 0 / 1 / 2 (while duress) | yes |
+| passcode / NFC / fingerprint locked out | `mfr[9]` bits 4 / 5 / 6 (while lockout) | yes |
+| doorbell, counter | `mfr[12]` bit 3, bits 0–2 | no **(?)** |
+| charge type | `(mfr[12] >> 4) & 7` | yes |
+| PIR level (Vision) / radar level + distance (Pro) | `mfr[13]` bits 0–1 / 2–3 | no **(?)** |
 
 ## 5. What ha_switchbot_ble does
 
-| Feature | Source | Home Assistant entity or behaviour | Notes |
+| Feature | Source | Entity | Notes |
 |---|---|---|---|
-| Settings read | Six BLE read groups | Read-only values and supported settings | Standard Vision refreshes after startup and every six hours when an enabled control and a BLE path are available |
-| Volume | Read, one write, readback | Voice volume and signal tone volume selects | Physically exercised on standard Vision |
-| Recognition | Read, one write, readback | Sensitivity, trigger and interval selects | Writes blocked while the trigger reports schedule |
-| Vision Pro settings | Shared read protocol | Read-only diagnostic values and refresh button | The standard button reads Pro settings on demand. Pro has no write controls. |
+| Settings read | `570F5301` 04, 08, 0A, 0B, 0C, 0D | sensors / selects | standard Vision after start-up, every 6 h and with the refresh button |
+| Volume | `570F5201 0C` + read-back | voice / signal-tone selects | tested on Vision V28.48; fails on fw < 18 (bug 2) |
+| Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "schedule" read-only |
+| Vision Pro | same reads | read-only, disabled by default | never tested |
+| Advertisement | section 4 | battery, charging, alarms, motion, doorbell | |
 
-Backlight, brightness and key tone are kept disabled by default because they are not confirmed as user-facing settings on the standard Vision. Voice language is read-only.
+Not implemented: history, credentials, lock button / keypad enabled / tamper alarm, lockout and duress buttons, language write, schedule, quick unlock, doorbell binding, daylight saving.
 
 ## 6. Notes
 
-On standard Vision V28.48, the owner confirmed the six app-visible settings through official app changes, completed four volume write-and-restore transactions, and completed six recognition write-and-restore transactions. Supported recognition values were read-validated, including the zero-second interval. Normal face, fingerprint and passcode access was checked after the trials; original settings were restored.
+On standard Vision V28.48 the contributor confirmed the six app-visible settings through changes in the official app, completed four volume write-and-restore and six recognition write-and-restore transactions, and checked face, fingerprint and passcode access afterwards. One Low→Mute volume write was not applied the first time and worked on retry (one-off). A history read on the same keypad matched the app's Activity list, including face and fingerprint unlocks, a failed fingerprint verification and keypad locking (GitHub issue #10).
 
-The Vision Pro has not been physically tested. Its read protocol is supported by references and offline tests only. Physical reliability over time and every possible write value remain outside the evidence gathered so far.
+Backlight, brightness and key tone (register `04`) are hidden in the app for both Vision models; we keep those entities disabled by default.
 
-No credentials, access history, alarms, lock operation or custom schedules are changed by these settings methods.
+## 7. Dangerous commands (never send)
 
-## 7. Dangerous commands
-
-No pairing, credential, alarm, reset, firmware or OTA command is implemented by this settings feature.
+- `57000D04` factory reset; `5704` enter firmware update.
+- Face and radar module updates: `570F5207 02 …`, `570F5208 02 …`, `570F5307 01/02`, `570F5308 01`.
+- Lock pairing and unpairing: `570603`, `570601 …`, `570F2002/2003/2004 …` (needs the cloud link key; can leave the lock without its keypad).
+- Doorbell binding (`570F5201 09 …`) and cloud-only registration of a lost keypad.
 
 ## 8. Open questions
 
-- Validate the shared reads on physical Vision Pro hardware before enabling any Pro write.
-- Confirm any additional voice-language codes on a real device before decoding them.
-- Continue long-term reliability observation for repeated settings reads and writes.
+- Does `mfr[6]` change on every history record (it is our only history trigger on the Keypad too)?
+- Is `mfr[7] & 0x7F` the same battery as `svc[2] & 0x7F`?
+- Radar Vision (hw 26/27): is `mfr[13]` a radar level there? Is hardware 20 a radar Vision?
+- `570F530100` on Vision / Pro: are faces and palms counted, at which bytes?
+- Schedule read: enabled at [1] bit 7 or [1] == 1?
+- Daylight saving: local or UTC times, offset in minutes or seconds?
+- Vision Pro: everything.
+
+### What a Vision owner could verify on hardware
+
+1. With the history read: does `mfr[6]` change after a face unlock, a fingerprint unlock, a wrong fingerprint, an NFC unlock, a keypad lock and a doorbell press? Do the records keep the source codes of section 2.1 (NFC = 2)?
+2. `5702` reply: hardware revision [3], [9] and [11..13], [15]; does `svc[2]` equal `mfr[7] & 0x7F`?
+3. `570F530100` reply with a known number of passcodes, cards, fingerprints and faces.
+4. `570F5301 01`, `02`, `03` replies (lock button, keypad enabled, tamper alarm) against the app.
+5. Voice language read after switching the app to each language.
+6. With "Custom" recognition in the app: `570F5301 0A` = 3? `57004F01` and `57004F02` replies against the periods shown in the app (and the time zone).
 
 ## Attribution
 
-Protocol reference from Aggro600/SwitchBot-Keypad-Manager. The following
+Protocol reference for the settings frames from Aggro600/SwitchBot-Keypad-Manager. The following
 upstream MIT notice is retained:
 
 MIT License
