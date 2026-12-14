@@ -3351,6 +3351,15 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": false,
+   "key": "fingerprint_locked_out",
+   "platform": "binary_sensor",
+   "translation_key": "fingerprint_locked_out",
+   "unique_id": "aabbccddeeff-fingerprint_locked_out"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "heat",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -3363,7 +3372,7 @@
    "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_registry_enabled_default": true,
-   "key": "lockout_alarm",
+   "key": "lockout",
    "platform": "binary_sensor",
    "translation_key": "lockout_alarm",
    "unique_id": "aabbccddeeff-lockout_alarm"
@@ -3380,12 +3389,21 @@
   },
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
+   "device_class": "problem",
    "entity_registry_enabled_default": false,
-   "key": "sound_enabled",
+   "key": "nfc_locked_out",
    "platform": "binary_sensor",
-   "translation_key": "sound_enabled",
-   "unique_id": "aabbccddeeff-sound_enabled"
+   "translation_key": "nfc_locked_out",
+   "unique_id": "aabbccddeeff-nfc_locked_out"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": false,
+   "key": "passcode_locked_out",
+   "platform": "binary_sensor",
+   "translation_key": "passcode_locked_out",
+   "unique_id": "aabbccddeeff-passcode_locked_out"
   },
   {
    "class": "DescribedBinarySensor",
@@ -3397,12 +3415,57 @@
   },
   {
    "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cancel_duress_alarm",
+   "platform": "button",
+   "translation_key": "cancel_duress_alarm",
+   "unique_id": "aabbccddeeff-cancel_duress_alarm"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cancel_nfc_lockout",
+   "platform": "button",
+   "translation_key": "cancel_nfc_lockout",
+   "unique_id": "aabbccddeeff-cancel_nfc_lockout"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cancel_passcode_lockout",
+   "platform": "button",
+   "translation_key": "cancel_passcode_lockout",
+   "unique_id": "aabbccddeeff-cancel_passcode_lockout"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "clear_tamper_alarm",
+   "platform": "button",
+   "translation_key": "clear_tamper_alarm",
+   "unique_id": "aabbccddeeff-clear_tamper_alarm"
+  },
+  {
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
    "key": "refresh_settings",
    "platform": "button",
    "translation_key": "refresh_settings",
    "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sync_time",
+   "platform": "button",
+   "translation_key": "sync_time",
+   "unique_id": "aabbccddeeff-sync_time"
   },
   {
    "class": "CounterEvent",
@@ -3414,6 +3477,28 @@
    "key": "doorbell",
    "platform": "event",
    "unique_id": "aabbccddeeff-doorbell"
+  },
+  {
+   "class": "HistoryEvent",
+   "entity_registry_enabled_default": true,
+   "event_types": [
+    "doorbell",
+    "doorbell_scene",
+    "expired_credential",
+    "lock_failed",
+    "locked",
+    "locked_out",
+    "low_battery",
+    "tamper",
+    "unknown",
+    "unlock_failed",
+    "unlocked",
+    "verification_failed"
+   ],
+   "key": "keypad_history",
+   "platform": "event",
+   "translation_key": "keypad_history",
+   "unique_id": "aabbccddeeff-keypad_history"
   },
   {
    "class": "DescribedSelect",
@@ -3491,30 +3576,6 @@
   },
   {
    "class": "DescribedSensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "backlight_level",
-   "platform": "sensor",
-   "translation_key": "backlight_level",
-   "unique_id": "aabbccddeeff-backlight_level"
-  },
-  {
-   "class": "DescribedSensor",
-   "device_class": "enum",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "backlight_mode",
-   "options": [
-    "auto",
-    "off",
-    "on"
-   ],
-   "platform": "sensor",
-   "translation_key": "backlight_mode",
-   "unique_id": "aabbccddeeff-backlight_mode"
-  },
-  {
-   "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -3523,6 +3584,33 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "event_counter",
+   "platform": "sensor",
+   "translation_key": "event_counter",
+   "unique_id": "aabbccddeeff-event_counter"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "nfc_cards_count",
+   "platform": "sensor",
+   "translation_key": "nfc_cards_count",
+   "unique_id": "aabbccddeeff-nfc_cards_count"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "passcodes_count",
+   "platform": "sensor",
+   "translation_key": "passcodes_count",
+   "unique_id": "aabbccddeeff-passcodes_count"
   },
   {
    "class": "DescribedSensor",
@@ -3552,10 +3640,11 @@
    "entity_registry_enabled_default": true,
    "key": "voice_language",
    "options": [
+    "chinese",
     "english",
-    "french",
     "german",
-    "italian"
+    "italian",
+    "japanese"
    ],
    "platform": "sensor",
    "translation_key": "voice_language",
@@ -3583,6 +3672,15 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": false,
+   "key": "fingerprint_locked_out",
+   "platform": "binary_sensor",
+   "translation_key": "fingerprint_locked_out",
+   "unique_id": "aabbccddeeff-fingerprint_locked_out"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "heat",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -3595,7 +3693,7 @@
    "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_registry_enabled_default": true,
-   "key": "lockout_alarm",
+   "key": "lockout",
    "platform": "binary_sensor",
    "translation_key": "lockout_alarm",
    "unique_id": "aabbccddeeff-lockout_alarm"
@@ -3612,12 +3710,21 @@
   },
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
+   "device_class": "problem",
    "entity_registry_enabled_default": false,
-   "key": "sound_enabled",
+   "key": "nfc_locked_out",
    "platform": "binary_sensor",
-   "translation_key": "sound_enabled",
-   "unique_id": "aabbccddeeff-sound_enabled"
+   "translation_key": "nfc_locked_out",
+   "unique_id": "aabbccddeeff-nfc_locked_out"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": false,
+   "key": "passcode_locked_out",
+   "platform": "binary_sensor",
+   "translation_key": "passcode_locked_out",
+   "unique_id": "aabbccddeeff-passcode_locked_out"
   },
   {
    "class": "DescribedBinarySensor",
@@ -3629,12 +3736,57 @@
   },
   {
    "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cancel_duress_alarm",
+   "platform": "button",
+   "translation_key": "cancel_duress_alarm",
+   "unique_id": "aabbccddeeff-cancel_duress_alarm"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cancel_nfc_lockout",
+   "platform": "button",
+   "translation_key": "cancel_nfc_lockout",
+   "unique_id": "aabbccddeeff-cancel_nfc_lockout"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "cancel_passcode_lockout",
+   "platform": "button",
+   "translation_key": "cancel_passcode_lockout",
+   "unique_id": "aabbccddeeff-cancel_passcode_lockout"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "clear_tamper_alarm",
+   "platform": "button",
+   "translation_key": "clear_tamper_alarm",
+   "unique_id": "aabbccddeeff-clear_tamper_alarm"
+  },
+  {
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
    "key": "refresh_settings",
    "platform": "button",
    "translation_key": "refresh_settings",
    "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sync_time",
+   "platform": "button",
+   "translation_key": "sync_time",
+   "unique_id": "aabbccddeeff-sync_time"
   },
   {
    "class": "CounterEvent",
@@ -3648,28 +3800,26 @@
    "unique_id": "aabbccddeeff-doorbell"
   },
   {
-   "class": "DescribedSensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "backlight_level",
-   "platform": "sensor",
-   "translation_key": "backlight_level",
-   "unique_id": "aabbccddeeff-backlight_level"
-  },
-  {
-   "class": "DescribedSensor",
-   "device_class": "enum",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "backlight_mode",
-   "options": [
-    "auto",
-    "off",
-    "on"
+   "class": "HistoryEvent",
+   "entity_registry_enabled_default": true,
+   "event_types": [
+    "doorbell",
+    "doorbell_scene",
+    "expired_credential",
+    "lock_failed",
+    "locked",
+    "locked_out",
+    "low_battery",
+    "tamper",
+    "unknown",
+    "unlock_failed",
+    "unlocked",
+    "verification_failed"
    ],
-   "platform": "sensor",
-   "translation_key": "backlight_mode",
-   "unique_id": "aabbccddeeff-backlight_mode"
+   "key": "keypad_history",
+   "platform": "event",
+   "translation_key": "keypad_history",
+   "unique_id": "aabbccddeeff-keypad_history"
   },
   {
    "class": "DescribedSensor",
@@ -3726,6 +3876,33 @@
   {
    "class": "DescribedSensor",
    "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "event_counter",
+   "platform": "sensor",
+   "translation_key": "event_counter",
+   "unique_id": "aabbccddeeff-event_counter"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "nfc_cards_count",
+   "platform": "sensor",
+   "translation_key": "nfc_cards_count",
+   "unique_id": "aabbccddeeff-nfc_cards_count"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "passcodes_count",
+   "platform": "sensor",
+   "translation_key": "passcodes_count",
+   "unique_id": "aabbccddeeff-passcodes_count"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
    "key": "radar_triggered_distance",
    "platform": "sensor",
@@ -3776,10 +3953,11 @@
    "entity_registry_enabled_default": false,
    "key": "voice_language",
    "options": [
+    "chinese",
     "english",
-    "french",
     "german",
-    "italian"
+    "italian",
+    "japanese"
    ],
    "platform": "sensor",
    "translation_key": "voice_language",

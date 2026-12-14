@@ -1,145 +1,167 @@
-"""What Keypad Vision and Keypad Vision Pro share (encrypted like a lock).
+"""What Keypad Vision and Keypad Vision Pro add to the Keypad (docs/keypad-vision.md).
 
-Advertisement, manufacturer data (13+ bytes): 6 sequence number (changes with
-every event), 7 bit 7 charging / bits 0-6 battery, 8 bit 0 lockout, bit 1
-tamper, bit 2 duress, bit 6 high / bit 7 low temperature, 12 bit 3 doorbell,
-bits 0-2 doorbell counter; 13 the motion sensor (per model).
+The Vision family speaks the Keypad protocol (``keypad_base``: basic info, clock,
+alarms, passcodes, NFC cards, history). Extra here:
 
-``5702`` basic info: 1 battery, 2 firmware, 14 charging bits (per model); 9 and
-11 are not decoded (meaning unconfirmed). Passcodes are added like on the
-Keypad (``570f5202 02``, payload ``FF 00 <length> <digits>``).
+* the advertisement: high / low temperature, doorbell, motion sensor (per model)
+* ``570f5301 <reg>`` / ``570f5201 <reg> …``  registers 08 (recognition sensitivity),
+  0A (trigger), 0B (deactivation interval), 0C (volume), 0D (voice language)
 
-Battery and charging come with every advertisement, so an event (doorbell,
-code entry) does not open a connection.
+Register 04 (backlight, key sound) is hidden in the app for both models, so it is
+neither read nor offered here.
+
+Firmware thresholds compare the raw firmware byte (``5702`` reply[2]), as the app does.
 """
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+import logging
+from typing import Any
 
-from ...core.device import BASIC_INFO, EncryptedDevice
+from ...core.device import code_of
 from ...core.errors import OperationError
-from .keypad_base import PASSCODE, packets, passcode_digits
+from .keypad_base import SETTING, KeypadBase, parse_keypad
 
-VISION_SETTINGS = {
-    "backlight": ("04", 4),
-    "sensitivity": ("08", 2),
-    "trigger": ("0A", 2),
-    "interval": ("0B", 2),
-    "volume": ("0C", 3),
-    "language": ("0D", 2),
-}
-VISION_VOLUME_LEVELS = ("mute", "low", "medium", "high")
-VISION_DETECTION_OPTIONS = {
-    "detection_sensitivity": {"low": 1, "medium": 2, "high": 3},
-    "detection_trigger": {"auto": 1, "manual": 2, "schedule": 3},
-    "deactivation_interval": {"0": 0, "5": 5, "15": 15, "30": 30, "60": 60},
-}
-_VOLUME_CODES = {"mute": 1, "low": 2, "medium": 3, "high": 4}
-_LANGUAGE_CODES = {1: "english", 4: "german"}
+_LOGGER = logging.getLogger(__name__)
+
+SETTING_READ = "570f5301"
+VOLUME_LEVELS = {1: "mute", 2: "low", 3: "medium", 4: "high"}
+VOLUME_CHANNELS = {"signal_tone_volume": 1, "voice_volume": 2}
+SENSITIVITIES = {1: "low", 2: "medium", 3: "high"}
+TRIGGERS = {1: "auto", 2: "manual", 3: "schedule"}
+INTERVALS = (0, 5, 15, 30, 60)
+LANGUAGES = {1: "english", 2: "japanese", 4: "german", 6: "italian"}
+# Register 04 values of the Keypad's basic info; the app hides them for Vision.
+HIDDEN_BASIC_INFO = ("backlight_mode", "backlight_level", "sound_enabled")
 
 
-def parse_vision_common(mfr: bytes | None) -> dict[str, Any]:
-    if mfr is None or len(mfr) < 14:
+def parse_keypad_vision_common(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
+    """The Keypad fields plus temperature and doorbell (mfr 13+ bytes)."""
+    if service is None or mfr is None or len(service) < 3 or len(mfr) < 14:
         return {}
-    return {
-        "sequence_number": mfr[6],
-        "battery_charging": bool(mfr[7] & 0x80),
+    return parse_keypad(service, mfr) | {
+        # (?) the app reads the battery from svc[2] like on every keypad; mfr[7]
+        # has carried the same value so far (docs/keypad-vision.md, section 8)
         "battery": mfr[7] & 0x7F,
-        "lockout_alarm": bool(mfr[8] & 0x01),
-        "tamper_alarm": bool(mfr[8] & 0x02),
-        "duress_alarm": bool(mfr[8] & 0x04),
-        "low_temperature": bool(mfr[8] & 0x80),
         "high_temperature": bool(mfr[8] & 0x40),
+        # (?) low temperature and the doorbell bits are not read by the app
+        "low_temperature": bool(mfr[8] & 0x80),
         "doorbell": bool(mfr[12] & 0x08),
         "doorbell_seq": mfr[12] & 0x07,
     }
 
 
-def _decode_setting(group: str, reply: bytes) -> dict[str, Any]:
-    _, minimum = VISION_SETTINGS[group]
-    if len(reply) < minimum or reply[0] != 1:
-        raise OperationError(f"Keypad Vision {group} read failed")
-
-    if group == "backlight":
-        return {
-            "backlight_mode": {1: "off", 2: "auto", 3: "on"}.get(reply[1]),
-            "backlight_level": reply[2] if 1 <= reply[2] <= 5 else None,
-            "sound_enabled": {1: False, 2: True}.get(reply[3]),
-        }
-    if group == "sensitivity":
-        return {"detection_sensitivity": {1: "low", 2: "medium", 3: "high"}.get(reply[1])}
-    if group == "trigger":
-        return {"detection_trigger": {1: "auto", 2: "manual", 3: "schedule"}.get(reply[1])}
-    if group == "interval":
-        return {"deactivation_interval": reply[1] if reply[1] in {0, 5, 15, 30, 60} else None}
-    if group == "volume":
-        return {
-            "voice_volume": {v: k for k, v in _VOLUME_CODES.items()}.get(reply[1]),
-            "signal_tone_volume": {v: k for k, v in _VOLUME_CODES.items()}.get(reply[2]),
-        }
-    return {"voice_language": _LANGUAGE_CODES.get(reply[1])}
-
-
-class KeypadVisionBase(EncryptedDevice):
+class KeypadVisionBase(KeypadBase):
     """Keypad Vision / Vision Pro."""
 
-    charging_mask: ClassVar[int]  # basic info byte 14
+    def firmware_at_least(self, raw: int) -> bool:
+        """Whether the firmware byte is ``raw`` or newer (False while unknown)."""
+        return round((self.data.get("firmware") or 0) * 10) >= raw
+
+    @property
+    def separate_volumes(self) -> bool:
+        """Voice and signal tone have their own volume (else one level)."""
+        return True
+
+    @property
+    def languages(self) -> dict[int, str]:
+        """Voice language codes of this unit."""
+        return LANGUAGES
+
+    @property
+    def periodic_passcode_firmware(self) -> int:
+        return 30
+
+    @property
+    def passcode_types(self) -> tuple[str, ...]:
+        types = super().passcode_types
+        if self.firmware_at_least(self.periodic_passcode_firmware):
+            return types
+        return tuple(t for t in types if t != "periodic")
+
+    @staticmethod
+    def parse_basic_info(reply: bytes) -> dict[str, Any]:
+        info = KeypadBase.parse_basic_info(reply)
+        for key in HIDDEN_BASIC_INFO:
+            info.pop(key, None)
+        if len(reply) > 15:
+            # the app shows a tip: recognition wakes up too often (battery)
+            info["frequent_wakeups"] = reply[15] > 0
+        return info
+
+    # --- registers 08..0D ----------------------------------------------------------------
+
+    def _decode(self, register: str, reply: bytes) -> dict[str, Any]:
+        value = reply[1]
+        match register:
+            case "08":
+                return {"detection_sensitivity": SENSITIVITIES.get(value)}
+            case "0a":
+                return {"detection_trigger": TRIGGERS.get(value)}
+            case "0b":
+                return {"deactivation_interval": value if value in INTERVALS else None}
+            case "0c" if self.separate_volumes:
+                if len(reply) < 3:
+                    raise OperationError(f"{self.name}: short volume reply ({reply.hex()})")
+                return {"voice_volume": VOLUME_LEVELS.get(value),
+                        "signal_tone_volume": VOLUME_LEVELS.get(reply[2])}
+            case "0c":
+                return {"voice_volume": VOLUME_LEVELS.get(value)}
+            case _:
+                return {"voice_language": self.languages.get(value)}
+
+    async def _read_register(self, register: str) -> dict[str, Any]:
+        reply = await self.command(f"{SETTING_READ}{register}", f"reading setting {register}",
+                                   min_length=2)
+        return self._decode(register, reply)
 
     async def read_vision_settings(self) -> None:
-        for group in VISION_SETTINGS:
-            self.merge(await self._read_vision_group(group))
+        """Registers 08..0D; a group that fails keeps its known values, the others are read."""
+        failed = []
+        for register in ("08", "0a", "0b", "0c", "0d"):
+            try:
+                self.merge(await self._read_register(register))
+            except OperationError as err:
+                _LOGGER.debug("%s", err)
+                failed.append(register)
+        if failed:
+            raise OperationError(f"{self.name}: reading settings {', '.join(failed)} failed")
 
-    async def _write_vision_setting(
-        self,
-        register: str,
-        value: str,
-        fields: dict[str, str | int],
-        groups: tuple[str, ...],
-        *,
-        protect_schedule: bool = False,
-    ) -> None:
-        before: dict[str, Any] = {}
-        for group in groups:
-            before.update(await self._read_vision_group(group))
-        self.merge(before)
-        if any(value is None for value in before.values()):
-            raise OperationError("Current settings could not be read")
+    async def _write_register(self, register: str, payload: str, updates: dict[str, Any]) -> None:
+        """Write, then read the register back: a write the keypad did not apply is an error.
 
-        if protect_schedule and before.get("detection_trigger") == "schedule":
-            raise OperationError("Custom recognition schedule is active; use the SwitchBot app")
+        Seen on a real Vision (2026-12-11): one volume write was acknowledged but not
+        applied; the read-back catches that.
+        """
+        await self.command(f"{SETTING}{register}{payload}", f"writing setting {register}",
+                           retry=0)
+        current = await self._read_register(register)
+        self.merge(current)
+        if any(current.get(k) != v for k, v in updates.items()):
+            raise OperationError(f"{self.name}: the keypad did not apply setting {register}")
 
-        if all(before.get(key) == expected for key, expected in fields.items()):
-            return
+    async def set_volume(self, channel: str, level: str) -> None:
+        code = code_of(VOLUME_LEVELS, level)
+        if self.separate_volumes:
+            await self._write_register("0c", f"{code:02x}{VOLUME_CHANNELS[channel]:02x}",
+                                       {channel: level})
+        elif channel == "voice_volume":
+            await self._write_register("0c", f"{code:02x}", {channel: level})
+        else:
+            raise OperationError(f"{self.name}: this firmware has a single volume")
 
-        reply = await self.request(f"570F5201{register}{value}", retry=0)
-        if reply[:1] != b"\x01":
-            raise OperationError("Keypad Vision setting write failed")
+    async def set_detection_sensitivity(self, value: str) -> None:
+        await self._write_register("08", f"{code_of(SENSITIVITIES, value):02x}",
+                                   {"detection_sensitivity": value})
 
-        after: dict[str, Any] = {}
-        for group in groups:
-            after.update(await self._read_vision_group(group))
-        self.merge(after)
-        expected = before | fields
-        if any(after.get(key) != value for key, value in expected.items()):
-            raise OperationError("Keypad Vision setting readback did not match")
+    async def set_detection_trigger(self, value: str) -> None:
+        if value == "schedule":
+            # needs the recognition schedule written first (docs/keypad-vision.md 2.3)
+            raise OperationError(f"{self.name}: set the custom schedule in the SwitchBot app")
+        await self._write_register("0a", f"{code_of(TRIGGERS, value):02x}",
+                                   {"detection_trigger": value})
 
-    async def _read_vision_group(self, group: str) -> dict[str, Any]:
-        register, _ = VISION_SETTINGS[group]
-        reply = await self.request(f"570F5301{register}")
-        return _decode_setting(group, reply)
-
-    async def read_basic_info(self) -> dict[str, Any]:
-        r = await self.command(BASIC_INFO, "reading basic info", min_length=15)
-        return {
-            "battery": r[1] & 0x7F,
-            "firmware": r[2] / 10.0,
-            "battery_charging": bool(r[14] & self.charging_mask),
-        }
-
-    async def add_password(self, password: str) -> None:
-        """Add a permanent passcode (6-12 digits) in the next free slot."""
-        digits = passcode_digits(password)
-        # not retried: a resent packet would start a second code on a new connection
-        await self.commands(packets(f"{PASSCODE}02", bytes((0xFF, 0x00, len(digits))) + digits),
-                            "adding a passcode", retry=0)
+    async def set_deactivation_interval(self, seconds: int) -> None:
+        if seconds not in INTERVALS:
+            raise OperationError(f"{self.name}: unsupported interval {seconds}")
+        await self._write_register("0b", f"{seconds:02x}", {"deactivation_interval": seconds})

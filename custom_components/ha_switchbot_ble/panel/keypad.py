@@ -1,4 +1,4 @@
-"""Keypad / Keypad Touch: passcodes and NFC cards (protocol: docs/keypad.md). Settings,
+"""Keypads: passcodes and NFC cards (protocol: docs/keypad.md, docs/keypad-vision.md). Settings,
 actions and the history are entities (catalog/keypad.py).
 
 Passcodes are never stored in Home Assistant; only their index, name, type and
@@ -28,7 +28,8 @@ PUBLIC_KEYS = (
     "nfc_locked_out", "fingerprint_locked_out", "tamper_alarm", "duress_alarm",
     "keypad_enabled", "tamper_alarm_enabled", "sound_enabled", "backlight_mode",
     "backlight_level", "lock_button_mode", "lock_button_time", "passcodes_count",
-    "nfc_cards_count", "supports_fingerprint",
+    "nfc_cards_count", "supports_fingerprint", "high_temperature", "low_temperature",
+    "frequent_wakeups",
 )
 
 
@@ -45,6 +46,7 @@ def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "model": coordinator.model.value,
         "available": coordinator.available,
         "state": {k: data[k] for k in PUBLIC_KEYS if k in data},
+        "passcode_types": list(coordinator.device.passcode_types),
         "passcodes": store.section(entry.entry_id, "passcodes"),
         "cards": store.section(entry.entry_id, "cards"),
     }
@@ -98,7 +100,7 @@ def _meta(data: dict, kind: str, start: int | None, end: int | None) -> dict[str
 
 @op
 async def _action(hass, entry, dev, data):
-    if data["action"] == "cancel_fingerprint_lockout":  # Touch only, no button entity
+    if data["action"] == "cancel_fingerprint_lockout":  # fingerprint models, no button entity
         return await dev.cancel_lockout("fingerprint")
     await _button(entry, data["action"]).press_fn(dev)
 

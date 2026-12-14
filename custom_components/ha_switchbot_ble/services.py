@@ -12,6 +12,7 @@ from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry
 from .entity import WRITE_ERRORS
 from .sbble.devices.keypads.keypad_vision_base import KeypadVisionBase
+from .storage import entry_store
 
 SCHEMA_ADD_PASSWORD = vol.Schema(
     {
@@ -33,13 +34,16 @@ async def async_add_password(call: ServiceCall) -> None:
             translation_domain=DOMAIN, translation_key="not_keypad_vision_device"
         )
     try:
-        await device.add_password(call.data["password"])
+        index = await device.add_passcode(call.data["password"])
     except WRITE_ERRORS as error:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="operation_error",
             translation_placeholders={"error": str(error)},
         ) from error
+    # listed in the panel's passcode tab, unnamed (the code itself is never stored)
+    entry_store(call.hass).async_set(entry.entry_id, "passcodes", index,
+                                     {"name": "", "type": "permanent"})
 
 
 @callback

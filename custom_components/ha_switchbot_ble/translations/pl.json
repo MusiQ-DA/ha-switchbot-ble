@@ -1215,8 +1215,9 @@
                 "state": {
                     "english": "Angielski",
                     "german": "Niemiecki",
-                    "french": "Francuski",
-                    "italian": "W\u0142oski"
+                    "italian": "W\u0142oski",
+                    "japanese": "Japo\u0144ski",
+                    "chinese": "Chi\u0144ski"
                 }
             }
         },

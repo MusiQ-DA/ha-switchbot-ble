@@ -1215,8 +1215,9 @@
                 "state": {
                     "english": "English",
                     "german": "German",
-                    "french": "French",
-                    "italian": "Italian"
+                    "italian": "Italian",
+                    "japanese": "Japanese",
+                    "chinese": "Chinese"
                 }
             }
         },

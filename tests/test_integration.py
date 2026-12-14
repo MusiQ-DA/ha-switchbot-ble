@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -166,6 +167,8 @@ def test_panel_device_kinds_and_features() -> None:
         _entry("lock16", "lock", {"status": None}),
         _entry("lock17", "lock_lite", {"status": None}),
         _entry("lock18", "lock_vision", {"status": None}),
+        _entry("kpvi19", "keypad_vision", {"battery": 80}),
+        _entry("kpvp20", "keypad_vision_pro", {"battery": 80}),
     ]
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = entries
@@ -185,6 +188,7 @@ def test_panel_device_kinds_and_features() -> None:
         "humi09": "appliance", "cont10": "sensor", "curt11": "cover", "roll12": "cover",
         "blnd13": "cover", "trk414": "cover", "gara15": "switch",
         "lock16": "lock", "lock17": "lock", "lock18": "other",  # Lock Vision: no wizard
+        "kpvi19": "keypad", "kpvp20": "keypad",  # the Vision family is a keypad
     }
     calibratable = {k for k, d in by_id.items() if d["features"]["cover_calibration"]}
     assert calibratable == {"curt11", "roll12", "blnd13", "trk414"}  # not the first Curtain
@@ -202,6 +206,8 @@ def test_panel_device_kinds_and_features() -> None:
     assert calibratable_locks == {"lock01", "lock02", "lock16", "lock17"}
     assert not by_id["lock16"]["features"]["auto_calibration"]
     assert by_id["kpad03"]["features"]["keypad"] is True
+    # passcode, NFC card and history tabs come with the keypad feature
+    assert by_id["kpvi19"]["features"]["keypad"] and by_id["kpvp20"]["features"]["keypad"]
     meter = by_id["meter4"]["features"]
     assert meter["correction"] is True and meter["device_calibration"] is True
     assert by_id["plug05"]["features"]["correction"] is False
@@ -417,37 +423,83 @@ def test_periodic_settings_read_needs_a_path_and_an_enabled_setting(
         assert coord.SwitchbotDataUpdateCoordinator._settings_wanted(fake) is expected
 
 
-def test_vision_catalog_matches_family_conventions() -> None:
+def test_vision_catalog_extends_the_keypad() -> None:
     from homeassistant.const import Platform
 
-    standard = BY_MODEL[M.KEYPAD_VISION]
-    pro = BY_MODEL[M.KEYPAD_VISION_PRO]
-    assert standard.refresh is not None and pro.refresh is not None
+    keypad, standard, pro = (BY_MODEL[m] for m in (M.KEYPAD_TOUCH, M.KEYPAD_VISION,
+                                                     M.KEYPAD_VISION_PRO))
+    history = {spec.model: next(i for i in spec.items(Platform.EVENT) if i.key == "keypad_history")
+               for spec in (keypad, standard, pro)}
+    # one history description for every keypad, not a copy per model
+    assert history[M.KEYPAD_VISION] is history[M.KEYPAD_TOUCH] is history[M.KEYPAD_VISION_PRO]
+    buttons = {i.key for i in keypad.items(Platform.BUTTON)}
+    for spec in (standard, pro):
+        assert {i.key for i in spec.items(Platform.BUTTON)} == buttons
+        keys = {i.key for i in spec.entities}
+        # register 04 is hidden in the app for the Vision family
+        assert not {"backlight_mode", "backlight_level", "sound_enabled"} & keys
+        lockout = next(i for i in spec.items(Platform.BINARY_SENSOR) if i.key == "lockout")
+        assert lockout.uid == "-lockout_alarm"  # released in 1.1.2
+        language = next(i for i in spec.items(Platform.SENSOR) if i.key == "voice_language")
+        assert "french" not in language.options and "chinese" in language.options
     assert {item.key for item in standard.items(Platform.SELECT)} == {
         "voice_volume", "signal_tone_volume", "detection_sensitivity",
         "detection_trigger", "deactivation_interval",
     }
     assert all(item.add == "always" for item in standard.items(Platform.SELECT))
-    assert not pro.items(Platform.SELECT)
-    assert not pro.items(Platform.SWITCH)
-    assert not pro.items(Platform.NUMBER)
-
     for spec in (standard, pro):
         refresh = next(item for item in spec.items(Platform.BUTTON)
                        if item.key == "refresh_settings")
         assert refresh.uid.format(key=refresh.key, channel=None).endswith("-refresh_settings")
 
-    standard_sensors = {item.key for item in standard.items(Platform.SENSOR)}
-    assert {"backlight_mode", "backlight_level", "voice_language"} <= standard_sensors
-    for spec in (standard, pro):
-        assert "sound_enabled" in {item.key for item in spec.items(Platform.BINARY_SENSOR)}
-    assert not {"voice_volume", "signal_tone_volume", "detection_sensitivity",
-                "detection_trigger", "deactivation_interval"} & standard_sensors
-    pro_sensors = {item.key for item in pro.items(Platform.SENSOR)}
-    assert {"voice_volume", "signal_tone_volume", "detection_sensitivity",
-            "detection_trigger", "deactivation_interval"} <= pro_sensors
-    assert all(not item.entity_registry_enabled_default for item in pro.entities
-               if item.platform != Platform.BUTTON)
+
+def test_vision_history_follows_the_event_counter(tmp_path: Path) -> None:
+    """mfr[6] changes -> one read -> one published state per record (PR #9)."""
+    import asyncio
+
+    from homeassistant.const import Platform
+    from homeassistant.core import HomeAssistant
+
+    from custom_components.ha_switchbot_ble.event import HistoryEvent
+    from custom_components.ha_switchbot_ble.sbble.core.history import record_key
+    from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision import (
+        parse_keypad_vision,
+    )
+
+    desc = next(i for i in BY_MODEL[M.KEYPAD_VISION].items(Platform.EVENT)
+                if i.key == "keypad_history")
+    svc = bytes.fromhex("00005a01110378")
+
+    def adv(counter: int) -> dict:
+        return parse_keypad_vision(svc, bytes(6) + bytes([counter, 90]) + bytes(6))
+
+    assert desc.trigger_fn(adv(4)) != desc.trigger_fn(adv(5))
+    assert desc.trigger_fn(adv(5)) == desc.trigger_fn(adv(5))
+
+    async def run():
+        hass = HomeAssistant(str(tmp_path))
+        face = {"timestamp": 1797074500, "sequence": 8, "type": "unlocked", "source": "face",
+                "credential_id": 1}
+        palm = {"timestamp": 1797074400, "sequence": 7, "type": "expired_credential",
+                "source": "palm_vein", "credential_id": 2}
+        device = SimpleNamespace(get_log_records=AsyncMock(return_value=[face, palm]))
+        event = object.__new__(HistoryEvent)
+        event.hass, event.entity_id, event._device = hass, "event.vision_history", device
+        event.coordinator = SimpleNamespace(device_name="Vision")
+        event.entity_description = replace(desc, enrich_fn=None)
+        event._last_key = record_key(palm) - 1
+        published = []
+
+        def write_state():
+            hass.states.async_set(event.entity_id, event.state, event.state_attributes)
+            published.append(hass.states.get(event.entity_id).attributes["event_type"])
+
+        event.async_write_ha_state = write_state
+        await event.async_read_history()
+        assert published == ["expired_credential", "unlocked"]
+        device.get_log_records.assert_awaited_with(after_key=record_key(palm) - 1)
+
+    asyncio.run(run())
 
 
 def test_multiple_history_records_are_individually_published(tmp_path: Path) -> None:

@@ -105,12 +105,18 @@ class KeypadBase(EncryptedDevice):
 
     parse = staticmethod(parse_keypad)
 
+    @property
+    def passcode_types(self) -> tuple[str, ...]:
+        """Passcode types this unit accepts (the panel offers only these)."""
+        return tuple(PASSCODE_TYPES)
+
     @staticmethod
     def parse_basic_info(reply: bytes) -> dict[str, Any]:
         info: dict[str, Any] = {
             "battery": reply[1] & 0x7F,
             "firmware": reply[2] / 10.0,
             "supports_fingerprint": bool(reply[4]),
+            "hardware_revision": reply[3],
         }
         if len(reply) > 12:
             info |= {
