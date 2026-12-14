@@ -401,7 +401,7 @@
                         "state": {
                             "unlocked": "Unlocked",
                             "unlock_failed": "Unlock failed",
-                            "verification_failed": "Wrong code or card",
+                            "verification_failed": "Not recognised (code, card or biometrics)",
                             "expired_credential": "Expired credential",
                             "locked": "Locked with the button",
                             "lock_failed": "Lock failed",

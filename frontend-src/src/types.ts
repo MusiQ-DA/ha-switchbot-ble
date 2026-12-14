@@ -186,6 +186,8 @@ export interface KeypadState {
   lock_button_time?: number;
   passcodes_count?: number;
   nfc_cards_count?: number;
+  high_temperature?: boolean;
+  frequent_wakeups?: boolean;
   [key: string]: unknown;
 }
 
@@ -203,6 +205,10 @@ export interface KeypadPayload {
   entry_id: string;
   name: string;
   model: string;
+  /** catalog model type ("keypad_vision"), for the art */
+  type: string;
+  /** passcode types this keypad accepts (from its firmware) */
+  passcode_types: string[];
   available: boolean;
   state: KeypadState;
   passcodes: Record<string, Credential>;

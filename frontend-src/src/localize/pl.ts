@@ -388,6 +388,9 @@ export const pl: Strings = {
     },
   },
   keypad: {
+    high_temperature: "Wysoka temperatura: rozpoznawanie twarzy wstrzymane",
+    frequent_wakeups: "Częste wybudzanie rozpoznawania",
+    frequent_wakeups_tip: "sprawdź wyzwalacz i czas wyłączenia, żeby oszczędzać baterię",
     battery: "Bateria",
     charging: "ładowanie",
     firmware: "Firmware",
@@ -438,8 +441,8 @@ export const pl: Strings = {
     events: {
       unlocked: "Otwarto",
       unlock_failed: "Otwarcie nieudane",
-      verification_failed: "Błędny kod / karta",
-      expired_credential: "Nieważny kod / karta",
+      verification_failed: "Nierozpoznany",
+      expired_credential: "Nieważny dostęp",
       locked: "Zamknięto (przycisk)",
       lock_failed: "Zamknięcie nieudane",
       low_battery: "Słaba bateria",

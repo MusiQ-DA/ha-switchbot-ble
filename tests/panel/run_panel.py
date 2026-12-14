@@ -1,6 +1,9 @@
 """Drive the SwitchBot panel bundle against harness.html and save screenshots.
 
-Usage: python3 run_panel.py OUT_DIR
+Usage: python3 run_panel.py OUT_DIR [--only SECTION ...]
+--only walks just those demo sections (keypad_vision, lights, locks, covers) in the
+light and the dark theme, for a quick check while working on one view; run the
+whole thing before a commit.
 (needs Playwright + Chromium; on this box run with the extracted libs and a
 fonts.conf, see the headless Chromium notes). Build the bundle first:
 ``cd frontend-src && npm run build``.
@@ -23,7 +26,7 @@ def check(cond: bool, what: str, failures: list[str]) -> None:
         failures.append(what)
 
 
-async def main(out: Path) -> int:
+async def main(out: Path, only: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
     failures: list[str] = []
@@ -502,6 +505,37 @@ async def main(out: Path) -> int:
 
         # ------------------------------------------------- lock calibration wizards
         L = "#p sb-lock-calibration"
+
+        async def keypad_vision_demo(page, theme):
+            """Demo Keypad Vision: a keypad with codes, cards and history (Vision art, fields)."""
+            await open_device(page, "demo_keypad_vision")
+            await page.wait_for_timeout(300)
+            check(await page.locator("#p sb-keypad-status svg.keypadart.keypad_vision").count() == 1,
+                  f"{theme}: Keypad Vision art in the overview", failures)
+            check(await page.locator("#p sb-keypad-status .key").count() == 12,
+                  f"{theme}: Vision art has the 4 x 3 keys", failures)
+            text = await page.locator("#p sb-keypad-status .list").inner_text()
+            check("rozpoznawania" in text.lower() or "recognition" in text.lower(),
+                  f"{theme}: frequent wake-ups row ({text!r})", failures)
+            await shot(page, f"50_{theme}_vision_overview")
+            await tab(page, "passcodes")
+            await page.locator('#p [data-act="new"]').click()
+            options = await page.locator('#p [data-f="type"] option').evaluate_all("o => o.map(x => x.value)")
+            check("periodic" not in options and "time_limited" in options,
+                  f"{theme}: Vision fw 2.8 offers no periodic codes ({options})", failures)
+            await shot(page, f"51_{theme}_vision_passcodes")
+            await tab(page, "cards")
+            await shot(page, f"52_{theme}_vision_cards")
+            await tab(page, "history")
+            await page.wait_for_timeout(300)
+            rows = await page.locator("#p sb-history .item").count()
+            check(rows == 7, f"{theme}: Vision demo history rows ({rows})", failures)
+            sources = await page.locator("#p sb-history .supporting").all_inner_texts()
+            check(any("twarz" in t or "face" in t for t in sources)
+                  and any("dzwonek" in t or "doorbell" in t for t in sources),
+                  f"{theme}: face and doorbell sources ({sources})", failures)
+            await shot(page, f"53_{theme}_vision_history")
+            await back(page)
 
         async def lstep(page):
             return await page.eval_on_selector(L, "e => e._mode ? (e._blocked ? 'jam' : (e._step || '')) : 'home'")
@@ -1025,6 +1059,19 @@ async def main(out: Path) -> int:
             await demo(page, "block")
             await back(page)
 
+        sections = {"keypad_vision": keypad_vision_demo, "lights": light_demos,
+                    "locks": lock_wizards, "covers": cover_wizards}
+        if only:
+            for theme, dark, width in (("light", False, 900), ("dark", True, 390)):
+                p = await page_for(dark=dark, width=width)
+                await p.locator("#p .demo-toggle").click()
+                await p.wait_for_timeout(300)
+                for name in only:
+                    await sections[name](p, theme)
+            await browser.close()
+            print("errors:", json.dumps(errors, indent=1))
+            return 1 if failures or errors else 0
+
         # ---------------------------------------------------------------- list
         p = await page_for()
         await shot(p, "01_devices")
@@ -1162,7 +1209,7 @@ async def main(out: Path) -> int:
         await p.wait_for_timeout(300)
         await shot(p, "17_demo_devices")
         names = await p.locator("#p a.item .headline").all_inner_texts()
-        check(all(n.endswith("(demo)") for n in names) and len(names) == 53, f"demo shows only demo devices ({len(names)})", failures)
+        check(all(n.endswith("(demo)") for n in names) and len(names) == 54, f"demo shows only demo devices ({len(names)})", failures)
         groups = await p.locator("#p h2.card-header").all_inner_texts()
         check(groups == ["Zamki", "Klawiatury", "Zasłony i rolety", "Oświetlenie", "Przełączniki", "Gniazdka",
                          "Urządzenia domowe", "Czujniki"], f"demo groups {groups}", failures)
@@ -1271,6 +1318,7 @@ async def main(out: Path) -> int:
         await light_demos(p, "light")
         await lock_wizards(p, "light")
         await cover_wizards(p, "light")
+        await keypad_vision_demo(p, "light")
         await p.locator("#p .demo-toggle").click()
         await p.wait_for_timeout(300)
 
@@ -1288,6 +1336,7 @@ async def main(out: Path) -> int:
         await lock_wizards(p, "dark")
         await cover_wizards(p, "dark")
         await shot(p, "32_dark_narrow_cover_list")
+        await keypad_vision_demo(p, "dark")
         await p.locator("#p .demo-toggle").click()
         p = await page_for(lang="en")
         await open_device(p, "e2")
@@ -1300,4 +1349,6 @@ async def main(out: Path) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main(Path(sys.argv[1]))))
+    args = sys.argv[1:]
+    only = args[args.index("--only") + 1:] if "--only" in args else None
+    sys.exit(asyncio.run(main(Path(args[0]), only)))

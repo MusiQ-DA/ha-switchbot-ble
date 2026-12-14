@@ -264,7 +264,7 @@ export class SbKeypadCredentials extends KeypadPart {
           </span>
         </label>
       </div>
-      <div class="row">${this._typeSelect(PASSCODE_TYPES)} ${timed ? this._dates() : nothing}</div>
+      <div class="row">${this._typeSelect(PASSCODE_TYPES.filter((t) => (this.keypad.passcode_types ?? PASSCODE_TYPES).includes(t)))} ${timed ? this._dates() : nothing}</div>
       ${f.type === "periodic"
         ? html`<div class="row days">
               <span class="field">${this.t("keypad.days")}</span>

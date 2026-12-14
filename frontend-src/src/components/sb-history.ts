@@ -1,6 +1,18 @@
 import { css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import { mdiAlertCircleOutline, mdiDialpad, mdiLockOpenVariantOutline, mdiLockOutline, mdiRefresh } from "@mdi/js";
+import {
+  mdiAlertCircleOutline,
+  mdiAlertOutline,
+  mdiBellRingOutline,
+  mdiDialpad,
+  mdiFaceRecognition,
+  mdiFingerprint,
+  mdiHandBackRightOutline,
+  mdiLockOpenVariantOutline,
+  mdiLockOutline,
+  mdiNfcVariant,
+  mdiRefresh,
+} from "@mdi/js";
 
 import { fetchEventHistory } from "../api";
 import { SbElement, errorMessage, safeElement } from "../base";
@@ -19,13 +31,24 @@ const KINDS = {
     sources: "history.lock_sources",
     bad: new Set(["lock_failed", "unlock_failed", "latch_release_failed", "door_left_open",
       "left_unlocked", "low_temperature", "low_power"]),
-    icon: (type: string) => (type === "locked" || type === "half_locked" ? mdiLockOutline : mdiLockOpenVariantOutline),
+    icon: (type: string, _source?: string) =>
+      type === "locked" || type === "half_locked" ? mdiLockOutline : mdiLockOpenVariantOutline,
   },
   keypad: {
     events: "keypad.events",
     sources: "keypad.sources",
     bad: new Set(["unlock_failed", "verification_failed", "expired_credential", "lock_failed", "locked_out", "tamper"]),
-    icon: () => mdiDialpad,
+    /** how the keypad was used: the credential's reader, the lock button, the doorbell */
+    icon: (_type: string, source?: string) =>
+      ({
+        nfc: mdiNfcVariant,
+        fingerprint: mdiFingerprint,
+        face: mdiFaceRecognition,
+        palm_vein: mdiHandBackRightOutline,
+        lock_button: mdiLockOutline,
+        doorbell: mdiBellRingOutline,
+        alarm: mdiAlertOutline,
+      })[source ?? ""] ?? mdiDialpad,
   },
 } as const;
 
@@ -108,7 +131,7 @@ export class SbHistory extends SbElement {
       .filter(Boolean)
       .join(" · ");
     return html`<div class="item">
-      <sb-icon class="leading ${bad ? "bad" : ""}" .path=${bad ? mdiAlertCircleOutline : kind.icon(r.type)}></sb-icon>
+      <sb-icon class="leading ${bad ? "bad" : ""}" .path=${bad ? mdiAlertCircleOutline : kind.icon(r.type, r.source)}></sb-icon>
       <span class="text">
         <span class="headline ${bad ? "error-text" : ""}">${this._label(kind.events, r.type)}</span>
         ${how ? html`<span class="supporting">${how}</span>` : nothing}

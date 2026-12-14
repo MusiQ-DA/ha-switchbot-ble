@@ -390,6 +390,9 @@ export const en = {
     } as Record<string, string>,
   },
   keypad: {
+    high_temperature: "High temperature: face recognition paused",
+    frequent_wakeups: "Recognition wakes up often",
+    frequent_wakeups_tip: "check the trigger and the deactivation interval to save battery",
     battery: "Battery",
     charging: "charging",
     firmware: "Firmware",
@@ -440,7 +443,7 @@ export const en = {
     events: {
       unlocked: "Unlocked",
       unlock_failed: "Unlock failed",
-      verification_failed: "Wrong code / card",
+      verification_failed: "Not recognised",
       expired_credential: "Expired credential",
       locked: "Locked (button)",
       lock_failed: "Lock failed",

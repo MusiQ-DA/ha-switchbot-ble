@@ -6,11 +6,12 @@ The Vision family speaks the Keypad / Keypad Touch protocol (`docs/keypad.md`): 
 
 **Our code:**
 - Library: `sbble/devices/keypads/` (`keypad_vision_base.py`, `keypad_vision.py`, `keypad_vision_pro.py`; shared with the Keypad: `keypad_base.py`, `keypad_history.py`).
-- Integration: `catalog/keypad.py` (Vision settings; no history, no credentials).
+- Library: `KeypadVisionBase` extends `KeypadBase` (`keypad_base.py`): basic info, clock, alarms, credential counts, passcodes, NFC cards and the history are the Keypad's; the Vision base adds the advertisement extras and registers 08..0D.
+- Integration: `catalog/keypad.py` (the shared keypad entities and history event, Vision settings), the panel's keypad view (`panel/keypad.py`).
 
 ## Summary: our code against the app
 
-**Bugs**
+**Bugs** (all fixed, see section 5)
 1. **Voice language codes.** The app uses 1 English, 2 Japanese, 4 German, 6 Italian. On a standard Vision with hardware revision 25 (`5702` reply[3]) the table is 1 Chinese, 2 English, 4 German, 6 Italian. We decode only 1 English / 4 German and offer a `french` option that does not exist.
 2. **Volume on older firmware.** A standard Vision below firmware 18 has one volume only: read `570F5301 0C` → reply[1], write `570F5201 0C <level>` without a channel byte. We require a 3-byte reply, so on such a device the volume read fails and with it the whole settings refresh (one failing group aborts `read_vision_settings`).
 3. **Fingerprint lockout target** (`keypad_base.py`, shared): the app lifts a fingerprint lockout with `570F5201 05 04`, not `03` (the values are bits: 1 passcode, 2 NFC, 4 fingerprint). Not used by any entity today; it would bite as soon as Vision gets the lockout buttons.
@@ -177,19 +178,25 @@ Settings replies: section 2.2. All replies start with status `01`; `06` is also 
 
 | Feature | Source | Entity | Notes |
 |---|---|---|---|
-| Settings read | `570F5301` 04, 08, 0A, 0B, 0C, 0D | sensors / selects | standard Vision after start-up, every 6 h and with the refresh button |
-| Volume | `570F5201 0C` + read-back | voice / signal-tone selects | tested on Vision V28.48; fails on fw < 18 (bug 2) |
-| Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "schedule" read-only |
-| Vision Pro | same reads | read-only, disabled by default | never tested |
-| Advertisement | section 4 | battery, charging, alarms, motion, doorbell | |
+| Keypad protocol | `docs/keypad.md` | shared keypad entities | the classes inherit `KeypadBase`; the panel lists both models as keypads |
+| History | `57001401` / `57001403` | `keypad_history` event (same as Keypad) | read when `mfr[6]`, lockout, tamper or duress change **(?)**; face, palm vein, doorbell sources |
+| Passcodes, NFC cards | `docs/keypad.md` | panel tabs | periodic codes only from firmware 29 (radar Vision and Pro: 30); `add_password` adds through the same frames |
+| Clock | `57000501` / `57000502` | *Set clock* button, first settings read | as Keypad **(?)** on Vision |
+| Alarms | `570F5201 05/06/03` | lockout / duress / tamper buttons, panel actions | fingerprint lockout `05 04` from the panel |
+| Settings read | `5702`, `570F5301` 08, 0A, 0B, 0C, 0D | sensors / selects | after start-up, every 6 h and with the refresh button; a register that fails keeps its value, the others are read |
+| Volume | `570F5201 0C` + read-back | voice / signal-tone selects | fw ≥ 18 per channel; fw < 18 one level (`voice_volume`); tested on Vision V28.48 |
+| Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "Custom" (schedule) refused until the schedule is written |
+| Voice language | `570F5301 0D` | sensor | codes 1/2/4/6; hardware 25: 1 Chinese, 2 English |
+| Vision Pro settings | same reads | read-only, disabled by default | never tested |
+| Advertisement | section 4 | battery, charging, alarms, motion, doorbell | battery still from `mfr[7]` **(?)** |
 
-Not implemented: history, credentials, lock button / keypad enabled / tamper alarm, lockout and duress buttons, language write, schedule, quick unlock, doorbell binding, daylight saving.
+Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented yet: lock button / keypad enabled / tamper alarm switches, language write, quick unlock, schedule, daylight saving, face / radar module versions, biometric credentials. Never sent: section 7.
 
 ## 6. Notes
 
 On standard Vision V28.48 the contributor confirmed the six app-visible settings through changes in the official app, completed four volume write-and-restore and six recognition write-and-restore transactions, and checked face, fingerprint and passcode access afterwards. One Low→Mute volume write was not applied the first time and worked on retry (one-off). A history read on the same keypad matched the app's Activity list, including face and fingerprint unlocks, a failed fingerprint verification and keypad locking (GitHub issue #10).
 
-Backlight, brightness and key tone (register `04`) are hidden in the app for both Vision models; we keep those entities disabled by default.
+Backlight, brightness and key tone (register `04`) are hidden in the app for both Vision models; the read-only entities of 1.1.2 for them are gone.
 
 ## 7. Dangerous commands (never send)
 

@@ -401,8 +401,8 @@
                         "state": {
                             "unlocked": "Otwarto",
                             "unlock_failed": "Otwarcie nieudane",
-                            "verification_failed": "B\u0142\u0119dny kod lub karta",
-                            "expired_credential": "Niewa\u017cny kod lub karta",
+                            "verification_failed": "Nierozpoznany (kod, karta lub biometria)",
+                            "expired_credential": "Niewa\u017cny dost\u0119p",
                             "locked": "Zamkni\u0119to przyciskiem",
                             "lock_failed": "Zamkni\u0119cie nieudane",
                             "low_battery": "S\u0142aba bateria",
