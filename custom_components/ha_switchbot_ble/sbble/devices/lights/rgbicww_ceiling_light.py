@@ -19,6 +19,7 @@ accepted is followed by a status read.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from ...core.advertisement import device
@@ -32,6 +33,7 @@ from .light_base import (
     _validate_color_temp,
     _validate_rgb,
 )
+from .presets import Preset
 from .rgbic_base import RgbicLightBase
 from .strip_base import StripLightColorMode, strip_parser
 
@@ -157,6 +159,15 @@ class RgbicwwCeilingLight(RgbicLightBase):
 
     # ring ------------------------------------------------------------------------------
 
+    def preset_frames(self, preset: Preset, brightness: int | None) -> list[str]:
+        """The effect at the light's own effect speed (the setting), when known.
+
+        Sending the preset's own speed (100 or 250) with every effect undid the
+        effect speed setting, so a slow effect came back fast (2026-12-14)."""
+        if (speed := self.data.get("effect_speed")) is not None:
+            preset = replace(preset, rate=speed)
+        return super().preset_frames(preset, brightness)
+
     async def set_brightness(self, brightness: int) -> None:
         """Ring brightness; assumed to switch the ring on, as on the strips (?)."""
         _validate_brightness(brightness)
@@ -177,7 +188,7 @@ class RgbicwwCeilingLight(RgbicLightBase):
     # white -----------------------------------------------------------------------------
 
     async def set_main_brightness(self, brightness: int) -> None:
-        """White brightness; assumed to switch the white light on (?)."""
+        """White brightness; switches an off white light on (firmware V0.8, 2026-12-14)."""
         _validate_brightness(brightness)
         await self._send(f"{HEADER}09{brightness:02X}",
                                 {"main_isOn": True, "main_brightness": brightness})

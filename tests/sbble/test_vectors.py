@@ -2272,6 +2272,10 @@ def test_rgbicww_ceiling_effects_and_settings() -> None:
     dev = _cl2([b"\x01"] * 3 + [CL2_STATUS[:10] + b"\x07"], {"brightness": 40})
     run(dev.set_effect("romance"))
     assert sent(dev) == ["570f490d01350100ff10ee", "570f490d0364", "570f4a01"]
+    # with the effect speed known, an effect keeps it instead of the preset's 250
+    dev = _cl2([b"\x01"] * 3 + [CL2_STATUS[:10] + b"\x07"], {"effect_speed": 3})
+    run(dev.set_effect("dream"))
+    assert sent(dev)[-2:] == ["570f490d0303", "570f4a01"]
     # settings: firmware, power-loss, effect speed (no music, no timer)
     dev = _cl2([bytes.fromhex("01 00 0b"), bytes.fromhex("01 01"),
                 bytes.fromhex("01 0035 80 01")])
