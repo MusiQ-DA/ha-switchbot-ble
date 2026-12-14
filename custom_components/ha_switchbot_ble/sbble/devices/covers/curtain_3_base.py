@@ -33,7 +33,7 @@ from typing import Any, ClassVar
 
 from ...core.device import OK
 from ...core.errors import OperationError
-from .cover_base import COVER, clamp
+from .cover_base import COVER, SOLAR, charge_fields, clamp
 from .curtain_base import CurtainBase, parse_move_status
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,12 +44,6 @@ MOTION_MODES = {0: "performance", 1: "quietdrift", 2: "silent"}  # QuietDrift = 
 MODE_VALUES = {name: value for value, name in MOTION_MODES.items()}
 MODES_FROM_FIRMWARE = 10  # modes need firmware > 10 (as in the app)
 
-CHARGE_STATUS = {
-    0: "not_charging", 1: "adapter_charging", 2: "solar_charging", 3: "adapter_full",
-    4: "solar_full", 5: "solar_idle", 6: "error",
-}
-CHARGING = (1, 2)
-SOLAR = (2, 4, 5)  # charge states that need a solar panel
 MOUNT_TYPES = {0: "u_rail", 1: "rod", 2: "i_rail"}  # ear type, mfr[11] bits 0-3
 
 HOME_INFO = "570f460403"
@@ -146,19 +140,19 @@ class Curtain3Base(CurtainBase):
             return DEFAULT_MODE
         return value
 
-    async def set_position(self, position: int, mode: int | str | None = None) -> bool:
+    async def set_position(self, position: int, mode: int | str | None = None) -> None:
         """0-100 (Home Assistant scale); mode 0/1/2 or a name, None = the device's default."""
         frame = f"{COVER}04{ROLE:02x}{self._mode_byte(mode):02x}{self._adjust(position):02x}"
-        return await self._move(frame, position)
+        await self._move(frame, position)
 
-    async def open(self, mode: int | str | None = None) -> bool:
-        return await self.set_position(100, mode)
+    async def open(self, mode: int | str | None = None) -> None:
+        await self.set_position(100, mode)
 
-    async def close(self, mode: int | str | None = None) -> bool:
-        return await self.set_position(0, mode)
+    async def close(self, mode: int | str | None = None) -> None:
+        await self.set_position(0, mode)
 
-    async def stop(self) -> bool:
-        return await self._stop(f"{COVER}00{ROLE:02x}")
+    async def stop(self) -> None:
+        await self._stop(f"{COVER}00{ROLE:02x}")
 
     # --- reads ---------------------------------------------------------------------------------
 
@@ -167,8 +161,7 @@ class Curtain3Base(CurtainBase):
         flags, charge = reply[h.flags], reply[h.charge]
         data: dict[str, Any] = {
             "firmware": reply[h.firmware] / 10.0,
-            "charge_status": CHARGE_STATUS.get(charge),
-            "battery_charging": charge in CHARGING,
+            **charge_fields(charge),
             "calibration": bool(flags & 0x80),
             "open_direction": "right" if flags & 0x40 else "left",
             "motion_status": parse_move_status((flags >> 4) & 0x03),

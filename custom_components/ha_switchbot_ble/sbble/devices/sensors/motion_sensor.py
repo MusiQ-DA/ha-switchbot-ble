@@ -17,8 +17,6 @@ DETECTION_DISTANCES = {0: "long", 1: "medium", 2: "short"}  # as the app names t
 
 
 def parse_motion(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
-    if service is None and mfr is None:
-        return {}
     data: dict[str, Any] = dict.fromkeys(
         ("motion_detected", "battery", "is_light", "led_enabled", "detection_distance")
     )

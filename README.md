@@ -12,14 +12,14 @@
 
 ---
 
-**SwitchBot BLE (extended)** (domain `ha_switchbot_ble`) is a standalone Bluetooth integration for SwitchBot devices. It supports 72 models: sensors, locks and keypads, curtains and shades, plugs and relays, lights, air purifiers, fans, humidifiers, radiator thermostats, hubs and robot vacuums.
+**SwitchBot BLE (extended)** (domain `ha_switchbot_ble`) is a standalone Bluetooth integration for SwitchBot devices. It supports 73 models: sensors, locks and keypads, curtains and shades, plugs and relays, lights, air purifiers, fans, humidifiers, radiator thermostats, hubs and robot vacuums.
 
 Compared with the built-in SwitchBot integration it adds:
 
 - **device settings** from the SwitchBot app as Home Assistant entities (sounds, LEDs, auto-lock, motion modes, child lock, timers…),
 - a **SwitchBot panel** in the sidebar: overview, settings, sensor calibration, history, PIN codes and NFC cards,
 - **calibration wizards** for locks, curtains, roller shades and Blind Tilt, step by step as in the app,
-- its **own BLE library** (`sbble`), written from scratch from the SwitchBot app 10.10 protocol, with no external Python requirements.
+- its **own BLE library** (`sbble`), written from scratch from the SwitchBot app's protocol (app versions 10.10 to 10.12), with no external Python requirements.
 
 Everything runs locally. The SwitchBot cloud is used only once, when an encrypted device is added, to fetch its key. The key can also be entered by hand.
 
@@ -57,7 +57,7 @@ The setup wizard offers:
 | **Continue without signing in** | Pick the device from the discovered ones. |
 | **Take over from the built-in SwitchBot integration** | Moves a device set up in the built-in integration (see below). |
 
-Signing in fetches the device list and models from the account, which helps to recognise devices seen only through passive proxies. Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
+The account is used only to fetch the keys of encrypted devices. Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
 
 ### Moving from the built-in integration
 

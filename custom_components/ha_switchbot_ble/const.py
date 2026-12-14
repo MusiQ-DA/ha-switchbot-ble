@@ -1,7 +1,7 @@
 """Constants. The model tables are derived from the catalog (catalog/)."""
 
 DOMAIN = "ha_switchbot_ble"
-MANUFACTURER = "switchbot"
+MANUFACTURER = "SwitchBot"
 # public OAuth client SwitchBot registered for Home Assistant (callback: My Home Assistant)
 OAUTH_CLIENT_ID = "RuCCpYJPMcuZsWOfupJQYmuIPr"
 

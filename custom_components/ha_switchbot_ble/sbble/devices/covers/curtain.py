@@ -15,6 +15,7 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
+from ...core.device import REFUSED
 from .cover_base import COVER, clamp
 from .curtain_base import CurtainBase
 
@@ -41,22 +42,22 @@ class Curtain(CurtainBase):
     model = Model.CURTAIN
     parse = staticmethod(parse_curtain)
 
-    async def open(self) -> bool:
-        return await self.set_position(100)
+    async def open(self) -> None:
+        await self.set_position(100)
 
-    async def close(self) -> bool:
-        return await self.set_position(0)
+    async def close(self) -> None:
+        await self.set_position(0)
 
-    async def stop(self) -> bool:
-        return await self._stop(f"{COVER}0001")
+    async def stop(self) -> None:
+        await self._stop(f"{COVER}0001")
 
-    async def set_position(self, position: int) -> bool:
+    async def set_position(self, position: int) -> None:
         """0-100, Home Assistant scale."""
-        return await self._move(f"{COVER}0101{self._adjust(position):02x}", position)
+        await self._move(f"{COVER}0101{self._adjust(position):02x}", position)
 
     async def read_basic_info(self) -> dict[str, Any]:
         reply = await self.request("5702")
-        if reply in (b"\x07", b"\x00") or len(reply) < 7:
+        if reply in REFUSED or len(reply) < 7:
             return {}
         return {
             "battery": reply[1],

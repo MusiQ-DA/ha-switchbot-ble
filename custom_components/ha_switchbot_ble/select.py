@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
 from typing import override
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import Platform
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .entity import DescribedEntity, PolledEntity, platform_setup
+from .entity import DescribedEntity, platform_setup
 
 PARALLEL_UPDATES = 0
-SCAN_INTERVAL = timedelta(days=7)  # PolledSelect
 
 
 class DescribedSelect(DescribedEntity, SelectEntity):
@@ -38,9 +36,6 @@ class RestoredSelect(DescribedSelect, RestoreEntity):
             assert self.entity_description.set_fn is not None
             await self.entity_description.set_fn(self._device, last.state)
 
-
-class PolledSelect(PolledEntity, DescribedSelect):
-    """Value only readable over a connection (read weekly)."""
 
 
 async_setup_entry = platform_setup(Platform.SELECT, DescribedSelect)

@@ -1,7 +1,6 @@
 """Lock calibration (Lock, Lock Lite, Lock Pro, Ultra, Ultra Max).
 
-The panel runs the app's step machine (docs/lock-calibration.md,
-lock2-calibration.md, lockpro-calibration.md); this side offers the primitives. While the panel
+The panel runs the app's step machine (docs/locks.md); this side offers the primitives. While the panel
 watches a lock it is polled every POLL_INTERVAL s, which keeps the link up;
 when the panel goes away mid-calibration the lock gets ``recover``, so it keeps
 its previous calibration (a Lock Ultra Max in half-lock calibration gets
@@ -20,10 +19,10 @@ from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
 from ..coordinator import BLE_ERRORS
-from ..sbble import LockStatus, Model
-from ..sbble.devices.locks.lock2 import LOCK2_CALIBRATION
+from ..sbble import LockStatus
+from ..sbble.devices.locks.lock2 import LOCK2_CALIBRATION, Lock2
 from ..sbble.devices.locks.lock_base import CLASSIC_CALIBRATION, CalibratedLock
-from . import WS, entry_command, find_entry, loaded_entries
+from . import WS, entry_command, find_entry
 from .live import LiveSession, live_session, subscribe_live
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,6 +60,18 @@ def is_calibratable_lock(entry: ConfigEntry) -> bool:
     return isinstance(entry.runtime_data.device, CalibratedLock)
 
 
+def has_auto_calibration(entry: ConfigEntry) -> bool:
+    """The Lock 2 family (Ultra, Ultra Max): the auto record steps."""
+    return isinstance(entry.runtime_data.device, Lock2)
+
+
+def supports_half_lock(entry: ConfigEntry) -> bool:
+    """Partially-Lock: the Lock 2 family on an EU lock, as in the app; with the
+    lock type not known yet the wizard checks the live status."""
+    device = entry.runtime_data.device
+    return isinstance(device, Lock2) and device.data.get("lock_type") in (None, LOCK_TYPE_EUROPE)
+
+
 def _session(hass: HomeAssistant, entry_id: str) -> LiveSession:
     return live_session(hass, "calibration", entry_id)
 
@@ -88,32 +99,13 @@ def _status(entry: ConfigEntry) -> dict[str, Any]:
     status = data.get("status")
     known = isinstance(status, LockStatus)
     return {
-        "available": bool(getattr(coordinator, "available", True)),
+        "available": coordinator.available,
         "lock_state": status.value if known else None,
         "lock_state_name": status.name.lower() if known else None,
         "firmware": data.get("firmware"),
         "rssi": coordinator.device.rssi,
         **{key: data.get(key) for key in STATUS_KEYS},
     }
-
-
-@websocket_api.websocket_command({vol.Required("type"): f"{WS}/calibration/locks"})
-@websocket_api.require_admin
-@callback
-def ws_locks(hass: HomeAssistant, connection, msg: dict) -> None:
-    connection.send_result(msg["id"], [
-        {
-            "entry_id": e.entry_id,
-            "name": e.runtime_data.device_name,
-            "model": e.runtime_data.model.value,
-            "address": e.runtime_data.ble_device.address,
-            "half_lock": e.runtime_data.model in (Model.LOCK_ULTRA, Model.LOCK_ULTRA_MAX)
-            and e.runtime_data.device.data.get("lock_type") in (None, LOCK_TYPE_EUROPE),
-            # only the Lock 2 family has the automatic calibration (auto record steps)
-            "auto_calibration": e.runtime_data.model in (Model.LOCK_ULTRA, Model.LOCK_ULTRA_MAX),
-        }
-        for e in loaded_entries(hass, is_calibratable_lock)
-    ])
 
 
 @websocket_api.websocket_command(
@@ -170,4 +162,4 @@ async def ws_action(hass: HomeAssistant, entry: ConfigEntry, msg: dict) -> dict:
     return {"success": bool(ok), "status": _status(entry)}
 
 
-COMMANDS = (ws_locks, ws_subscribe, ws_action)
+COMMANDS = (ws_subscribe, ws_action)

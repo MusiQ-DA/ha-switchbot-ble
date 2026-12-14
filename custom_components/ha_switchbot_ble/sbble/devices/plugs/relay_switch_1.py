@@ -15,4 +15,4 @@ class RelaySwitch1(RelayBase):
     parse = staticmethod(parse_relay)
 
     def _compose(self, raw: bytes, state: dict[str, Any], channel: dict[str, Any]) -> dict[str, Any]:
-        return state  # the channel read has no meaningful values here
+        return state  # no metering

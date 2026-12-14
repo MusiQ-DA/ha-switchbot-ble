@@ -69,7 +69,7 @@ def register(
     *codes: str | bytes,
     cls: type[Any] | None = None,
     mfr: tuple[int, int] | None = None,
-) -> ModelInfo:
+) -> None:
     """Register a model; ``codes`` are 1 character service data codes or 4 byte ids."""
     info = ModelInfo(
         model, name, parser,
@@ -83,7 +83,6 @@ def register(
     for code in info.codes:
         assert len(code) in (1, 4) and code not in _BY_CODE, code
         _BY_CODE[code] = info
-    return info
 
 
 def device[T: type[Any]](

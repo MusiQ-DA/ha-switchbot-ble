@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, service
 import probatio as vol
 
 from .const import DOMAIN
 from .coordinator import SwitchbotConfigEntry
+from .entity import WRITE_ERRORS
 from .sbble.devices.keypads.keypad_vision_base import KeypadVisionBase
 
 SCHEMA_ADD_PASSWORD = vol.Schema(
@@ -31,7 +32,14 @@ async def async_add_password(call: ServiceCall) -> None:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="not_keypad_vision_device"
         )
-    await device.add_password(call.data["password"])
+    try:
+        await device.add_password(call.data["password"])
+    except WRITE_ERRORS as error:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="operation_error",
+            translation_placeholders={"error": str(error)},
+        ) from error
 
 
 @callback

@@ -8,14 +8,9 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from ...core.device import code_of
 from .lock_base import CALIBRATION, knob_angle, parse_lock2, status_modern
-from .lock_extended import (
-    TIMER_READERS,
-    ExtendedLock,
-    Reader,
-    basic_settings,
-    code_of,
-)
+from .lock_extended import TIMER_READERS, ExtendedLock, Reader, basic_settings
 
 MOTOR_SPEEDS = {0: "fast", 1: "normal", 2: "quiet"}
 QUICK_UNLOCK_MODES = {0: "full_unlock", 1: "unlatch_only"}
@@ -30,14 +25,14 @@ DRIVE_FORCE_STANDARD_V31 = bytes.fromhex("03520032")
 DRIVE_FORCE_MAX = bytes.fromhex("ffffffff")
 
 READ_NIGHT_MODE = "570f4f0700"
-CALIBRATION_LATCH = "0407ffff"  # + 00 / 01: the lock has a latch
-
 LOCK2_CALIBRATION = CALIBRATION | {
     "auto_record_unlocked": "03070001",  # record unlocked, drive to locked
     "auto_record_locked": "03070002",  # record locked, drive back
     "half_lock_set_and_test": "040c0101",  # set the half-lock position and test it
     "half_lock_start": "040c02",  # enter half-lock calibration
     "half_lock_complete": "040c03",  # leave half-lock calibration
+    "has_latch": "0407ffff01",  # EU lock with a latch, before auto calibration
+    "no_latch": "0407ffff00",  # EU lock without a latch
 }
 
 
@@ -175,5 +170,4 @@ class Lock2(ExtendedLock):
 
     async def set_calibration_latch(self, has_latch: bool) -> bool:
         """Tell an EU lock whether it has a latch, before auto calibration."""
-        reply = await self.request(f"570f4e{CALIBRATION_LATCH}{1 if has_latch else 0:02x}")
-        return bool(reply) and reply[0] in {0x01, 0x06, 0x0E}
+        return await self.calibration_command("has_latch" if has_latch else "no_latch")

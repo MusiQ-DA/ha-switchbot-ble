@@ -1,4 +1,4 @@
-"""SwitchBot account API: device list and the encryption keys of locks, keypads ….
+"""SwitchBot account API: the encryption keys of locks, keypads ….
 
 Signing in works with the account e-mail and password, or with an OAuth access
 token (``authorization`` header as is). Endpoints and the client id are the
@@ -12,7 +12,6 @@ from typing import Any
 
 import aiohttp
 
-from .const import CLOUD_MODELS, Model
 from .errors import AccountConnectionError, ApiError, AuthenticationError
 
 _LOGGER = logging.getLogger(__name__)
@@ -24,12 +23,6 @@ TIMEOUT = aiohttp.ClientTimeout(total=10)
 OAUTH_AUTHORIZE_URL = "https://sp.oauth.switchbot.net"
 OAUTH_TOKEN_URL = "https://account.api.switchbot.net/merchant/v1/oauth/token"
 OAUTH_SCOPE = "api_login"
-
-
-def normalize_mac(mac: str) -> str:
-    """``aabbccddeeff`` / ``aa-bb-…`` -> ``AA:BB:CC:DD:EE:FF``."""
-    digits = mac.replace(":", "").replace("-", "").upper()
-    return ":".join(digits[i : i + 2] for i in range(0, 12, 2))
 
 
 class Account:
@@ -52,9 +45,18 @@ class Account:
                 "grantType": "password",
                 "verifyCode": "",
             })
-            return cls(session, body["access_token"])
-        except (CloudErrorTypes, KeyError, TypeError) as err:
+        except ApiError as err:  # the login was refused (wrong e-mail or password …)
             raise AuthenticationError(f"Authentication failed: {err}") from err
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            raise AccountConnectionError(f"SwitchBot account login failed: {err}") from err
+        token = body.get("access_token") if isinstance(body, dict) else None
+        if not isinstance(token, str) or not token:
+            raise AuthenticationError("Authentication failed: no access token")
+        return cls(session, token)
+
+    async def check(self) -> None:
+        """Confirm that the account answers (a rejected token raises AuthenticationError)."""
+        await self._region_host()
 
     async def _region_host(self) -> str:
         if self._region is None:
@@ -69,28 +71,10 @@ class Account:
     async def _call(self, host: str, path: str, data: dict[str, Any]) -> Any:
         try:
             return await _post(self._session, host, path, data, self._headers)
-        except (AuthenticationError, ApiError):
+        except (AuthenticationError, ApiError, AccountConnectionError):
             raise
         except Exception as err:  # network, JSON …
             raise AccountConnectionError(f"SwitchBot account request failed: {err}") from err
-
-    async def devices(self) -> dict[str, Model]:
-        """MAC (``AA:BB:…``) -> model of every known device in the account."""
-        body = await self._call(await self._region_host(), "wonder/device/v3/getdevice",
-                                {"required_type": "All"})
-        items = body.get("Items") if isinstance(body, dict) else None
-        if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
-            raise ApiError("Invalid device response from SwitchBot API")
-        devices: dict[str, Model] = {}
-        for item in items:
-            device_type = (item.get("device_detail") or {}).get("device_type")
-            if "device_mac" not in item or device_type is None:
-                continue
-            if model := CLOUD_MODELS.get(device_type):
-                devices[normalize_mac(item["device_mac"])] = model
-            else:
-                _LOGGER.debug("Unknown cloud model %s", device_type)
-        return devices
 
     async def encryption_key(self, mac: str) -> dict[str, str]:
         """``{"key_id": "xx", "encryption_key": "32 hex"}`` of a device."""
@@ -117,15 +101,14 @@ async def _post(
         _LOGGER.debug("SwitchBot API %s -> HTTP %s", path, response.status)
         if response.status in (401, 403):
             raise AuthenticationError("Authentication rejected by SwitchBot API")
+        if response.status == 429 or response.status >= 500:
+            raise AccountConnectionError(f"SwitchBot API unavailable: {response.status}")
         if response.status > 299:
             raise ApiError(f"Unexpected status code returned by SwitchBot API: {response.status}")
         result = await response.json()
     if result.get("statusCode") != 100:
         raise ApiError(f"{result.get('message')}, status code: {result.get('statusCode')}")
     return result.get("body")
-
-
-CloudErrorTypes = (AuthenticationError, ApiError, aiohttp.ClientError, TimeoutError)
 
 
 # --- OAuth ----------------------------------------------------------------------------

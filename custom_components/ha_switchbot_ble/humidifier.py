@@ -14,6 +14,7 @@ from homeassistant.components.humidifier import (
 from homeassistant.const import Platform
 
 from .entity import SwitchbotSwitchedEntity, exception_handler, platform_setup
+from .sbble.devices.air.air_base import mode_names
 from .sbble.devices.air.evaporative_humidifier import (
     EvaporativeHumidifier,
     HumidifierAction as SwitchbotHumidifierAction,
@@ -83,7 +84,7 @@ class SwitchBotEvaporativeHumidifier(SwitchbotSwitchedEntity, HumidifierEntity):
     _device: EvaporativeHumidifier
     _attr_device_class = HumidifierDeviceClass.HUMIDIFIER
     _attr_supported_features = HumidifierEntityFeature.MODES
-    _attr_available_modes = HumidifierMode.get_modes()
+    _attr_available_modes = mode_names(HumidifierMode)
     _attr_min_humidity = 1
     _attr_max_humidity = 99
     _attr_translation_key = "evaporative_humidifier"

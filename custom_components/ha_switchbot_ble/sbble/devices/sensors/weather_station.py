@@ -1,8 +1,8 @@
 """Weather Station (advertisements only).
 
-Manufacturer data: 6 sequence, 7 bit 7 charging / bits 0-6 battery, 8-10 the
-temperature / humidity bytes of the meters. Older firmware: service data
-3-5, battery in service data 2.
+Manufacturer data: 7 bits 0-6 battery, 8-10 the temperature / humidity bytes
+of the meters (6 sequence and 7 bit 7 charging are not used). Older firmware:
+service data 3-5, battery in service data 2.
 """
 
 from __future__ import annotations

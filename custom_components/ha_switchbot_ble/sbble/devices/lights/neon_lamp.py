@@ -1,7 +1,7 @@
 """RGB Neon Rope Light ("Neon Lamp", W1102002): Strip Light 3 protocol, RGB only.
 
-The app's page has colour, scene and music tabs but no white one
-(``NeonLampControlActivity``); advertisement rule group floorLamp.
+The app's page has colour, scene and music tabs but no white one; the
+advertisement is the floor-lamp layout.
 """
 
 from __future__ import annotations

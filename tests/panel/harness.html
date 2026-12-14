@@ -33,28 +33,28 @@
 
   const F = { correction: false, device_calibration: false, lock_calibration: false, half_lock: false, auto_calibration: true, keypad: false };
   const devices = [
-    { entry_id: "e1", device_id: "d-e1", name: "Thermo 0954", model: "indoor_outdoor_thermo_hygrometer", address: "AA:00:00:00:09:54",
+    { entry_id: "e1", device_id: "d-e1", name: "Thermo Salon", model: "WoIOSensorTH", type: "indoor_outdoor_thermo_hygrometer", model_name: "Indoor/Outdoor Thermo-Hygrometer", address: "AA:BB:CC:DD:EE:01",
       available: true, kind: "sensor", features: { ...F, correction: true, device_calibration: true } },
-    { entry_id: "e2", device_id: "d-e2", name: "Thermo 442E", model: "indoor_outdoor_thermo_hygrometer", address: "AA:00:00:00:44:2E",
+    { entry_id: "e2", device_id: "d-e2", name: "Thermo Balkon", model: "WoIOSensorTH", type: "indoor_outdoor_thermo_hygrometer", model_name: "Indoor/Outdoor Thermo-Hygrometer", address: "AA:BB:CC:DD:EE:02",
       available: true, kind: "sensor", features: { ...F, correction: true } },
-    { entry_id: "l1", device_id: "d-l1", name: "Drzwi wejściowe", model: "lock_ultra", address: "AA:00:00:00:00:01",
+    { entry_id: "l1", device_id: "d-l1", name: "Drzwi wejściowe", model: "Lock Ultra", type: "lock_ultra", model_name: "Lock Ultra", address: "AA:BB:CC:DD:EE:03",
       available: true, kind: "lock", features: { ...F, lock_calibration: true, half_lock: true } },
-    { entry_id: "k1", device_id: "d-k1", name: "Keypad wejście", model: "keypad", address: "AA:00:00:00:00:02",
+    { entry_id: "k1", device_id: "d-k1", name: "Keypad wejście", model: "WoKeypad", type: "keypad", model_name: "Keypad", address: "AA:BB:CC:DD:EE:04",
       available: true, kind: "keypad", features: { ...F, keypad: true } },
-    { entry_id: "p1", device_id: "d-p1", name: "Gniazdko biuro", model: "plug_mini_eu", address: "AA:00:00:00:00:03",
+    { entry_id: "p1", device_id: "d-p1", name: "Gniazdko biuro", model: "Plug Mini (EU)", type: "plug_mini_eu", model_name: "Plug Mini (EU)", address: "AA:BB:CC:DD:EE:05",
       available: false, kind: "plug", features: F },
   ];
   const sensors = {
-    e1: { entry_id: "e1", name: "Thermo 0954", model: "indoor_outdoor_thermo_hygrometer", available: true,
+    e1: { entry_id: "e1", name: "Thermo Salon", model: "WoIOSensorTH", available: true,
           extras: { dew_point: 5.1 },
           device_calibration: true, device_calibration_value: null,
-          values: { temperature: { raw: 21.4, offset: 0, entity_id: "sensor.thermo_0954_temperatura" },
-                    humidity: { raw: 48, offset: 0, entity_id: "sensor.thermo_0954_wilgotnosc" } } },
-    e2: { entry_id: "e2", name: "Thermo 442E", model: "indoor_outdoor_thermo_hygrometer", available: true,
+          values: { temperature: { raw: 21.4, offset: 0, entity_id: "sensor.thermo_salon_temperatura" },
+                    humidity: { raw: 48, offset: 0, entity_id: "sensor.thermo_salon_wilgotnosc" } } },
+    e2: { entry_id: "e2", name: "Thermo Balkon", model: "WoIOSensorTH", available: true,
           extras: { dew_point: 8.1 },
           device_calibration: false, device_calibration_value: null,
-          values: { temperature: { raw: 18.3, offset: -0.5, entity_id: "sensor.thermo_442e_temperatura" },
-                    humidity: { raw: 53, offset: 2, entity_id: "sensor.thermo_442e_wilgotnosc" } } },
+          values: { temperature: { raw: 18.3, offset: -0.5, entity_id: "sensor.thermo_balkon_temperatura" },
+                    humidity: { raw: 53, offset: 2, entity_id: "sensor.thermo_balkon_wilgotnosc" } } },
   };
   const devcal = { e1: { temperature: 0.3, humidity: 0 } };
 
@@ -66,10 +66,10 @@
     states[id] = st(id, state, { friendly_name: `${dev.name} ${name}`.trim(), ...attrs });
     entities[id] = { entity_id: id, device_id: device, platform: "ha_switchbot_ble", entity_category: category };
   };
-  add("sensor.thermo_0954_temperatura", "d-e1", "Temperatura", "21.4", { device_class: "temperature", unit_of_measurement: "°C" });
-  add("sensor.thermo_0954_bateria", "d-e1", "Bateria", "64", { device_class: "battery", unit_of_measurement: "%" });
-  add("sensor.thermo_442e_temperatura", "d-e2", "Temperatura", "17.8", { device_class: "temperature", unit_of_measurement: "°C" });
-  add("sensor.thermo_442e_bateria", "d-e2", "Bateria", "9", { device_class: "battery", unit_of_measurement: "%" });
+  add("sensor.thermo_salon_temperatura", "d-e1", "Temperatura", "21.4", { device_class: "temperature", unit_of_measurement: "°C" });
+  add("sensor.thermo_salon_bateria", "d-e1", "Bateria", "64", { device_class: "battery", unit_of_measurement: "%" });
+  add("sensor.thermo_balkon_temperatura", "d-e2", "Temperatura", "17.8", { device_class: "temperature", unit_of_measurement: "°C" });
+  add("sensor.thermo_balkon_bateria", "d-e2", "Bateria", "9", { device_class: "battery", unit_of_measurement: "%" });
   add("lock.drzwi_wejsciowe", "d-l1", "", "locked");
   add("sensor.drzwi_wejsciowe_bateria", "d-l1", "Bateria", "87", { device_class: "battery", unit_of_measurement: "%" });
   add("binary_sensor.drzwi_wejsciowe_drzwi", "d-l1", "Drzwi", "off", { device_class: "door" });
@@ -87,7 +87,7 @@
   add("switch.gniazdko_biuro_led", "d-p1", "LED", "unavailable", {}, "config");
 
   const keypad = {
-    entry_id: "k1", name: "Keypad wejście", model: "keypad", available: true,
+    entry_id: "k1", name: "Keypad wejście", model: "WoKeypad", available: true,
     state: { battery: 76, firmware: "1.2", passcodes_count: 2, nfc_cards_count: 0, lockout: true, passcode_locked_out: true,
              tamper_alarm: false, keypad_enabled: true, tamper_alarm_enabled: true, sound_enabled: false,
              backlight_mode: "auto", lock_button_mode: "timed", lock_button_time: 30 },

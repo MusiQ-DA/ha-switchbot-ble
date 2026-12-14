@@ -37,7 +37,7 @@ from ...core.advertisement import device
 from ...core.const import Model
 from ...core.device import OK
 from ...core.errors import OperationError
-from .cover_base import CLOSING, OPENING, STOPPED, CoverBase, clamp
+from .cover_base import CLOSING, OPENING, SOLAR, STOPPED, CoverBase, charge_fields, clamp
 
 SHADE = "570f4701"
 STATE = "570f48041100"
@@ -50,12 +50,6 @@ STOP_REASONS = {
 }
 STUCK_REASONS = (2, 3)
 CRASH_REASONS = {0: "none", 1: "hard_fault", 2: "rom_watchdog", 3: "aon_watchdog"}
-CHARGE_STATUS = {
-    0: "not_charging", 1: "adapter_charging", 2: "solar_charging", 3: "adapter_full",
-    4: "solar_full", 5: "solar_idle", 6: "error",
-}
-CHARGING = (1, 2)
-SOLAR = (2, 4, 5)  # "solar panel present"
 DIRECTIONS = {0: "reverse", 1: "standard"}
 
 
@@ -70,8 +64,7 @@ def _motion_fields(motion: int, reason: int) -> dict[str, Any]:
 
 def _charge_fields(charge: int) -> dict[str, Any]:
     return {
-        "charge_status": CHARGE_STATUS.get(charge),
-        "battery_charging": charge in CHARGING,
+        **charge_fields(charge),
         "solar_panel": charge in SOLAR,
     }
 
@@ -143,10 +136,10 @@ class RollerShade(CoverBase):
         self.data["motor_mode"] = MOTOR_MODES[0]
         self._route_correction = False
 
-    async def calibration_command(self, step: str, value: int | None = None) -> bool:
+    async def calibration_command(self, step: str, value: int | None = None) -> None:
         if step in ("start", "route_start"):
             self._route_correction = step == "route_start"
-        return await super().calibration_command(step, value)
+        await super().calibration_command(step, value)
 
     def calibration_abort_frames(self) -> tuple[str, ...]:
         # the app leaves a route correction with a stop, the full wizard with exit
@@ -164,27 +157,27 @@ class RollerShade(CoverBase):
         self.default_mode = self._mode(mode)
         self.merge({"motor_mode": MOTOR_MODES[self.default_mode]})
 
-    async def set_position(self, position: int, mode: int | str | None = None) -> bool:
+    async def set_position(self, position: int, mode: int | str | None = None) -> None:
         """0-100 (Home Assistant scale), motor mode 0 performance / 1 QuietDrift."""
         frame = f"{SHADE}0501{self._mode(mode):02x}{self._adjust(position):02x}"
-        return await self._move(frame, position)
+        await self._move(frame, position)
 
-    async def open(self, mode: int | str | None = None) -> bool:
-        return await self.set_position(100, mode)
+    async def open(self, mode: int | str | None = None) -> None:
+        await self.set_position(100, mode)
 
-    async def close(self, mode: int | str | None = None) -> bool:
-        return await self.set_position(0, mode)
+    async def close(self, mode: int | str | None = None) -> None:
+        await self.set_position(0, mode)
 
-    async def stop(self) -> bool:
-        return await self._stop(f"{SHADE}0a01")
+    async def stop(self) -> None:
+        await self._stop(f"{SHADE}0a01")
 
-    async def toggle(self) -> bool:
+    async def toggle(self) -> None:
         """Open-stop-close-stop, like the NFC tag (with the app as source) (?)."""
-        return await self._move(f"{SHADE}060101", None, "toggle")
+        await self._move(f"{SHADE}060101", None, "toggle", retry=0)
 
-    async def locate(self) -> bool:
+    async def locate(self) -> None:
         """Roll briefly so the shade can be found."""
-        return await self._send(f"{SHADE}0c", "locate")
+        await self._send(f"{SHADE}0c", "locate", retry=0)
 
     async def read_state(self) -> dict[str, Any]:
         reply = await self.request(STATE)

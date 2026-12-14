@@ -43,7 +43,7 @@ class RelaySwitch2PM(RelayBase):
     metering = True
     channels = 2
 
-    def get_parsed_data(self, channel: int | None = None) -> dict[str, Any]:
+    def get_parsed_data(self, channel: int) -> dict[str, Any]:
         """The data of one channel (1 or 2)."""
         return self.data.get(channel, {})
 
@@ -70,8 +70,8 @@ class RelaySwitch2PM(RelayBase):
     def switch_mode(self, channel: int) -> bool | None:  # type: ignore[override]
         return self.get_parsed_data(channel).get("switchMode")
 
-    async def turn_on(self, channel: int) -> bool:  # type: ignore[override]
-        return await self._operate(SWITCH[channel][0])
+    async def turn_on(self, channel: int) -> None:  # type: ignore[override]
+        await self._operate(SWITCH[channel][0])
 
-    async def turn_off(self, channel: int) -> bool:  # type: ignore[override]
-        return await self._operate(SWITCH[channel][1])
+    async def turn_off(self, channel: int) -> None:  # type: ignore[override]
+        await self._operate(SWITCH[channel][1])

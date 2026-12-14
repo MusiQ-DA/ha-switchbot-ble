@@ -1,22 +1,23 @@
 """What every light shares: on / off, brightness, colour, effects, state reads.
 
 Each light family sets the command templates (``{}`` = hex arguments), the
-state read (``basic_info_commands``: version, then state) and its colour modes.
-The sequence number in the advertisement changes with every change of state;
-the light then reads its full state, like the app.
+status read (``status_command`` / ``parse_status``), the firmware read, the
+statuses it accepts and its colour modes. The sequence number in the
+advertisement changes with every change of state; the light then reads its
+status, like the app.
+
+A reply that is not accepted raises :class:`OperationError`; a status read the
+light refuses keeps the known state.
 """
 
 from __future__ import annotations
 
 from enum import Enum
-import logging
 import time
 from typing import Any, ClassVar
 
 from ...core.device import Device
 from ...core.errors import OperationError
-
-_LOGGER = logging.getLogger(__name__)
 
 MIN_TEMP = 2700
 MAX_TEMP = 6500
@@ -50,6 +51,12 @@ def parse_strip(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     }
 
 
+def wide_accepted(status: int) -> bool:
+    """The reply statuses most lights take as success: 01, 06, 0C, or bit 7 set
+    except FF."""
+    return status in (0x01, 0x06, 0x0C) or bool(status & 0x80 and status != 0xFF)
+
+
 def _validate_brightness(brightness: int) -> None:
     if not 0 <= brightness <= 100:
         raise ValueError("Brightness must be between 0 and 100")
@@ -76,7 +83,12 @@ class LightBase(Device):
     brightness_command: ClassVar[str] = ""  # {brightness}
     color_temp_command: ClassVar[str] = ""  # {brightness}{kelvin:04X}
     rgb_command: ClassVar[str] = ""  # {brightness}{r}{g}{b}
-    basic_info_commands: ClassVar[tuple[str, ...]] = ()
+    firmware_command: ClassVar[str] = "570003"
+    status_command: ClassVar[str] = ""
+    status_min_length: ClassVar[int] = 1
+    # power-loss behaviour: read ``{read}`` -> ``[1]``, write ``{write}{0|1|2}``
+    power_loss_read: ClassVar[str | None] = None
+    power_loss_write: ClassVar[str | None] = None
     effects: ClassVar[dict[str, list[str]]] = {}
     color_modes: ClassVar[frozenset[ColorMode]] = frozenset()
 
@@ -84,6 +96,7 @@ class LightBase(Device):
         super().__init__(*args, **kwargs)
         # values read over the connection that advertisements do not carry
         self._state: dict[str, Any] = {}
+        self._last_sent = float("-inf")  # monotonic time of the last accepted _send
 
     # --- state -----------------------------------------------------------------------------
 
@@ -133,74 +146,110 @@ class LightBase(Device):
 
     # --- reading -------------------------------------------------------------------------------
 
-    async def update(self) -> None:
-        if (info := await self.get_basic_info()) is not None:
-            self._last_full_update = time.monotonic()
-            self.merge(info)
-
-    async def _read_all(self) -> list[bytes] | None:
-        """Every ``basic_info_commands`` reply; None when one is not accepted."""
-        replies = []
-        for command in self.basic_info_commands:
-            reply = await self.request(command)
-            if not self._accepted(reply):
-                return None
-            replies.append(reply)
-        return replies
-
-    async def get_basic_info(self) -> dict[str, Any] | None:
-        """State and firmware (``basic_info_commands``: version, then state)."""
-        if not (replies := await self._read_all()):
-            return None
-        return self.parse_state(replies[0], replies[1])
-
-    def parse_state(self, version: bytes, data: bytes) -> dict[str, Any]:
-        raise NotImplementedError
+    @staticmethod
+    def accepts(status: int) -> bool:
+        """Whether a reply status means success."""
+        return status == 0x01
 
     def _accepted(self, reply: bytes) -> bool:
         if not reply:
             raise OperationError(f"{self.name}: no reply")
-        return reply[0] == 0x01
+        return self.accepts(reply[0])
+
+    async def _read(self, command: str, min_length: int) -> bytes | None:
+        """A read; None when the light does not answer it (feature not there)."""
+        reply = await self.request(command)
+        return reply if self._accepted(reply) and len(reply) >= min_length else None
+
+    async def _write(self, command: str, what: str) -> bytes:
+        reply = await self.request(command)
+        if not self._accepted(reply):
+            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
+        return reply
+
+    def parse_status(self, data: bytes) -> dict[str, Any]:
+        raise NotImplementedError
+
+    async def read_status(self) -> dict[str, Any] | None:
+        """The status (``status_command``); None when the light refuses it."""
+        if (reply := await self._read(self.status_command, self.status_min_length)) is None:
+            return None
+        return self.parse_status(reply)
+
+    async def update(self) -> None:
+        """The status only; the firmware is read with the settings."""
+        if (status := await self.read_status()) is not None:
+            self._last_full_update = time.monotonic()
+            self.merge(status)
+
+    async def read_firmware(self) -> float | None:
+        if (reply := await self._read(self.firmware_command, 3)) is None:
+            return None
+        self.merge({"firmware": reply[2] / 10.0})
+        return self.data["firmware"]
+
+    async def read_power_on_state(self) -> None:
+        if self.power_loss_read and (reply := await self._read(self.power_loss_read, 2)):
+            self.merge({"power_on_state": POWER_ON_STATES.get(reply[1])})
+
+    async def set_power_on_state(self, state: str) -> None:
+        """Behaviour after a power cut: ``last_state``, ``on`` or ``off``."""
+        if not self.power_loss_write:
+            raise OperationError(f"{self.model} has no power-on state setting")
+        code = next((k for k, v in POWER_ON_STATES.items() if v == state), None)
+        if code is None:
+            raise ValueError(f"unknown power-on state {state}")
+        await self._write(f"{self.power_loss_write}{code:02X}", "power-on state")
+        self.merge({"power_on_state": state})
 
     # --- operations ------------------------------------------------------------------------------
 
-    async def _operate(self, command: str | None) -> bool:
+    async def _operate(self, command: str | None) -> None:
         """Send ``command``, then read the state (as the app does)."""
         if not command:
             raise OperationError(f"{self.model} does not support this")
-        accepted = self._accepted(await self.request(command))
-        await self.update()
-        return accepted
+        await self._write(command, "command")
+        await self.update_quietly()
 
-    async def turn_on(self) -> bool:
-        return await self._operate(self.turn_on_command)
+    async def _send(self, command: str, assumed: dict[str, Any]) -> None:
+        """Send ``command`` and keep ``assumed`` (as the app does: no read after a
+        command). A refused command reads the status, to learn what the light
+        really did, and raises."""
+        if not self._accepted(reply := await self.request(command)):
+            await self.update_quietly()
+            raise OperationError(f"{self.name}: command failed ({reply.hex()})")
+        self._last_sent = time.monotonic()
+        self._state.update({k: assumed[k] for k in ("r", "g", "b", "cw") if k in assumed})
+        self.merge(assumed)
 
-    async def turn_off(self) -> bool:
-        return await self._operate(self.turn_off_command)
+    async def turn_on(self) -> None:
+        await self._operate(self.turn_on_command)
 
-    async def set_brightness(self, brightness: int) -> bool:
+    async def turn_off(self) -> None:
+        await self._operate(self.turn_off_command)
+
+    async def set_brightness(self, brightness: int) -> None:
         _validate_brightness(brightness)
-        return await self._operate(self.brightness_command and
-                                   self.brightness_command.format(f"{brightness:02X}"))
+        await self._operate(self.brightness_command and
+                            self.brightness_command.format(f"{brightness:02X}"))
 
-    async def set_color_temp(self, brightness: int, color_temp: int) -> bool:
+    async def set_color_temp(self, brightness: int, color_temp: int) -> None:
         _validate_brightness(brightness)
         _validate_color_temp(color_temp)
-        return await self._operate(self.color_temp_command and
-                                   self.color_temp_command.format(
-                                       f"{brightness:02X}{color_temp:04X}"))
+        await self._operate(self.color_temp_command and
+                            self.color_temp_command.format(f"{brightness:02X}{color_temp:04X}"))
 
-    async def set_rgb(self, brightness: int, r: int, g: int, b: int) -> bool:
+    async def set_rgb(self, brightness: int, r: int, g: int, b: int) -> None:
         _validate_brightness(brightness)
         _validate_rgb(r, g, b)
-        return await self._operate(self.rgb_command and
-                                   self.rgb_command.format(f"{brightness:02X}{r:02X}{g:02X}{b:02X}"))
+        await self._operate(self.rgb_command and
+                            self.rgb_command.format(f"{brightness:02X}{r:02X}{g:02X}{b:02X}"))
 
     def effect_frames(self, effect: str, brightness: int | None) -> list[str] | None:
         """The frames that start ``effect``; None when the model has no such effect."""
         return self.effects.get(effect.lower())
 
-    async def set_effect(self, effect: str, brightness: int | None = None) -> bool:
+    async def set_effect(self, effect: str, brightness: int | None = None) -> None:
         """Play a built-in effect: several commands, any accepted one counts.
 
         ``brightness`` (0-100) is the brightness asked for with the effect; models
@@ -213,18 +262,17 @@ class LightBase(Device):
         accepted = False
         for command in commands:
             accepted |= self._accepted(await self.request(command))
-        if accepted:
-            self.merge({"effect": effect})
-        await self.update()
-        return accepted
+        if not accepted:
+            raise OperationError(f"{self.name}: effect {effect} failed")
+        self.merge({"effect": effect})
+        await self.update_quietly()
 
 
 class LightSettings:
-    """Power-loss behaviour and sleep timer with fade: one layout for the strips
-    (write ``570F49``, read ``570F4A``) and the Color Bulb (``570F47`` /
-    ``570F48``). Mixed into a :class:`LightBase`.
+    """Sleep timer with fade: one layout for the strips (write ``570F49``, read
+    ``570F4A``) and the Color Bulb (``570F47`` / ``570F48``), whose power loss is
+    ``{read}02`` / ``{write}02`` (:class:`LightBase`). Mixed into a :class:`LightBase`.
 
-    - power loss: read ``{read}02`` -> ``[1]``; write ``{write}02 {0|1|2}``;
     - timer: read ``{read}05`` -> ``[6..9]`` value, ``[10]`` 1 turn on, ``[12..13]``
       fade s (only when the reply is > 13 bytes); write
       ``{write}05 {value 4 B} {01 on | 00 off} {fade > 0} {fade s 2 B}``, value 0
@@ -236,27 +284,16 @@ class LightSettings:
     # the value is the end time (Unix s) rather than a duration (?) for others
     timer_end_time: ClassVar[bool] = True
 
-    # provided by LightBase / Device
+    # provided by LightBase
     data: dict[str, Any]
-    name: str
-    request: Any
     merge: Any
-    _accepted: Any
-
-    async def _read(self, command: str, min_length: int) -> bytes | None:
-        reply = await self.request(command)
-        return reply if self._accepted(reply) and len(reply) >= min_length else None
-
-    async def _write(self, command: str, what: str) -> bytes:
-        reply = await self.request(command)
-        if not self._accepted(reply):
-            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
-        return reply
+    _read: Any
+    _write: Any
+    read_power_on_state: Any
 
     async def read_power_loss_and_timer(self) -> None:
         """Both reads; one the light does not answer is skipped (no entity)."""
-        if (reply := await self._read(f"{self.read_prefix}02", 2)) is not None:
-            self.merge({"power_on_state": POWER_ON_STATES.get(reply[1])})
+        await self.read_power_on_state()
         if (reply := await self._read(f"{self.read_prefix}05", 11)) is not None:
             self.merge(self._parse_timer(reply))
 
@@ -269,14 +306,6 @@ class LightSettings:
         if len(reply) > 13 and (value := int.from_bytes(reply[12:14], "big")) in TIMER_FADES:
             fade = str(value)
         return {"off_timer": -(-seconds // 60), "timer_fade": fade}
-
-    async def set_power_on_state(self, state: str) -> None:
-        """Behaviour after a power cut: ``last_state``, ``on`` or ``off``."""
-        code = next((k for k, v in POWER_ON_STATES.items() if v == state), None)
-        if code is None:
-            raise ValueError(f"unknown power-on state {state}")
-        await self._write(f"{self.write_prefix}02{code:02X}", "power-on state")
-        self.merge({"power_on_state": state})
 
     async def set_off_timer(self, minutes: int, fade: int | None = None,
                             turn_on: bool = False) -> None:

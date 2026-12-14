@@ -13,7 +13,7 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import Device
+from ...core.device import BASIC_INFO, Device
 from ...core.errors import OperationError
 
 PRESS = "570100"
@@ -23,8 +23,6 @@ DONE = frozenset({0x01, 0x05})
 
 
 def parse_bot(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
-    if service is None and mfr is None:
-        return {}
     if service is None or len(service) < 3:
         return {"switchMode": None, "isOn": None, "battery": None}
     switch_mode = bool(service[1] & 0x80)
@@ -51,9 +49,7 @@ class Bot(Device):
         return not self._conn.connected
 
     async def read_basic_info(self) -> dict[str, Any]:
-        reply = await self.request("5702")
-        if reply in (b"\x07", b"\x00"):
-            return {}
+        reply = await self.read(BASIC_INFO, "reading basic info", 10)
         return {"battery": reply[1], "firmware": reply[2] / 10.0,
                 "switchMode": bool(reply[9] & 0x10)}
 
@@ -67,10 +63,11 @@ class Bot(Device):
         return await self._operate(TURN_OFF, False)
 
     async def _operate(self, command: str, on: bool | None) -> bool:
-        reply = await self.request(command)
-        if not reply:
-            raise OperationError(f"{self.name}: no reply to {command}")
+        # not retried: a press whose reply was lost has already moved the arm
+        reply = await self.request(command, retry=0)
+        if not reply or reply[0] not in DONE:
+            raise OperationError(f"{self.name}: {command} failed ({reply.hex() or 'empty'})")
         if on is not None:
             self.merge({"isOn": on})
-        await self.update()
-        return reply[0] in DONE
+        await self.update_quietly()
+        return True

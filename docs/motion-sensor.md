@@ -4,7 +4,7 @@ Product: SwitchBot Motion Sensor (PIR + light sensor, battery).
 
 Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10. Nothing was tested on a device. **(?)** marks uncertain items.
 
-The app handles this sensor itself (not through a downloadable device plugin); it shares the device handling with the Contact and Presence sensors.
+It shares its device handling in the app with the Contact and Presence sensors.
 
 **Our code:**
 - Library: `sbble/devices/sensors/motion_sensor.py` (model chars `s` / `S`).

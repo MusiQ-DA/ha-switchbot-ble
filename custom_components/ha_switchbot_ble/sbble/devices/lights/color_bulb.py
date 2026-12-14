@@ -36,8 +36,8 @@ from .light_base import (
     _validate_brightness,
     _validate_color_temp,
     _validate_rgb,
+    wide_accepted,
 )
-from .strip_base import floor_lamp_accepted
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,7 +60,7 @@ PRESET_KEYS = {0: "colorful", 1: "flickering", 2: "breathing"}
 RAINBOW_SPEED = 50
 LOOP = "loop"
 MUSIC = "music"  # reported in mode 6; not offered (the phone's microphone drives it)
-# usage counters (BulbUsageActivity): the app sets the time zone first
+# usage counters: the app sets the time zone first
 TIME_ZONE = "57000502"  # + {UTC offset in hours + 12}
 USAGE = "570F480601"  # [1..12]: 6 x 2 B BE, lit minutes and Wh per window
 USAGE_KEYS = ("usage_day_time", "usage_day_energy", "usage_week_time",
@@ -101,7 +101,7 @@ def preset_index(key: str) -> int | None:
 
 
 def parse_preset_header(reply: bytes) -> DynamicPreset | None:
-    """``570F48040301 {index}`` reply (``getBulbDynamicFunction``)."""
+    """``570F48040301 {index}`` reply."""
     if len(reply) < 5:
         return None
     count = reply[4]
@@ -114,8 +114,7 @@ RAINBOW = DynamicPreset(0, RAINBOW_SPEED, ("fade_in",))
 
 
 class BulbColorMode(Enum):
-    """Mode: advertisement ``mfr[8]`` bits 0-2, status ``[8]`` (app
-    ``BulbCommonUtils.n``, ``BulbControlActivity.V0``)."""
+    """Mode: advertisement ``mfr[8]`` bits 0-2, status ``[8]``."""
 
     COLOR_TEMP = 1  # white
     RGB = 2  # colour
@@ -144,7 +143,7 @@ COLOR_MODES = {
 
 
 def parse_bulb(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
-    """``WoBulbParser``: needs 9 bytes; ``[9]`` and ``[10]`` only when present.
+    """Needs 9 bytes; ``[9]`` and ``[10]`` only when present.
 
     ``[7]`` bit 7 on, bits 0-6 brightness; ``[8]`` bit 7 sleep timer set, bits
     0-2 mode; ``[9]`` bits 0-6 the brightness in mode 3 (replaces ``[7]``);
@@ -180,11 +179,12 @@ def parse_usage(reply: bytes) -> dict[str, int] | None:
 class ColorBulb(LightSettings, LightBase):
     model = Model.COLOR_BULB
     parse = staticmethod(parse_bulb)
-    # power loss 4802 / 4702, sleep timer 4805 / 4705 (LightSettings); the timer
-    # value is the end time in Unix s (BulbControlActivity: value - now)
+    # sleep timer 4805 / 4705 (LightSettings); the timer value is the end time in
+    # Unix s (the app shows value - now)
     write_prefix = "570F47"
     read_prefix = "570F48"
-    timer_end_time = True
+    power_loss_read = "570F4802"
+    power_loss_write = "570F4702"
     # On / off: the app sends 570101 / 570102; 570F4701 01 / 02 is the start of
     # its "send preset" command. Ours works for users, so it stays until a
     # device shows otherwise (docs, Mismatches) (?).
@@ -195,14 +195,14 @@ class ColorBulb(LightSettings, LightBase):
     # brightness alone: not in the app 10.12, whose slider re-sends the white
     # or colour frame; kept as it works for users (docs, Mismatches) (?)
     brightness_command = f"{HEADER}14{{}}"
-    basic_info_commands = (FIRMWARE, STATUS)
+    firmware_command = FIRMWARE
+    status_command = STATUS
+    status_min_length = 10
+    # 01, 06, 0C and 80-FE, as the app's bulb actions (docs, Bugs 3)
+    accepts = staticmethod(wide_accepted)
     # until the presets are read: the three effects the bulb always offered
     effects = {preset_key(i): [f"{PLAY_PRESET}{i:02X}"] for i in range(3)}
     color_modes = frozenset({ColorMode.RGB, ColorMode.COLOR_TEMP})
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self._own_change = -OWN_CHANGE_WINDOW
 
     # --- state ------------------------------------------------------------------------
 
@@ -260,14 +260,8 @@ class ColorBulb(LightSettings, LightBase):
 
     # --- reading ------------------------------------------------------------------------
 
-    def _accepted(self, reply: bytes) -> bool:
-        """01, 06, 0C and 80-FE, as the app's ``BcdSucceedIAction`` (docs, Bugs 3)."""
-        if not reply:
-            raise OperationError(f"{self.name}: no reply")
-        return bool(floor_lamp_accepted(reply[0]))
-
     def parse_status(self, data: bytes) -> dict[str, Any]:
-        """``570F4801`` (``BleMsgParser.i``, >= 10 bytes).
+        """``570F4801`` (>= 10 bytes).
 
         ``[1]`` bit 7 on, ``[2]`` brightness, ``[3..5]`` RGB, ``[6..7]`` K, ``[8]``
         mode (``FF``: ``[10]`` if present, else white when K > 0, otherwise
@@ -293,34 +287,12 @@ class ColorBulb(LightSettings, LightBase):
             "preset_index": data[9] if mode <= BulbColorMode.DYNAMIC.value else NO_PRESET,
         }
 
-    def parse_state(self, version: bytes, data: bytes) -> dict[str, Any]:
-        return self.parse_status(data) | {"firmware": version[2] / 10.0}
-
-    async def read_status(self) -> dict[str, Any] | None:
-        reply = await self.request(STATUS)
-        if not self._accepted(reply) or len(reply) < 10:
-            return None
-        return self.parse_status(reply)
-
-    async def update(self) -> None:
-        """The status only; the firmware is a setting."""
-        if (status := await self.read_status()) is not None:
-            self._last_full_update = time.monotonic()
-            self.merge(status)
-
     async def refresh(self) -> None:
         """New advertisement sequence: read the status, unless it only echoes our
         own command (the app reads nothing after a command either)."""
-        if time.monotonic() - self._own_change < OWN_CHANGE_WINDOW:
+        if time.monotonic() - self._last_sent < OWN_CHANGE_WINDOW:
             return
         await self.update()
-
-    async def read_firmware(self) -> float | None:
-        reply = await self.request(FIRMWARE)
-        if not self._accepted(reply) or len(reply) < 3:
-            return None
-        self.merge({"firmware": reply[2] / 10.0})
-        return self.data["firmware"]
 
     async def read_presets(self) -> list[DynamicPreset] | None:
         """The effect list: the dynamic preset count (``570F480400`` ``[5]``), the
@@ -372,50 +344,36 @@ class ColorBulb(LightSettings, LightBase):
 
     # --- operations ---------------------------------------------------------------------
 
-    async def _send(self, command: str, assumed: dict[str, Any]) -> bool:
-        """Send ``command``; keep ``assumed`` when accepted (as the app does), else
-        read the status to learn what the bulb really did."""
-        accepted = self._accepted(await self.request(command))
-        if accepted:
-            self._own_change = time.monotonic()
-            for key in ("r", "g", "b", "cw"):
-                if key in assumed:
-                    self._state[key] = assumed[key]
-            self.merge(assumed)
-        else:
-            await self.update()
-        return accepted
+    async def turn_on(self) -> None:
+        await self._send(self.turn_on_command, {"isOn": True})
 
-    async def turn_on(self) -> bool:
-        return await self._send(self.turn_on_command, {"isOn": True})
+    async def turn_off(self) -> None:
+        await self._send(self.turn_off_command, {"isOn": False})
 
-    async def turn_off(self) -> bool:
-        return await self._send(self.turn_off_command, {"isOn": False})
-
-    async def set_brightness(self, brightness: int) -> bool:
+    async def set_brightness(self, brightness: int) -> None:
         _validate_brightness(brightness)
-        return await self._send(self.brightness_command.format(f"{brightness:02X}"),
+        await self._send(self.brightness_command.format(f"{brightness:02X}"),
                                 {"isOn": True, "brightness": brightness})
 
-    async def set_color_temp(self, brightness: int, color_temp: int) -> bool:
+    async def set_color_temp(self, brightness: int, color_temp: int) -> None:
         _validate_brightness(brightness)
         _validate_color_temp(color_temp)
-        return await self._send(
+        await self._send(
             self.color_temp_command.format(f"{brightness:02X}{color_temp:04X}"),
             {"isOn": True, "brightness": brightness, "cw": color_temp,
              "color_mode": BulbColorMode.COLOR_TEMP.value, "preset_index": NO_PRESET},
         )
 
-    async def set_rgb(self, brightness: int, r: int, g: int, b: int) -> bool:
+    async def set_rgb(self, brightness: int, r: int, g: int, b: int) -> None:
         _validate_brightness(brightness)
         _validate_rgb(r, g, b)
-        return await self._send(
+        await self._send(
             self.rgb_command.format(f"{brightness:02X}{r:02X}{g:02X}{b:02X}"),
             {"isOn": True, "brightness": brightness, "r": r, "g": g, "b": b,
              "color_mode": BulbColorMode.RGB.value, "preset_index": NO_PRESET},
         )
 
-    async def set_effect(self, effect: str, brightness: int | None = None) -> bool:
+    async def set_effect(self, effect: str, brightness: int | None = None) -> None:
         """Play a dynamic preset (``570F4701 0103 {id}``) or the loop
         (``570F4701 0104``). The frames carry no brightness: ``brightness`` is
         not used."""
@@ -428,4 +386,4 @@ class ColorBulb(LightSettings, LightBase):
         else:
             assumed = {"isOn": True, "color_mode": BulbColorMode.DYNAMIC.value,
                        "preset_index": preset_index(effect)}
-        return await self._send(commands[0], assumed)
+        await self._send(commands[0], assumed)

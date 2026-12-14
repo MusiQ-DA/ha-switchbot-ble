@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Fullst\u00e4ndig l\u00e5sning"
             },
-            "light_sensor": {
-                "name": "Ljussensor"
-            },
             "reset_filter_usage": {
                 "name": "\u00c5terst\u00e4ll filteranv\u00e4ndning"
             },
@@ -427,9 +424,6 @@
         "device_not_found_error": {
             "message": "Kunde inte hitta Switchbot-{sensor_type} med adressen {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "Enhets-ID:t {device_id} \u00e4r inte kopplat till n\u00e5gon konfigurationspost."
-        },
         "half_lock_from_full_lock": {
             "message": "L\u00e5set \u00e4r helt l\u00e5st. L\u00e5s upp det f\u00f6rst och anv\u00e4nd sedan \u201dHalvl\u00e5s\u201d."
         },
@@ -438,9 +432,6 @@
         },
         "operation_error": {
             "message": "Ett fel uppstod n\u00e4r \u00e5tg\u00e4rden utf\u00f6rdes: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Det gick inte att skicka kommandot till fl\u00e4kten."
         },
         "value_error": {
             "message": "Initieringen av Switchbot-enheten misslyckades p\u00e5 grund av felaktiga konfigurationsparametrar: {error}"

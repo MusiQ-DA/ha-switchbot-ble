@@ -11,12 +11,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 import voluptuous as vol
 
-from ..sbble import MODELS as LIBRARY_MODELS, Model
+from ..sbble import MODELS as LIBRARY_MODELS
 from ..storage import OFFSET_KEYS
 from . import WS, loaded_entries
 from .covers import is_calibratable_cover
 from .keypad import is_keypad
-from .locks import LOCK_TYPE_EUROPE, is_calibratable_lock
+from .locks import has_auto_calibration, is_calibratable_lock, supports_half_lock
 from .sensors import has_correction, supports_device_calibration
 
 OFFSET_LIMITS = {k: [lo, hi] for k, (lo, hi, _) in OFFSET_KEYS.items()}
@@ -24,15 +24,14 @@ OFFSET_LIMITS = {k: [lo, hi] for k, (lo, hi, _) in OFFSET_KEYS.items()}
 
 def _kind(entry: ConfigEntry) -> str:
     """Group in the panel's device list."""
-    coordinator = entry.runtime_data
-    platforms = set(coordinator.spec.platforms)
+    spec = entry.runtime_data.spec
+    if spec.panel_kind:
+        return spec.panel_kind
+    platforms = set(spec.platforms)
     for kind, matches in (
         ("lock", is_calibratable_lock(entry)),
         ("keypad", is_keypad(entry)),
         ("sensor", has_correction(entry)),
-        ("plug", "plug" in coordinator.model.value.lower()),
-        # a relay with a door sensor: listed with the switches, not the covers
-        ("switch", coordinator.model is Model.GARAGE_DOOR_OPENER),
         ("cover", Platform.COVER in platforms),
         ("appliance", bool(platforms & {Platform.VACUUM, Platform.HUMIDIFIER,
                                         Platform.CLIMATE, Platform.FAN})),
@@ -53,22 +52,19 @@ def _device(entry: ConfigEntry, devices: dr.DeviceRegistry) -> dict[str, Any]:
         "entry_id": entry.entry_id,
         "device_id": device.id if device else None,
         "name": coordinator.device_name,
+        "type": coordinator.spec.type,  # the catalog's model id ("curtain_3", "lock_ultra")
         "model": model.value,
         # product name as the app shows it ("Keypad Touch"), not the library id ("WoKeypadTouch")
         "model_name": info.name if (info := LIBRARY_MODELS.get(model)) else model.value,
         "address": coordinator.ble_device.address,
-        "available": bool(getattr(coordinator, "available", True)),
+        "available": coordinator.available,
         "kind": kind,
         "features": {
             "correction": has_correction(entry),
             "device_calibration": supports_device_calibration(entry),
             "lock_calibration": is_calibratable_lock(entry),
-            # Partially-Lock: Lock Ultra / Ultra Max with an EU lock type (as in the app);
-            # unknown lock type: the wizard checks the live status
-            "half_lock": model in (Model.LOCK_ULTRA, Model.LOCK_ULTRA_MAX)
-            and coordinator.device.data.get("lock_type") in (None, LOCK_TYPE_EUROPE),
-            # automatic calibration: the Lock 2 family only (auto record steps)
-            "auto_calibration": model in (Model.LOCK_ULTRA, Model.LOCK_ULTRA_MAX),
+            "half_lock": supports_half_lock(entry),
+            "auto_calibration": has_auto_calibration(entry),
             "keypad": kind == "keypad",
             "cover_calibration": is_calibratable_cover(entry),
         },
@@ -86,16 +82,4 @@ def ws_devices(hass: HomeAssistant, connection, msg: dict) -> None:
     })
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{WS}/panel/info"})
-@websocket_api.require_admin
-@callback
-def ws_info(hass: HomeAssistant, connection, msg: dict) -> None:
-    connection.send_result(msg["id"], {
-        "sensors": len(loaded_entries(hass, has_correction)),
-        "locks": len(loaded_entries(hass, is_calibratable_lock)),
-        "keypads": len(loaded_entries(hass, is_keypad)),
-        "offset_limits": OFFSET_LIMITS,
-    })
-
-
-COMMANDS = (ws_devices, ws_info)
+COMMANDS = (ws_devices,)

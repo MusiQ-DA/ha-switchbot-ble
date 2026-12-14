@@ -39,11 +39,9 @@ from ...core.advertisement import device
 from ...core.const import Model
 from ...core.device import OK, EncryptedDevice
 from ...core.errors import OperationError
-from .cover_base import clamp
+from .cover_base import charge_fields, clamp
 from .curtain_3_base import (
     CALIBRATION,
-    CHARGE_STATUS,
-    CHARGING,
     HOME_INFO,
     Curtain3Base,
     HomeLayout,
@@ -62,6 +60,20 @@ def combined_battery(builtin: int, extended: int | None) -> int:
     if extended is None:
         return builtin
     return round(0.73 * extended + 0.27 * builtin)
+
+
+def batteries(builtin: int, extended: int) -> dict[str, Any]:
+    """Built-in battery byte (bits 0-6) and the Extended Battery byte (bit 7:
+    connected, bits 0-6 level)."""
+    builtin &= 0x7F
+    connected = bool(extended & 0x80)
+    level = extended & 0x7F if connected else None
+    return {
+        "builtin_battery": builtin,
+        "extended_battery_installed": connected,
+        "extended_battery": level,
+        "battery": combined_battery(builtin, level),
+    }
 
 
 def parse_curtain_track_4(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
@@ -110,16 +122,8 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
     def _battery_fields(self, reply: bytes, flags: int, charge: int,
                         layout: HomeLayout) -> dict[str, Any]:
         assert layout.extended is not None
-        builtin = reply[layout.battery] & 0x7F
-        ext = reply[layout.extended]
-        connected = bool(ext & 0x80)
-        return {
-            "builtin_battery": builtin,
-            "extended_battery_installed": connected,
-            "extended_battery": ext & 0x7F if connected else None,
-            "battery": combined_battery(builtin, ext & 0x7F if connected else None),
-            "solar_panel": bool(flags & 0x01),
-        }
+        return batteries(reply[layout.battery], reply[layout.extended]) | {
+            "solar_panel": bool(flags & 0x01)}
 
     async def read_home_info(self) -> dict[str, Any]:
         reply = await self.request(HOME_INFO)
@@ -141,18 +145,10 @@ class CurtainTrack4(Curtain3Base, EncryptedDevice):
                 or len(status) < 7 or status[0] not in OK):
             raise OperationError(f"{self.name}: reading the status failed "
                                  f"({advanced.hex() or 'empty'}, {status.hex() or 'empty'})")
-        charge = advanced[4]
-        builtin = advanced[1] & 0x7F
-        ext = advanced[2]
-        connected = bool(ext & 0x80)
         return {
             "firmware": advanced[3] / 10.0,
-            "charge_status": CHARGE_STATUS.get(charge),
-            "battery_charging": charge in CHARGING,
+            **charge_fields(advanced[4]),
             "position": self._adjust(clamp(status[4] & 0x7F)),
-            "builtin_battery": builtin,
-            "extended_battery_installed": connected,
-            "extended_battery": ext & 0x7F if connected else None,
-            "battery": combined_battery(builtin, ext & 0x7F if connected else None),
+            **batteries(advanced[1], advanced[2]),
             "solar_panel": bool(status[4] & 0x80),
         }

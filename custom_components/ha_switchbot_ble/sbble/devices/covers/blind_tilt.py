@@ -34,12 +34,12 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import OK
+from ...core.device import OK, REFUSED
 from ...core.errors import OperationError
-from .cover_base import CLOSING, COVER, OPENING, CoverBase, clamp
+from .cover_base import CLOSING, COVER, OPENING, SOLAR, CoverBase, charge_fields, clamp
 
 OPEN, CLOSED_DOWN, CLOSED_UP = 50, 0, 100
-CHAIN_MOVE_FROM_FIRMWARE = 20  # "05 ff <pos>" from bleVersion 20
+CHAIN_MOVE_FROM_FIRMWARE = 20  # "05 ff <pos>" from BLE firmware version 20
 MOTION = "570f460100"
 CHARGE_INFO = "570f460402"
 MOTOR_MODE = "570f46040300"
@@ -47,12 +47,6 @@ SET_MOTOR_MODE = "570f45040101"
 MOTOR_MODES = {0: "performance", 1: "quiet"}
 MODE_VALUES = {name: value for value, name in MOTOR_MODES.items()}
 MOVE_STATES = {0: "stopped", 1: "moving", 2: "stuck"}
-CHARGE_STATUS = {
-    0: "not_charging", 1: "adapter_charging", 2: "solar_charging", 3: "adapter_full",
-    4: "solar_full", 5: "solar_idle", 6: "error",
-}
-CHARGING = (1, 2)
-SOLAR = (2, 4, 5)
 
 
 def parse_blind_tilt(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
@@ -112,13 +106,13 @@ class BlindTilt(CoverBase):
     def calibration_abort_frames(self) -> tuple[str, ...]:
         return CALIBRATION["exit"]
 
-    async def calibration_command(self, step: str, value: int | None = None) -> bool:
+    async def calibration_command(self, step: str, value: int | None = None) -> None:
         if step == "start":
             self._calibrating = True
             self.merge({"calibration_step": 0, "calibration_next": False,
                         "calibration_exited": False, "calibration_wrong_way": False})
         try:
-            return await super().calibration_command(step, value)
+            await super().calibration_command(step, value)
         finally:
             if step == "exit":
                 self._calibrating = False
@@ -151,38 +145,39 @@ class BlindTilt(CoverBase):
             raise OperationError(f"{self.name}: firmware unknown, cannot pick the move frame")
         return self._ble_version
 
-    async def set_position(self, position: int) -> bool:
+    async def set_position(self, position: int) -> None:
         """Tilt 0-100: 0 closed down / left, 50 open, 100 closed up / right."""
         position = clamp(int(position))
         if await self._firmware() >= CHAIN_MOVE_FROM_FIRMWARE:
             frame = f"{COVER}05ff{position:02x}"
         else:
             frame = f"{COVER}0101{position:02x}"
-        return await self._move(frame, position)
+        await self._move(frame, position)
 
-    async def open(self) -> bool:
-        return await self.set_position(OPEN)
+    async def open(self) -> None:
+        await self.set_position(OPEN)
 
-    async def close_up(self) -> bool:
-        return await self.set_position(CLOSED_UP)
+    async def close_up(self) -> None:
+        await self.set_position(CLOSED_UP)
 
-    async def close_down(self) -> bool:
-        return await self.set_position(CLOSED_DOWN)
+    async def close_down(self) -> None:
+        await self.set_position(CLOSED_DOWN)
 
-    async def close(self) -> bool:
+    async def close(self) -> None:
         """Close towards the nearer end (down from the middle, like the app)."""
         if (self.get_position() or 0) > OPEN:
-            return await self.close_up()
-        return await self.close_down()
+            await self.close_up()
+        else:
+            await self.close_down()
 
-    async def stop(self) -> bool:
-        return await self._stop(f"{COVER}0001")
+    async def stop(self) -> None:
+        await self._stop(f"{COVER}0001")
 
     # --- reads -------------------------------------------------------------------------------
 
     async def read_basic_info(self) -> dict[str, Any]:
         reply = await self.request("5702")
-        if reply in (b"\x07", b"\x00") or len(reply) < 6:
+        if reply in REFUSED or len(reply) < 6:
             return {}
         self._ble_version = reply[2]
         return {
@@ -215,8 +210,7 @@ class BlindTilt(CoverBase):
         await self.update()
         reply = await self.request(CHARGE_INFO)
         if len(reply) >= 4 and reply[0] in OK:
-            self.merge({"charge_status": CHARGE_STATUS.get(reply[3]),
-                        "battery_charging": reply[3] in CHARGING,
+            self.merge({**charge_fields(reply[3]),
                         "solar_panel": reply[3] in SOLAR or self.data.get("solar_panel")})
         reply = await self.request(MOTOR_MODE)
         if len(reply) >= 2 and reply[0] in OK:

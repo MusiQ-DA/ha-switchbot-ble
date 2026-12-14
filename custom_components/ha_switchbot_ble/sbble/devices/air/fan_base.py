@@ -10,7 +10,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, ClassVar
 
-from .air_base import Operated
+from .air_base import Operated, mode_names
 
 
 class FanMode(Enum):
@@ -18,10 +18,6 @@ class FanMode(Enum):
     NATURAL = 2
     SLEEP = 3
     BABY = 4
-
-    @classmethod
-    def get_modes(cls) -> list[str]:
-        return [mode.name.lower() for mode in cls]
 
 
 class NightLightState(Enum):
@@ -65,7 +61,7 @@ def parse_fan(mfr: bytes | None, modes: type[Enum]) -> dict[str, Any]:
         "battery": d[2] & 0x7F,
         "speed": d[3] & 0x7F,
         # bit 7 of the battery byte; the mains-only fan always reports 0
-        "charging": bool(d[2] & 0x80),
+        "battery_charging": bool(d[2] & 0x80),
     }
 
 
@@ -83,7 +79,7 @@ class FanCommands(Operated):
 
     @property
     def fan_modes(self) -> list[str]:
-        return self.modes.get_modes()  # type: ignore[attr-defined]
+        return mode_names(self.modes)
 
     def is_on(self) -> bool | None:
         return self.data.get("isOn")  # type: ignore[attr-defined]
@@ -108,37 +104,37 @@ class FanCommands(Operated):
 
     # --- operations ----------------------------------------------------------------------------
 
-    async def turn_on(self) -> bool:
-        return await self.operate(self.turn_on_command, "turning on")
+    async def turn_on(self) -> None:
+        await self.operate(self.turn_on_command, "turning on")
 
-    async def turn_off(self) -> bool:
-        return await self.operate(self.turn_off_command, "turning off")
+    async def turn_off(self) -> None:
+        await self.operate(self.turn_off_command, "turning off")
 
-    async def set_preset_mode(self, preset_mode: str) -> bool:
-        return await self.operate(self.set_mode_commands[preset_mode], "setting the mode")
+    async def set_preset_mode(self, preset_mode: str) -> None:
+        await self.operate(self.set_mode_commands[preset_mode], "setting the mode")
 
-    async def set_percentage(self, percentage: int) -> bool:
-        return await self.operate(f"{HEAD}0302{percentage:02X}", "setting the speed")
+    async def set_percentage(self, percentage: int) -> None:
+        await self.operate(f"{HEAD}0302{percentage:02X}", "setting the speed")
 
-    async def set_oscillation(self, oscillating: bool) -> bool:
-        return await self.operate(
+    async def set_oscillation(self, oscillating: bool) -> None:
+        await self.operate(
             self.start_oscillation if oscillating else self.stop_oscillation, "oscillation"
         )
 
-    async def set_horizontal_oscillation(self, oscillating: bool) -> bool:
-        return await self.operate(START_HORIZONTAL if oscillating else STOP_HORIZONTAL,
+    async def set_horizontal_oscillation(self, oscillating: bool) -> None:
+        await self.operate(START_HORIZONTAL if oscillating else STOP_HORIZONTAL,
                                   "horizontal oscillation")
 
-    async def set_vertical_oscillation(self, oscillating: bool) -> bool:
-        return await self.operate(START_VERTICAL if oscillating else STOP_VERTICAL,
+    async def set_vertical_oscillation(self, oscillating: bool) -> None:
+        await self.operate(START_VERTICAL if oscillating else STOP_VERTICAL,
                                   "vertical oscillation")
 
-    async def set_night_light(self, state: NightLightState | int) -> bool:
+    async def set_night_light(self, state: NightLightState | int) -> None:
         """LEVEL_1, LEVEL_2 or OFF (Circulator Fan)."""
         state = NightLightState(state)
         # the firmware turns the light off only with 00, not with OFF (03)
         value = 0 if state is NightLightState.OFF else state.value
-        return await self.operate(f"{SET_NIGHT_LIGHT}{value:02X}FFFF", "setting the night light")
+        await self.operate(f"{SET_NIGHT_LIGHT}{value:02X}FFFF", "setting the night light")
 
     # --- reads ------------------------------------------------------------------------------------
 

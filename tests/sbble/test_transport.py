@@ -170,7 +170,7 @@ def test_curtain_3_move_is_followed_until_it_stops() -> None:
         device.data = {"position": 100, "firmware": 2.2}
         client = FakeClient(_curtain(seen), False)
         with _connect([client]), patch.object(cover_base, "POLL_INTERVAL", 0):
-            assert await device.close()
+            await device.close()
             assert device.is_closing()
             await device.wait_motion()
         assert seen[0].startswith("57000501")  # clock first on a new connection
@@ -194,7 +194,7 @@ def test_curtain_track_4_is_encrypted() -> None:
         client = FakeClient(_curtain(seen, 1, "01 50 c4 16 00 80 00 00 00 00 00 00 00 00 00 20 00"),
                             True)
         with _connect([client]), patch.object(cover_base, "POLL_INTERVAL", 0):
-            assert await device.open("quietdrift")
+            await device.open("quietdrift")
             await device.wait_motion()
         # session request in clear, everything else encrypted (FakeClient checks the header)
         assert client.written[0].startswith(bytes.fromhex("570000000f2103ab"))
@@ -222,7 +222,7 @@ def test_roller_shade_follows_reported_motion() -> None:
         device = RollerShade(BLE)
         device.data = {"position": 80}
         with _connect([FakeClient(respond, False)]), patch.object(cover_base, "POLL_INTERVAL", 0):
-            assert await device.open()
+            await device.open()
             await device.wait_motion()
         assert seen[1:] == ["570f470105010000", "570f48041100", "570f48041100", "570f48041100",
                             "570f48041100"]
@@ -252,7 +252,7 @@ def test_curtain_3_manual_calibration_step_by_step() -> None:
                                 ("drive_open", None), ("jog_left", None), ("pause", None),
                                 ("drive_closed", None), ("jog_right", None), ("pause", None),
                                 ("exit", None)):
-                assert await device.calibration_command(step, value), step
+                await device.calibration_command(step, value)
                 await device.calibration_poll()
             info = await device.calibration_read("distance")
         assert info == {"distance_cm": 200, "steps": 240, "route_too_short": False}
@@ -303,9 +303,9 @@ def test_blind_tilt_calibration_notifications_and_exit() -> None:
         client = FakeClient(respond, False)
         holder.append(client)
         with _connect([client]):
-            assert await device.calibration_command("start")
+            await device.calibration_command("start")
             assert device.data["calibration_next"] is False
-            assert await device.calibration_command("save", 1)
+            await device.calibration_command("save", 1)
             await asyncio.sleep(0)
             await device.calibration_poll()
             assert device.data["calibration_next"] is True and device.data["calibration_step"] == 1
@@ -403,7 +403,7 @@ def test_neon_lamp_is_encrypted_and_takes_the_state_from_the_reply() -> None:
         client = FakeClient(strip, True)
         lamp = NeonLamp(BLE, key_id="ab", encryption_key=KEY)
         with _connect([client]):
-            assert await lamp.set_rgb(60, 255, 0, 0)
+            await lamp.set_rgb(60, 255, 0, 0)
         assert client.written[0].startswith(bytes.fromhex("570000000f2103ab"))
         assert client.written[1][:2] == bytes.fromhex("57ab")  # encrypted frame
         assert strip.seen == ["570f4901123cff0000"]  # no status read afterwards
@@ -418,7 +418,7 @@ def test_scene_uses_the_current_brightness() -> None:
         light = StripLight3(BLE, key_id="ab", encryption_key=KEY)
         light.merge({"brightness": 40, "isOn": True, "color_mode": 2})
         with _connect([FakeClient(strip, True)]):
-            assert await light.set_effect("forest")
+            await light.set_effect("forest")
         assert strip.seen == ["570f49070200032806",
                               "570f490701000400006400228b223cb371",
                               "570f49070100040390ee90", "570f4a01"]
@@ -432,7 +432,7 @@ def test_rgbic_effect_frames_and_read_back() -> None:
         strip = FakeStrip()
         light = RgbicwwStripLight(BLE, key_id="ab", encryption_key=KEY)
         with _connect([FakeClient(strip, True)]):
-            assert await light.set_effect("rainbow")
+            await light.set_effect("rainbow")
             # colours first (3 a packet), the speed once at the end
             assert strip.seen == ["570f490d01160600ff0000ff7f00ffff00",
                                   "570f490d0116060300ff000000ff9400d3",
@@ -469,9 +469,9 @@ def test_ceiling_light_is_plain_and_reads_nothing_after_a_command() -> None:
         lamp.merge({"isOn": True, "color_mode": 0, "brightness": 40, "cw": 3000})
         client = FakeClient(FakeCeiling(), False)
         with _connect([client]):
-            assert await lamp.set_brightness(70)
-            assert await lamp.set_night_light(True)
-            assert await lamp.turn_off()
+            await lamp.set_brightness(70)
+            await lamp.set_night_light(True)
+            await lamp.turn_off()
         assert client.written == [bytes.fromhex(f) for f in (
             "570f5401010001460bb8", "570f5401010101140bb8", "570f540102ff01ffffff")]
         assert lamp.is_night_light_on() is False and lamp.data["isOn"] is False
@@ -496,12 +496,12 @@ def test_rgbicww_ceiling_light_is_encrypted_and_plays_effects_in_order() -> None
         client = FakeClient(lamp, True)
         light = RgbicwwCeilingLight(BLE, key_id="ab", encryption_key=KEY)
         with _connect([client]):
-            assert await light.set_parts(white=True)
-            assert await light.set_main(80, 4000)
+            await light.set_parts(white=True)
+            await light.set_main(80, 4000)
             # kept from the frames sent, nothing read
             assert light.main_on and light.main_brightness == 80
             assert light.main_color_temp == 4000
-            assert await light.set_effect("rainbow")
+            await light.set_effect("rainbow")
         assert client.written[0].startswith(bytes.fromhex("570000000f2103ab"))
         assert all(frame[:2] == bytes.fromhex("57ab") for frame in client.written[1:])
         assert lamp.seen == ["570f49010181", "570f490111500fa0",
@@ -552,9 +552,9 @@ def test_color_bulb_is_plain_and_reads_nothing_after_a_command() -> None:
         fake = FakeBulb()
         client = FakeClient(fake, False)
         with _connect([client]):
-            assert await bulb.set_rgb(50, 255, 0, 0)
-            assert await bulb.set_color_temp(40, 3000)
-            assert await bulb.turn_off()
+            await bulb.set_rgb(50, 255, 0, 0)
+            await bulb.set_color_temp(40, 3000)
+            await bulb.turn_off()
         assert fake.seen == ["570f47011232ff0000", "570f470113280bb8", "570f470102"]
         assert bulb.data["isOn"] is False and bulb.color_temp == 3000
         await bulb.disconnect()
@@ -575,7 +575,7 @@ def test_color_bulb_reads_the_presets_with_the_settings_only() -> None:
             await bulb.refresh()  # a new advertisement sequence: the status only
             assert fake.seen == ["570f4801"] and bulb.get_effect() == "flickering"
             fake.seen.clear()
-            assert await bulb.set_effect("loop")
+            await bulb.set_effect("loop")
             assert fake.seen == ["570f47010104"] and bulb.get_effect() == "loop"
         await bulb.disconnect()
     asyncio.run(run())

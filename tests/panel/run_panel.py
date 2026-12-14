@@ -1035,7 +1035,7 @@ async def main(out: Path) -> int:
         # ------------------------------------------- sensor stored in the sensor
         await open_device(p, "e1")
         title = await p.locator("#p .main-title").inner_text()
-        check(title == "Thermo 0954", f"title is the device name ({title})", failures)
+        check(title == "Thermo Salon", f"title is the device name ({title})", failures)
         await shot(p, "02_sensor_overview")
         await tab(p, "correction")
         await p.wait_for_timeout(300)
@@ -1162,7 +1162,7 @@ async def main(out: Path) -> int:
         await p.wait_for_timeout(300)
         await shot(p, "17_demo_devices")
         names = await p.locator("#p a.item .headline").all_inner_texts()
-        check(all(n.endswith("(demo)") for n in names) and len(names) == 51, f"demo shows only demo devices ({len(names)})", failures)
+        check(all(n.endswith("(demo)") for n in names) and len(names) == 53, f"demo shows only demo devices ({len(names)})", failures)
         groups = await p.locator("#p h2.card-header").all_inner_texts()
         check(groups == ["Zamki", "Klawiatury", "Zasłony i rolety", "Oświetlenie", "Przełączniki", "Gniazdka",
                          "Urządzenia domowe", "Czujniki"], f"demo groups {groups}", failures)

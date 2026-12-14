@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Teljes z\u00e1r\u00e1s"
             },
-            "light_sensor": {
-                "name": "F\u00e9ny\u00e9rz\u00e9kel\u0151"
-            },
             "reset_filter_usage": {
                 "name": "Sz\u0171r\u0151haszn\u00e1lat vissza\u00e1ll\u00edt\u00e1sa"
             },
@@ -427,23 +424,14 @@
         "device_not_found_error": {
             "message": "Nem tal\u00e1lhat\u00f3 Switchbot {sensor_type} a(z) {address} c\u00edmen: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "A(z) {device_id} eszk\u00f6zazonos\u00edt\u00f3 nincs konfigur\u00e1ci\u00f3s bejegyz\u00e9shez rendelve."
-        },
         "half_lock_from_full_lock": {
             "message": "A z\u00e1r teljesen be van z\u00e1rva. El\u0151bb nyisd ki, majd haszn\u00e1ld a \u201eF\u00e9lz\u00e1r\u201d gombot."
-        },
-        "model_not_determined_error": {
-            "message": "Nem siker\u00fclt meghat\u00e1rozni a(z) {address} c\u00edmmel rendelkez\u0151 Switchbot {sensor_type} modellj\u00e9t a Bluetooth-hirdet\u00e9sei alapj\u00e1n; el\u0151fordulhat, hogy hat\u00f3t\u00e1vols\u00e1gon bel\u00fcl akt\u00edvan p\u00e1szt\u00e1z\u00f3 Bluetooth-adapterre vagy proxyra van sz\u00fcks\u00e9g: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "Ez a szolg\u00e1ltat\u00e1s csak SwitchBot Keypad Vision eszk\u00f6z\u00f6k\u00f6n t\u00e1mogatott."
         },
         "operation_error": {
             "message": "Hiba t\u00f6rt\u00e9nt a m\u0171velet v\u00e9grehajt\u00e1sa k\u00f6zben: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Nem siker\u00fclt elk\u00fcldeni a parancsot a ventil\u00e1tornak."
         },
         "value_error": {
             "message": "A Switchbot eszk\u00f6z inicializ\u00e1l\u00e1sa sikertelen volt a hib\u00e1s konfigur\u00e1ci\u00f3s param\u00e9terek miatt: {error}"

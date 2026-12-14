@@ -23,7 +23,7 @@ interface Sim {
   entry: string;
   device: string; // device_id
   slug: string;
-  model: "curtain_3" | "curtain_track_4" | "roller_shade" | "blind_tilt";
+  type: "curtain_3" | "curtain_track_4" | "roller_shade" | "blind_tilt";
   st: CoverStatus;
   timer?: number;
   scenarios: Set<CoverScenario>;
@@ -38,7 +38,7 @@ const FEATURES = {
   auto_calibration: false, keypad: false, cover_calibration: true,
 };
 
-const VARIANTS: [id: string, name: string, model: Sim["model"], extra: Partial<CoverStatus>][] = [
+const VARIANTS: [id: string, name: string, type: Sim["type"], extra: Partial<CoverStatus>][] = [
   ["c3u", "Curtain 3 U rail", "curtain_3", { mount_type: "u_rail" }],
   ["c3i", "Curtain 3 I rail", "curtain_3", { mount_type: "i_rail" }],
   // firmware 2.1: the older Smart calibration (no pull-to-start, open side chosen)
@@ -51,8 +51,17 @@ const VARIANTS: [id: string, name: string, model: Sim["model"], extra: Partial<C
   ["blindv", "Blind Tilt vertical", "blind_tilt", { slat_direction: "vertical" }],
 ];
 
-export const COVER_DEVICES: SwitchbotDevice[] = VARIANTS.map(([id, name, model], i) => ({
-  entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`, model,
+/** The library's model value of each type, as the backend sends it. */
+const MODELS: Record<Sim["type"], [model: string, name: string]> = {
+  curtain_3: ["WoCurtain3", "Curtain 3"],
+  curtain_track_4: ["Curtain Track 4", "Curtain Track 4"],
+  roller_shade: ["Roller Shade", "Roller Shade"],
+  blind_tilt: ["WoBlindTilt", "Blind Tilt"],
+};
+
+export const COVER_DEVICES: SwitchbotDevice[] = VARIANTS.map(([id, name, type], i) => ({
+  entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`, type,
+  model: MODELS[type][0], model_name: MODELS[type][1],
   address: `DE:MO:00:00:02:${String(i).padStart(2, "0")}`, available: true, kind: "cover", features: FEATURES,
 }));
 
@@ -75,23 +84,23 @@ const SPEED: Record<string, number> = { performance: 5, silent: 2.5, quiet: 2.5,
 /** Entities of every demo cover (what the catalog creates for the model). */
 export function setupCoverDemo(demo: DemoApi): void {
   api = demo;
-  VARIANTS.forEach(([id, , model, extra]) => {
+  VARIANTS.forEach(([id, , type, extra]) => {
     const dev = `demo-${id}`;
     const slug = `${id}_demo`;
-    const blind = model === "blind_tilt";
+    const blind = type === "blind_tilt";
     const st: CoverStatus = {
-      available: true, battery: 70, firmware: model === "curtain_3" ? 2.2 : 1.8, calibration: true,
+      available: true, battery: 70, firmware: type === "curtain_3" ? 2.2 : 1.8, calibration: true,
       position: blind ? null : 60, tilt: blind ? 50 : null, motion: "stopped", motion_status: "stopped",
-      move_state: "stopped", stuck: false, new_auto: model !== "roller_shade" && model !== "blind_tilt",
+      move_state: "stopped", stuck: false, new_auto: type !== "roller_shade" && type !== "blind_tilt",
       last_calibration_auto: true, ...extra,
     };
-    sims[`demo_${id}`] = { entry: `demo_${id}`, device: dev, slug, model, st, scenarios: new Set(), subs: new Set(), started: false };
+    sims[`demo_${id}`] = { entry: `demo_${id}`, device: dev, slug, type, st, scenarios: new Set(), subs: new Set(), started: false };
     const e = demo.entity;
     if (blind) {
       e(`cover.${slug}`, dev, "", "open", { supported_features: 240, current_tilt_position: 50, device_class: "blind" });
     } else {
       e(`cover.${slug}`, dev, "", "open", { supported_features: 15, current_position: 60,
-        device_class: model === "roller_shade" ? "shade" : "curtain" });
+        device_class: type === "roller_shade" ? "shade" : "curtain" });
     }
     e(`sensor.${slug}_battery`, dev, ["Battery", "Bateria"], "70", BATTERY, "diagnostic");
     e(`binary_sensor.${slug}_calibration`, dev, ["Calibration", "Kalibracja"], "on", {}, "diagnostic");
@@ -102,7 +111,7 @@ export function setupCoverDemo(demo: DemoApi): void {
     e(`binary_sensor.${slug}_solar_panel`, dev, ["Solar panel", "Panel słoneczny"], extra.solar_panel ? "on" : "off",
       { device_class: "plug" }, "diagnostic");
     e(`button.${slug}_refresh_settings`, dev, ["Refresh settings", "Odśwież ustawienia"], "unknown", {}, "diagnostic");
-    if (model === "curtain_3" || model === "curtain_track_4") {
+    if (type === "curtain_3" || type === "curtain_track_4") {
       e(`select.${slug}_motion_mode`, dev, ["Default motion mode", "Domyślny tryb ruchu"], "performance",
         { options: ["performance", "quietdrift", "silent"] }, "config", MODES);
       e(`switch.${slug}_touch_and_go`, dev, "Touch & Go", "on", {}, "config");
@@ -111,8 +120,8 @@ export function setupCoverDemo(demo: DemoApi): void {
       e(`binary_sensor.${slug}_overheating`, dev, ["Overheating", "Przegrzanie"], "off", { device_class: "heat" }, "diagnostic");
       e(`sensor.${slug}_mount_type`, dev, ["Mount", "Montaż"], String(extra.mount_type), ENUM(["u_rail", "rod", "i_rail"]), "diagnostic",
         { u_rail: ["U rail", "Szyna U"], rod: ["Rod", "Drążek"], i_rail: ["I rail", "Szyna I"] });
-      if (model === "curtain_3") e(`binary_sensor.${slug}_magnet_alarm`, dev, ["Positioning magnet alarm", "Alarm magnesu pozycjonującego"], "off", PROBLEM, "diagnostic");
-      if (model === "curtain_track_4") {
+      if (type === "curtain_3") e(`binary_sensor.${slug}_magnet_alarm`, dev, ["Positioning magnet alarm", "Alarm magnesu pozycjonującego"], "off", PROBLEM, "diagnostic");
+      if (type === "curtain_track_4") {
         e(`sensor.${slug}_builtin_battery`, dev, ["Built-in battery", "Bateria wbudowana"], "80", BATTERY, "diagnostic");
         if (extra.extended_battery_installed) {
           e(`sensor.${slug}_extended_battery`, dev, ["Extended Battery", "Dodatkowa bateria"], "66", BATTERY, "diagnostic");
@@ -123,7 +132,7 @@ export function setupCoverDemo(demo: DemoApi): void {
         if (extra.chain_length) e(`sensor.${slug}_chain_length`, dev, ["Linked devices", "Połączone urządzenia"], "2", {}, "diagnostic");
       }
     }
-    if (model === "roller_shade") {
+    if (type === "roller_shade") {
       e(`select.${slug}_motor_mode`, dev, ["Motor mode", "Tryb silnika"], "performance", { options: ["performance", "quietdrift"] }, "config", MODES);
       e(`binary_sensor.${slug}_stuck`, dev, ["Stuck", "Zablokowanie"], "off", PROBLEM);
       e(`sensor.${slug}_light_level`, dev, ["Light level", "Poziom światła"], "6", {});
@@ -146,7 +155,7 @@ export function setupCoverDemo(demo: DemoApi): void {
 /* ---------------------------------------------------------------- motion */
 
 const simByEntity = (id: string) => Object.values(sims).find((s) => id.startsWith(`cover.${s.slug}`) || id.startsWith(`button.${s.slug}`));
-const posKey = (s: Sim) => (s.model === "blind_tilt" ? "tilt" : "position");
+const posKey = (s: Sim) => (s.type === "blind_tilt" ? "tilt" : "position");
 
 function push(s: Sim) {
   for (const cb of s.subs) cb({ status: { ...s.st }, started: s.started });
@@ -155,12 +164,12 @@ function push(s: Sim) {
 function syncEntities(s: Sim) {
   const v = s.st[posKey(s)] ?? 0;
   const moving = s.st.motion === "opening" || s.st.motion === "closing";
-  const state = moving ? s.st.motion! : s.model === "blind_tilt" ? (v < 20 || v > 80 ? "closed" : "open") : v === 0 ? "closed" : "open";
-  api.setEntity(`cover.${s.slug}`, state, s.model === "blind_tilt" ? { current_tilt_position: v } : { current_position: v });
+  const state = moving ? s.st.motion! : s.type === "blind_tilt" ? (v < 20 || v > 80 ? "closed" : "open") : v === 0 ? "closed" : "open";
+  api.setEntity(`cover.${s.slug}`, state, s.type === "blind_tilt" ? { current_tilt_position: v } : { current_position: v });
   api.setEntity(`binary_sensor.${s.slug}_calibration`, s.st.calibration ? "on" : "off");
   api.setEntity(`sensor.${s.slug}_battery`, String(s.st.battery));
-  if (s.model === "roller_shade" || s.model === "blind_tilt") api.setEntity(`binary_sensor.${s.slug}_stuck`, s.st.stuck ? "on" : "off");
-  if (s.model === "roller_shade" && s.st.motor_stop_reason) api.setEntity(`sensor.${s.slug}_motor_stop_reason`, s.st.motor_stop_reason);
+  if (s.type === "roller_shade" || s.type === "blind_tilt") api.setEntity(`binary_sensor.${s.slug}_stuck`, s.st.stuck ? "on" : "off");
+  if (s.type === "roller_shade" && s.st.motor_stop_reason) api.setEntity(`sensor.${s.slug}_motor_stop_reason`, s.st.motor_stop_reason);
   push(s);
 }
 
@@ -192,7 +201,7 @@ function move(s: Sim, target: number, speed: number, done?: () => void) {
     const cur = s.st[key] ?? 0;
     const blocked = s.scenarios.has("block") || s.scenarios.has("timeout");
     if (blocked && Math.abs(cur - half) < speed) {
-      if (s.scenarios.has("timeout") || s.model.startsWith("curtain")) {
+      if (s.scenarios.has("timeout") || s.type.startsWith("curtain")) {
         // the motor keeps "running" without getting anywhere: the wizard times out
         syncEntities(s);
         return;
@@ -204,7 +213,7 @@ function move(s: Sim, target: number, speed: number, done?: () => void) {
     const next = cur + Math.sign(target - cur) * Math.min(speed, Math.abs(target - cur));
     s.st[key] = Math.round(next * 10) / 10;
     if (s.st[key] === target) {
-      stop(s, s.model === "roller_shade" ? (target === 100 ? "fully_open" : "target_reached") : "target_reached");
+      stop(s, s.type === "roller_shade" ? (target === 100 ? "fully_open" : "target_reached") : "target_reached");
       done?.();
     } else syncEntities(s);
   }, 200);
@@ -260,7 +269,7 @@ function abort(s: Sim) {
   stop(s);
   s.awaitPull = undefined;
   s.started = false;
-  if (s.model === "blind_tilt") Object.assign(s.st, { calibration_next: false, calibration_wrong_way: false });
+  if (s.type === "blind_tilt") Object.assign(s.st, { calibration_next: false, calibration_wrong_way: false });
   push(s);
 }
 
@@ -303,8 +312,8 @@ export function coverAction(msg: Record<string, any>): { success: boolean; resul
     s.started = true;
     if (a !== "route_start" && a !== "smart_correction") s.st.calibration = false;
   }
-  if (s.model === "blind_tilt") return blindAction(s, a, v, ok);
-  if (s.model === "roller_shade") return rollerAction(s, a, ok);
+  if (s.type === "blind_tilt") return blindAction(s, a, v, ok);
+  if (s.type === "roller_shade") return rollerAction(s, a, ok);
   return curtainAction(s, a, ok);
 }
 
@@ -314,7 +323,7 @@ function curtainAction(s: Sim, a: string, ok: Ok) {
   switch (a) {
     case "start_new_auto":
       // Curtain 3: waits for the pull; Track 4 drives to the open end by itself
-      if (s.model === "curtain_track_4") move(s, 100, CAL_SPEED);
+      if (s.type === "curtain_track_4") move(s, 100, CAL_SPEED);
       else s.awaitPull = "open";
       break;
     case "smart_correction":
@@ -427,9 +436,9 @@ export type CoverEvent = "pull" | "turn" | "wrong_way" | CoverScenario;
 export function coverEvents(entryId?: string): CoverEvent[] {
   const s = entryId ? sims[entryId] : undefined;
   if (!s) return [];
-  if (s.model === "blind_tilt") return ["turn", "wrong_way", "block", "lowbatt"];
-  if (s.model === "roller_shade") return ["block", "timeout", "short", "lowbatt"];
-  return ["pull", "block", "timeout", "short", ...(s.model === "curtain_3" ? (["nomagnet"] as CoverEvent[]) : []), "lowbatt"];
+  if (s.type === "blind_tilt") return ["turn", "wrong_way", "block", "lowbatt"];
+  if (s.type === "roller_shade") return ["block", "timeout", "short", "lowbatt"];
+  return ["pull", "block", "timeout", "short", ...(s.type === "curtain_3" ? (["nomagnet"] as CoverEvent[]) : []), "lowbatt"];
 }
 
 /** Is the scenario switched on for the device (the demo bar shows it pressed). */

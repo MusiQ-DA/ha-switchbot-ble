@@ -48,7 +48,7 @@ def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "entry_id": entry.entry_id,
         "name": coordinator.device_name,
         "model": coordinator.model.value,
-        "available": bool(getattr(coordinator, "available", True)),
+        "available": coordinator.available,
         "values": values,
         "device_calibration": supports_device_calibration(entry),
         # last compensation read from the sensor (None until read)

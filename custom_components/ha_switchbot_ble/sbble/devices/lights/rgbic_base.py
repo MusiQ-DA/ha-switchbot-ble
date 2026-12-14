@@ -13,7 +13,6 @@ from ...core.errors import OperationError
 from .light_base import ColorMode
 from .presets import RGBIC_EFFECTS, Preset, effect_frames, match
 from .strip_base import (
-    COLOR_MODES,
     DEFAULT_MUSIC_SENSITIVITY,
     DEFAULT_SCENE_BRIGHTNESS,
     MULTI_COLOUR,
@@ -24,16 +23,11 @@ from .strip_base import (
     strip_parser,
 )
 
-# one mode numbering for every strip; the old name stays importable
-RGBICStripLightColorMode = StripLightColorMode
-
-__all__ = ["COLOR_MODES", "RGBICStripLightColorMode", "RgbicLightBase", "RgbicNeonLightBase"]
-
 EFFECT_PARAMS = "570F4A0D02"  # [1..2] effect id BE, [3] speed, [4] colour count
 EFFECT_COLOURS = "570F4A0D01"  # + offset + n (<= 5): RGB from [2]
 MUSIC_STYLE = "570F4A0800"  # [1] style
 BEAD_COUNT = "570F4A03"  # [1] 1-72; write 570F4903 {n}
-# RgbicMusicEnum in the app
+# in the app's order
 MUSIC_STYLES = ("beat", "audio_wave", "bloom", "collision", "flow", "energy")
 BEADS_MIN_FIRMWARE = 7  # bead count and segments: BLE firmware version >= 7 (raw byte)
 
@@ -41,7 +35,7 @@ BEADS_MIN_FIRMWARE = 7  # bead count and segments: BLE firmware version >= 7 (ra
 class RgbicLightBase(EncryptedStripBase):
     """RGBICWW lights: RGB and colour temperature."""
 
-    parse = staticmethod(strip_parser(cw_at=10))  # rule group rgbic: no colour preview
+    parse = staticmethod(strip_parser(cw_at=10))  # RGBIC layout: no colour preview
     presets: ClassVar[tuple[Preset, ...]] = RGBIC_EFFECTS
     effect_mode = StripLightColorMode.EFFECT
     color_modes = frozenset({ColorMode.RGB, ColorMode.COLOR_TEMP})
@@ -59,11 +53,9 @@ class RgbicLightBase(EncryptedStripBase):
         """The running effect: id from ``570F4A0D02``, colours from ``570F4A0D01``,
         matched against the built-in list (ids 50-63 are also the animations of
         custom effects, so the colours decide)."""
-        params = await self.request(EFFECT_PARAMS)
-        if not self._accepted(params) or len(params) < 5:
+        if (params := await self._read_effect_params()) is None:
             return None
         effect_id, count = int.from_bytes(params[1:3], "big"), params[4]
-        self.merge({"effect_speed": params[3]})
         colours: list[int] = []
         while len(colours) < count:
             n = min(5, count - len(colours))
@@ -78,13 +70,17 @@ class RgbicLightBase(EncryptedStripBase):
         self.merge({"effect": preset.key if preset else NO_EFFECT})
         return preset.key if preset else None
 
+    async def _read_effect_params(self) -> bytes | None:
+        """``570F4A0D02``: [1..2] effect id, [3] speed (merged), [4] colour count."""
+        if (params := await self._read(EFFECT_PARAMS, 5)) is not None:
+            self.merge({"effect_speed": params[3]})
+        return params
 
     # --- settings -----------------------------------------------------------------------
 
     async def _read_mode_settings(self) -> None:
-        """Effect speed (``570F4A0D02`` [3]), music style and colours, bead count."""
-        if (params := await self._read(EFFECT_PARAMS, 5)) is not None:
-            self.merge({"effect_speed": params[3]})
+        """Effect speed, music style and colours, bead count."""
+        await self._read_effect_params()
         if (style := await self._read(MUSIC_STYLE, 2)) is not None and style[1] < len(MUSIC_STYLES):
             self.merge({"music_style": MUSIC_STYLES[style[1]]})
         if (music := await self._read(MUSIC_COLOURS, 2)) is not None:

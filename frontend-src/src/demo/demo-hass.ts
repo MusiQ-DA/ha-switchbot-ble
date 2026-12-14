@@ -51,29 +51,38 @@ const FEATURES = {
   keypad: false,
 };
 
-/** Product names as the backend sends them (``model_name``), by the demo devices' model. */
-const PRODUCT_NAMES: Record<string, string> = {
-  keypad: "Keypad", plug_mini_eu: "Plug Mini (EU)", garage_door_opener: "Garage Door Opener",
-  bulb: "Color Bulb", bot: "Bot", relay_switch_1pm: "Relay Switch 1PM",
-  evaporative_humidifier: "Evaporative Humidifier", circulator_fan: "Circulator Fan",
-  standing_fan: "Standing Fan", circulator_fan_pro: "Circulator Fan Pro", air_purifier_us: "Air Purifier US",
-  air_purifier_table_us: "Air Purifier Table US", k10_pro_vacuum: "K10+ Pro Vacuum",
-  contact: "Contact Sensor", motion_sensor: "Motion Sensor", leak: "Water Leak Detector",
-  presence_sensor: "Presence Sensor", smart_thermostat_radiator: "Smart Radiator Thermostat", hub2: "Hub 2",
-  indoor_outdoor_thermo_hygrometer: "Indoor/Outdoor Thermo-Hygrometer", meter_pro_co2: "Meter Pro CO2",
-  curtain_3: "Curtain 3", curtain_track_4: "Curtain Track 4", roller_shade: "Roller Shade", blind_tilt: "Blind Tilt",
+/** [library model value, product name] as the backend sends them, by catalog type. */
+const MODELS: Record<string, [model: string, name: string]> = {
+  keypad: ["WoKeypad", "Keypad"], plug_mini_eu: ["Plug Mini (EU)", "Plug Mini (EU)"],
+  garage_door_opener: ["Garage Door Opener", "Garage Door Opener"], bulb: ["WoBulb", "Color Bulb"],
+  bot: ["WoHand", "Bot"], relay_switch_1pm: ["Relay Switch 1PM", "Relay Switch 1PM"],
+  evaporative_humidifier: ["Evaporative Humidifier", "Evaporative Humidifier"],
+  circulator_fan: ["Circulator Fan", "Circulator Fan"], standing_fan: ["Standing Fan", "Standing Fan"],
+  circulator_fan_pro: ["Circulator Fan Pro", "Circulator Fan Pro"], air_purifier_us: ["Air Purifier US", "Air Purifier US"],
+  air_purifier_table_us: ["Air Purifier Table US", "Air Purifier Table US"],
+  k10_pro_vacuum: ["K10+ Pro Vacuum", "K10+ Pro Vacuum"], contact: ["WoContact", "Contact Sensor"],
+  motion: ["WoPresence", "Motion Sensor"], leak: ["Leak Detector", "Water Leak Detector"],
+  presence_sensor: ["Presence Sensor", "Presence Sensor"],
+  smart_thermostat_radiator: ["Smart Thermostat Radiator", "Smart Radiator Thermostat"], hub2: ["WoHub2", "Hub 2"],
+  indoor_outdoor_thermo_hygrometer: ["WoIOSensorTH", "Indoor/Outdoor Thermo-Hygrometer"],
+  meter_pro_co2: ["WoTHPc", "Meter Pro CO2"],
 };
 
-const DEVICES: SwitchbotDevice[] = ([
+/** A demo device of catalog ``type`` with the model values the backend sends for it. */
+const device = (d: Omit<SwitchbotDevice, "type" | "model" | "model_name">, type: string): SwitchbotDevice => ({
+  ...d, type, model: MODELS[type][0], model_name: MODELS[type][1],
+});
+
+const DEVICES: SwitchbotDevice[] = [
   ...LOCK_DEVICES,
-  {
-    entry_id: "demo_keypad", device_id: "demo-keypad", name: "Keypad (demo)", model: "keypad",
+  device({
+    entry_id: "demo_keypad", device_id: "demo-keypad", name: "Keypad (demo)",
     address: "DE:MO:00:00:00:03", available: true, kind: "keypad", features: { ...FEATURES, keypad: true },
-  },
-  {
-    entry_id: "demo_plug", device_id: "demo-plug", name: "Plug Mini (demo)", model: "plug_mini_eu",
+  }, "keypad"),
+  device({
+    entry_id: "demo_plug", device_id: "demo-plug", name: "Plug Mini (demo)",
     address: "DE:MO:00:00:00:04", available: true, kind: "plug", features: FEATURES,
-  },
+  }, "plug_mini_eu"),
   ...(
     [
       ["garage", "Garage Door Opener", "garage_door_opener", "switch"],
@@ -88,33 +97,33 @@ const DEVICES: SwitchbotDevice[] = ([
       ["purifiertable", "Air Purifier Table", "air_purifier_table_us", "appliance"],
       ["vacuum", "K10+ Pro Vacuum", "k10_pro_vacuum", "appliance"],
       ["contact", "Contact Sensor", "contact", "sensor"],
-      ["motion", "Motion Sensor", "motion_sensor", "sensor"],
+      ["motion", "Motion Sensor", "motion", "sensor"],
       ["leak", "Water Leak Detector", "leak", "sensor"],
       ["presence", "Presence Sensor", "presence_sensor", "sensor"],
       ["trv", "Smart Radiator Thermostat", "smart_thermostat_radiator", "appliance"],
     ] as const
-  ).map(
-    ([id, name, model, kind], i): SwitchbotDevice => ({
-      entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`, model,
+  ).map(([id, name, type, kind], i) =>
+    device({
+      entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`,
       address: `DE:MO:00:00:01:${String(i).padStart(2, "0")}`, available: true, kind, features: FEATURES,
-    }),
+    }, type),
   ),
   ...COVER_DEVICES,
   ...LIGHT_DEVICES,
-  {
-    entry_id: "demo_hub2", device_id: "demo-hub2", name: "Hub 2 (demo)", model: "hub2",
+  device({
+    entry_id: "demo_hub2", device_id: "demo-hub2", name: "Hub 2 (demo)",
     address: "DE:MO:00:00:00:08", available: true, kind: "sensor", features: { ...FEATURES, correction: true },
-  },
-  {
+  }, "hub2"),
+  device({
     entry_id: "demo_thermo", device_id: "demo-thermo", name: "Thermo-Hygrometer (demo)",
-    model: "indoor_outdoor_thermo_hygrometer", address: "DE:MO:00:00:00:05", available: true, kind: "sensor",
+    address: "DE:MO:00:00:00:05", available: true, kind: "sensor",
     features: { ...FEATURES, correction: true, device_calibration: true },
-  },
-  {
-    entry_id: "demo_co2", device_id: "demo-co2", name: "Meter Pro CO2 (demo)", model: "meter_pro_co2",
+  }, "indoor_outdoor_thermo_hygrometer"),
+  device({
+    entry_id: "demo_co2", device_id: "demo-co2", name: "Meter Pro CO2 (demo)",
     address: "DE:MO:00:00:00:06", available: true, kind: "sensor", features: { ...FEATURES, correction: true },
-  },
-] as SwitchbotDevice[]).map((d) => ({ ...d, model_name: d.model_name ?? PRODUCT_NAMES[d.model] }));
+  }, "meter_pro_co2"),
+];
 
 const OFFSET_LIMITS: Record<string, [number, number]> = { temperature: [-10, 10], humidity: [-20, 20], co2: [-500, 500] };
 
@@ -292,7 +301,6 @@ function appliances() {
   const ON_OFF: Record<string, Text> = { off: ["Off", "Wyłączona"], on: ["On", "Włączona"] };
   const PROBLEM = { device_class: "problem" };
   const MIN = { min: 0, max: 1440, step: 1, mode: "box", unit_of_measurement: "min" };
-  const SECONDS = { device_class: "duration", unit_of_measurement: "s" };
   const HOURS = { device_class: "duration", unit_of_measurement: "h" };
 
   // Evaporative Humidifier
@@ -371,7 +379,6 @@ function appliances() {
     entity(`binary_sensor.${slug}_fan_fault`, dev, ["Fan fault", "Awaria wentylatora"], "off", PROBLEM, "diagnostic");
     entity(`sensor.${slug}_filter`, dev, ["Filter usage", "Zużycie filtra"], "412", HOURS, "diagnostic");
     entity(`number.${slug}_off_timer`, dev, ["Off timer", "Wyłącznik czasowy"], table ? "0" : "45", MIN);
-    entity(`sensor.${slug}_off_timer_remaining`, dev, ["Off timer remaining", "Pozostały czas do wyłączenia"], table ? "0" : "2700", SECONDS, "diagnostic");
     entity(`switch.${slug}_child_lock`, dev, ["Child lock", "Blokada rodzicielska"], "off", {}, "config");
     entity(`switch.${slug}_beep`, dev, ["Beep", "Dźwięk"], "on", {}, "config");
     entity(`select.${slug}_indicator`, dev, ["Indicator light", "Lampka wskaźnika"], "auto",
@@ -407,7 +414,7 @@ type SensorCb = (msg: { sensors: SensorPayload[]; full?: boolean }) => void;
 
 const sensors: Record<string, SensorPayload> = {
   demo_thermo: {
-    entry_id: "demo_thermo", name: "Thermo-Hygrometer (demo)", model: "indoor_outdoor_thermo_hygrometer", available: true,
+    entry_id: "demo_thermo", name: "Thermo-Hygrometer (demo)", model: "WoIOSensorTH", available: true,
     device_calibration: true,
     device_calibration_value: null,
     values: {
@@ -416,7 +423,7 @@ const sensors: Record<string, SensorPayload> = {
     },
   },
   demo_hub2: {
-    entry_id: "demo_hub2", name: "Hub 2 (demo)", model: "hub2", available: true,
+    entry_id: "demo_hub2", name: "Hub 2 (demo)", model: "WoHub2", available: true,
     device_calibration: false,
     device_calibration_value: null,
     values: {
@@ -425,7 +432,7 @@ const sensors: Record<string, SensorPayload> = {
     },
   },
   demo_co2: {
-    entry_id: "demo_co2", name: "Meter Pro CO2 (demo)", model: "meter_pro_co2", available: true,
+    entry_id: "demo_co2", name: "Meter Pro CO2 (demo)", model: "WoTHPc", available: true,
     device_calibration: false,
     device_calibration_value: null,
     values: {
@@ -506,7 +513,7 @@ type KeypadCb = (msg: { keypads: KeypadPayload[]; full?: boolean }) => void;
 
 const kp = {
   data: {
-    entry_id: "demo_keypad", name: "Keypad (demo)", model: "keypad", available: true,
+    entry_id: "demo_keypad", name: "Keypad (demo)", model: "WoKeypad", available: true,
     state: {
       battery: 76, firmware: 1.2, lockout: false, passcode_locked_out: false, nfc_locked_out: false,
       tamper_alarm: false, duress_alarm: false, keypad_enabled: true, tamper_alarm_enabled: true,
@@ -674,12 +681,8 @@ function demoService(domain: string, service: string, data: Record<string, any>)
   if (lightService(domain, service, data)) return true;
   if (domain === "switch") setEntity(id, service === "turn_on" ? "on" : "off");
   else if (domain === "select") setEntity(id, data.option);
-  else if (domain === "number") {
-    setEntity(id, String(data.value));
-    // purifier off-timer: the remaining-time sensor follows
-    const remaining = id.replace(/^number\.(.*)_off_timer$/, "sensor.$1_off_timer_remaining");
-    if (remaining !== id) setEntity(remaining, String(Number(data.value) * 60));
-  } else if (domain === "time") setEntity(id, data.time);
+  else if (domain === "number") setEntity(id, String(data.value));
+  else if (domain === "time") setEntity(id, data.time);
   else if (domain === "button") setEntity(id, iso(Date.now()));
   else if (["light", "fan", "humidifier"].includes(domain)) setEntity(id, service === "turn_on" ? "on" : "off");
   else if (domain === "cover") moveCover(id, service);

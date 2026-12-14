@@ -23,12 +23,12 @@ from homeassistant.const import (
 
 from ..entity import EventDesc
 from ..event import CounterEvent
-from ..sbble import LockStatus, Model
+from ..sbble import Model
 from ..sbble.devices.air.air_purifier_base import AirQualityLevel
 from ..sbble.devices.air.evaporative_humidifier import HumidifierWaterLevel
 from ..sensor import RssiSensor
 from . import keypad, locks
-from .base import DIAG, binary, diag, keyed, sensor
+from .base import DIAG, binary, charging, diag, keyed, sensor
 
 M = SensorStateClass.MEASUREMENT
 
@@ -75,10 +75,7 @@ for _extra in (locks.STATUS_SENSORS, keypad.STATUS_SENSORS):
 
 COMMON_BINARY_SENSORS = keyed(
     binary("calibration"),
-    binary("half_lock_calibration"),
-    binary("half_locked", cat=None,
-           value_fn=lambda dev, _: None if (s := dev.data.get("status")) is None
-           else s is LockStatus.HALF_LOCKED),
+    *locks.HALF_LOCK,
     binary("motion_detected", tk=None, cat=None,
            device_class_fn=lambda model: B.OCCUPANCY
            if model is Model.PRESENCE_SENSOR else B.MOTION),
@@ -89,7 +86,7 @@ COMMON_BINARY_SENSORS = keyed(
     binary("unlocked_alarm", B.PROBLEM, tk="door_unlocked_alarm"),
     binary("auto_lock_paused", tk="door_auto_lock_paused"),
     binary("leak", B.MOISTURE, tk=None, cat=None, name=None),
-    binary("battery_charging", B.BATTERY_CHARGING, tk=None),
+    charging(),
     binary("duress_alarm", B.SAFETY, cat=None),
     binary("high_temperature", B.HEAT),
     binary("lockout_alarm", B.PROBLEM, cat=None),

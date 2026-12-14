@@ -22,8 +22,7 @@ import time
 from typing import Any, ClassVar
 
 from ...core.advertisement import Advertisement
-from ...core.device import EncryptedDevice
-from ...core.errors import OperationError
+from ...core.device import REFUSED, EncryptedDevice
 from .plug_base import SwitchState, power_value, uint24
 
 _LOGGER = logging.getLogger(__name__)
@@ -115,7 +114,7 @@ class RelayBase(EncryptedDevice, SwitchState):
     async def _read(self, command: str, min_length: int) -> bytes | None:
         """A read reply, None when refused (07 / 00) or too short."""
         reply = await self.request(command)
-        if reply in (b"\x07", b"\x00"):
+        if reply in REFUSED:
             return None
         if len(reply) < min_length:
             _LOGGER.warning("%s: short reply to %s: %s", self.name, command, reply.hex())
@@ -129,10 +128,12 @@ class RelayBase(EncryptedDevice, SwitchState):
         return None if reply is None else parse_channel(reply)
 
     async def _read_state(self) -> tuple[bytes, dict[str, Any], dict[str, Any]] | None:
-        """(raw 7181 reply, its parsed state, channel 1 values), None when refused."""
+        """(raw 7181 reply, its parsed state, channel 1 values: metering models
+        only), None when refused."""
         if (raw := await self._read(READ_STATE, 17)) is None:
             return None
-        if (channel := await self._read_channel(0)) is None:
+        channel: dict[str, Any] | None = {}
+        if self.metering and (channel := await self._read_channel(0)) is None:
             return None
         return raw, parse_state(raw), channel
 
@@ -145,15 +146,12 @@ class RelayBase(EncryptedDevice, SwitchState):
 
     # --- switching -------------------------------------------------------------------------------
 
-    async def _operate(self, command: str) -> bool:
-        reply = await self.request(command)
-        if not reply:
-            raise OperationError(f"{self.name}: no reply to {command}")
-        await self.update()
-        return reply[0] == 0x01
+    async def _operate(self, command: str, *, retry: int | None = None) -> None:
+        await self.command(command, "switching", ok={0x01}, retry=retry)
+        await self.update_quietly()
 
-    async def turn_on(self) -> bool:
-        return await self._operate(TURN_ON)
+    async def turn_on(self) -> None:
+        await self._operate(TURN_ON)
 
-    async def turn_off(self) -> bool:
-        return await self._operate(TURN_OFF)
+    async def turn_off(self) -> None:
+        await self._operate(TURN_OFF)

@@ -7,9 +7,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.binary_sensor import BinarySensorDeviceClass as B
-
-from ..button import refresh_button
 from ..entity import ButtonDesc, EventDesc
 from ..event import HistoryEvent
 from ..sbble import Model as M
@@ -19,8 +16,6 @@ from ..storage import entry_store
 from .base import (
     CONFIG,
     ModelSpec,
-    binary,
-    charging,
     diag,
     dynamic,
     keyed,
@@ -37,9 +32,6 @@ STATUS_BINARY_SENSORS = keyed(
     problem("passcode_locked_out", cat=None, on=False),
     problem("nfc_locked_out", cat=None, on=False),
     problem("fingerprint_locked_out", cat=None, on=False),
-    binary("tamper_alarm", B.TAMPER, cat=None),
-    binary("duress_alarm", B.SAFETY, cat=None),
-    charging(),
 )
 
 STATUS_SENSORS = keyed(
@@ -53,7 +45,7 @@ async def read_keypad(device: KeypadBase, first: bool = False) -> dict[str, int]
     """Settings and credential counts; the first read also sets the clock."""
     if first:
         await device.sync_time()
-    await device.get_settings()
+    await device.update()
     return await device.get_credential_counts()
 
 
@@ -86,7 +78,6 @@ ENTITIES = (
     _action("clear_tamper_alarm", lambda d: d.clear_tamper_alarm()),
     _action("cancel_duress_alarm", lambda d: d.cancel_duress_alarm()),
     _action("sync_time", lambda d: d.sync_time()),
-    refresh_button("-refresh_settings", read_keypad),
     EventDesc(
         key="keypad_history",
         translation_key="keypad_history",

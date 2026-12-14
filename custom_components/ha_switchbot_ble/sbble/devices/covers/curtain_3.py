@@ -61,9 +61,9 @@ class Curtain3(Curtain3Base):
     calibration_steps = {
         **CALIBRATION,
         # which side the curtain opens to (0 left, 1 right) + the motor direction
-        # the app pairs with it (left -> inverse 1): OpenDirectionPage
+        # the app pairs with it (left -> inverse 1)
         "open_side": ("570f45040601{v}", "570f45040201{i}"),
-        # positioning magnet: MagnetCheckPage
+        # positioning magnet check
         "magnet_on": ("570f4509040101",),
         "magnet_off": ("570f4509040100",),
     }

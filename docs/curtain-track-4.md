@@ -137,16 +137,15 @@ Everything listed for the Curtain 3, plus:
 - Whether an unencrypted frame is ignored or rejected **(?)**.
 - `570F4601` move-status values (2 = reversing to close?) **(?)**.
 
-## 9. Gap vs. our sbble code
+## 9. What ha_switchbot_ble does
 
-- No model at all: add `W1100000` to `sbble/core/const.py`, register product ids `0010C8E0` / `0110C8E0` (service data bytes 3-6; `advertisement.identify` checks `service[-4:]` and `service[-5:-1]`, which covers a 7-byte frame **(?)**), and beware that model byte `0x00` would otherwise be looked up first.
-- Needs `EncryptedDevice` (`sbble/core/device.py`) with key id + key, unlike `curtain_3.py`.
-- The advertisement parser can reuse `curtain_base.parse_curtain`'s 13-byte branch, but must add calibrated (mfr[7] bit 0), master, Extended Battery (mfr[13] bit 7), temperature alarms; service byte 1 bit 6 is **not** the calibrated flag here.
-- `read_basic_info` would need the shifted `570F460403` layout or `570F468101`, plus the combined-battery formula.
-- Everything in the Curtain 3 gap list applies (single `570F4501 04` move, mode values 0/1/2, calibration, settings).
+As of 2026-11-25 (mocks), with the 2026-12-09 fix from a real unit:
 
-### Status 2026-11-25 (what ha_switchbot_ble does now)
-
-Done: model `CURTAIN_TRACK_4` (`W1100000`, product ids `0010C8E0` / `0110C8E0`, also found at service bytes 3-6), `EncryptedDevice` with the key pair from the account like the locks (config flow, key verified with the home info), advertisement as in section 1, shifted home info with the combined battery `0.73 × ext + 0.27 × built-in`, built-in / Extended Battery entities, all Curtain 3 settings except the magnet, calibration steps (mount side `570F450406 01 00 {0|1}`, new auto, custom, Smart Correction) in the library and panel backend, wizard in the panel tab "Calibration" (also in demo mode).
+Model `CURTAIN_TRACK_4` (`W1100000`, product ids `0010C8E0` / `0110C8E0`, also found at service bytes 3-6), `EncryptedDevice` with the key pair from the account like the locks (config flow, key verified with the home info), advertisement as in section 1, shifted home info with the combined battery `0.73 × ext + 0.27 × built-in`, built-in / Extended Battery entities, all Curtain 3 settings except the magnet, calibration steps (mount side `570F450406 01 00 {0|1}`, new auto, custom, Smart Correction) in the library and panel backend, wizard in the panel tab "Calibration" (also in demo mode).
 **2026-12-09 (issue #5):** firmware 0.6 (two U-rail motors, Extended Battery, no solar panel) answers `570F460403` with status `0x81` and a 17-byte reply `81 11 21 …`: every field of the home info two bytes later — [3] built-in battery, [4] bit 7 Extended Battery connected + its level, [5] firmware, [6] charge status, [7] flags (bits 4-5 move status while moving: `C4 → E4 → C4`), [8] timers **(?)**, [10] position; the motion mode would be [17], past the reply. [1] `0x11` = 17 may be the reply length, [2] `0x21` unknown **(?)**. The app accepts only `01`/`06` there, so it may read this some other way **(?)**. ha_switchbot_ble parses the `0x81` reply with that layout; any other refused home info falls back to `570F460402` + `570F468101` (batteries, firmware, charge status, position, solar panel) and logs the reply once. The config flow tells a refused key ID (`encryption_key_invalid`) apart from a refused status read (`key_not_confirmed`) and an unreachable device (`cannot_connect`).
-Not done: pairs (shared link key), the left/right label swap. Still unproven **(?)**: which temperature pair belongs to which unit, the ear-type mapping, SKU values.
+
+## 10. Not implemented
+
+Pairs (shared link key), the left/right label swap.
+
+Still unproven **(?)**: which temperature pair belongs to which unit, the ear-type mapping, SKU values.

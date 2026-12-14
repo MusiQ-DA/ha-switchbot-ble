@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Cierre completo"
             },
-            "light_sensor": {
-                "name": "Sensor de luz"
-            },
             "reset_filter_usage": {
                 "name": "Restablecer uso del filtro"
             },
@@ -427,23 +424,14 @@
         "device_not_found_error": {
             "message": "No se pudo encontrar {sensor_type} Switchbot con la direcci\u00f3n {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "El ID del dispositivo {device_id} no est\u00e1 asociado con una entrada de configuraci\u00f3n."
-        },
         "half_lock_from_full_lock": {
             "message": "La cerradura est\u00e1 completamente cerrada. \u00c1brela primero y luego usa \u00abMedio cierre\u00bb."
-        },
-        "model_not_determined_error": {
-            "message": "No se ha podido determinar el modelo de Switchbot {sensor_type} con direcci\u00f3n {address} a partir de sus anuncios Bluetooth. Es posible que se necesite un adaptador o proxy Bluetooth con escaneo activo dentro del alcance: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "Este servicio s\u00f3lo es compatible con los dispositivos SwitchBot Keypad Vision."
         },
         "operation_error": {
             "message": "Se produjo un error al realizar la acci\u00f3n: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "No se pudo enviar el comando al ventilador."
         },
         "value_error": {
             "message": "La inicializaci\u00f3n del dispositivo Switchbot fall\u00f3 debido a par\u00e1metros de configuraci\u00f3n incorrectos: {error}"

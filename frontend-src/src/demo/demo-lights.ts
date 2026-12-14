@@ -1,7 +1,8 @@
 /**
- * Demo lights: one simulated device per light-strip family (Light Strip, Strip
+ * Demo lights: one simulated device per light-strip model (Light Strip, Strip
  * Light 3, Floor Lamp, Neon Lamp, RGBICWW Strip Light, RGBICWW Light Bars,
- * Permanent Outdoor Light, RGBIC Neon Rope Light, Candle Warmer Lamp) and the
+ * Permanent Outdoor Light, RGBICWW Floor Lamp, RGBIC Neon Wire Rope Light,
+ * RGBIC Neon Rope Light, Candle Warmer Lamp) and the
  * three ceiling lights (Ceiling Light, Ceiling Light Pro, RGBICWW Ceiling Light)
  * with the entities catalog/lights.py gives them (those disabled by default left out).
  * Effects, speed, music, the off timer and power follow the services; the
@@ -72,6 +73,7 @@ interface Spec {
   id: string;
   name: string;
   model: string; // backend model value
+  type: string; // catalog type
   family: Family;
   modes: string[];
   beads?: boolean;
@@ -83,23 +85,27 @@ interface Spec {
 }
 
 const LIGHTS: Spec[] = [
-  { id: "lightstrip", name: "Light Strip", model: "WoStrip", family: "scenes", modes: ["rgb"],
+  { id: "lightstrip", name: "Light Strip", model: "WoStrip", type: "light_strip", family: "scenes", modes: ["rgb"],
     on: true, brightness: 70, rgb: [255, 120, 40] },
-  { id: "striplight3", name: "Strip Light 3", model: "Strip Light 3", family: "scenes", modes: ["color_temp", "rgb"],
+  { id: "striplight3", name: "Strip Light 3", model: "Strip Light 3", type: "strip_light_3", family: "scenes", modes: ["color_temp", "rgb"],
     on: true, brightness: 80, effect: "ocean" },
-  { id: "floorlamp", name: "Floor Lamp", model: "Floor Lamp", family: "scenes", modes: ["color_temp", "rgb"],
+  { id: "floorlamp", name: "Floor Lamp", model: "Floor Lamp", type: "floor_lamp", family: "scenes", modes: ["color_temp", "rgb"],
     on: true, brightness: 60, effect: "sunset" },
-  { id: "neonlamp", name: "Neon Lamp", model: "RGB Neon Rope Light", family: "scenes", modes: ["rgb"],
+  { id: "neonlamp", name: "Neon Lamp", model: "RGB Neon Rope Light", type: "rgb_neon_rope_light", family: "scenes", modes: ["rgb"],
     on: true, brightness: 90, rgb: [255, 0, 170] },
-  { id: "rgbicwwstrip", name: "RGBICWW Strip Light", model: "RGBICWW Strip Light", family: "rgbic", beads: true,
+  { id: "rgbicwwstrip", name: "RGBICWW Strip Light", model: "RGBICWW Strip Light", type: "rgbicww_strip_light", family: "rgbic", beads: true,
     modes: ["color_temp", "rgb"], on: true, brightness: 75, effect: "rainbow" },
-  { id: "lightbars", name: "RGBICWW Light Bars", model: "RGBICWW Light Bars", family: "rgbic",
+  { id: "lightbars", name: "RGBICWW Light Bars", model: "RGBICWW Light Bars", type: "rgbicww_light_bars", family: "rgbic",
     modes: ["color_temp", "rgb"], on: true, brightness: 65, effect: "game" },
-  { id: "outdoor", name: "Permanent Outdoor Light", model: "Permanent Outdoor Light", family: "rgbic", beads: true,
+  { id: "outdoor", name: "Permanent Outdoor Light", model: "Permanent Outdoor Light", type: "permanent_outdoor_light", family: "rgbic", beads: true,
     modes: ["color_temp", "rgb"], on: true, brightness: 85, effect: "christmas" },
-  { id: "neonrope", name: "RGBIC Neon Rope Light", model: "RGBIC Neon Rope Light", family: "rgbic",
+  { id: "rgbicwwfloor", name: "RGBICWW Floor Lamp", model: "RGBICWW Floor Lamp", type: "rgbicww_floor_lamp", family: "rgbic",
+    modes: ["color_temp", "rgb"], on: true, brightness: 70, effect: "halloween" },
+  { id: "neonwire", name: "RGBIC Neon Wire Rope Light", model: "RGBIC Neon Wire Rope Light", type: "rgbic_neon_wire_rope_light",
+    family: "rgbic", modes: ["rgb"], on: true, brightness: 80, effect: "rainbow" },
+  { id: "neonrope", name: "RGBIC Neon Rope Light", model: "RGBIC Neon Rope Light", type: "rgbic_neon_rope_light", family: "rgbic",
     modes: ["rgb"], on: false, brightness: 50, effect: "party" },
-  { id: "candle", name: "Candle Warmer Lamp", model: "Candle Warmer Lamp", family: "candle",
+  { id: "candle", name: "Candle Warmer Lamp", model: "Candle Warmer Lamp", type: "candle_warmer_lamp", family: "candle",
     modes: ["brightness"], on: true, brightness: 40 },
 ];
 
@@ -119,13 +125,14 @@ interface CeilingSpec {
   id: string;
   name: string;
   model: string; // backend model value
+  type: string; // catalog type
   rgbic: boolean;
 }
 
 const CEILINGS: CeilingSpec[] = [
-  { id: "ceiling", name: "Ceiling Light", model: "WoCeiling", rgbic: false },
-  { id: "ceilingpro", name: "Ceiling Light Pro", model: "WoCeilingPro", rgbic: false },
-  { id: "ceilingrgbic", name: "RGBICWW Ceiling Light", model: "RGBICWW Ceiling Light", rgbic: true },
+  { id: "ceiling", name: "Ceiling Light", model: "WoCeiling", type: "ceiling_light", rgbic: false },
+  { id: "ceilingpro", name: "Ceiling Light Pro", model: "WoCeilingPro", type: "ceiling_light_pro", rgbic: false },
+  { id: "ceilingrgbic", name: "RGBICWW Ceiling Light", model: "RGBICWW Ceiling Light", type: "rgbicww_ceiling_light", rgbic: true },
 ];
 
 const FEATURES = { correction: false, device_calibration: false, lock_calibration: false, half_lock: false,
@@ -133,13 +140,13 @@ const FEATURES = { correction: false, device_calibration: false, lock_calibratio
 
 export const LIGHT_DEVICES: SwitchbotDevice[] = [
   ...LIGHTS.map((l, i): SwitchbotDevice => ({
-    entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model,
-    model_name: l.name === "Neon Lamp" ? l.model : l.name, address: `DE:MO:00:00:03:${String(i).padStart(2, "0")}`,
+    entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model, type: l.type,
+    model_name: l.name === "Neon Lamp" ? l.model : l.name, address: `DE:MO:00:00:05:${String(i).padStart(2, "0")}`,
     available: true, kind: "light", features: FEATURES,
   })),
   ...CEILINGS.map((c, i): SwitchbotDevice => ({
-    entry_id: `demo_${c.id}`, device_id: `demo-${c.id}`, name: `${c.name} (demo)`, model: c.model,
-    model_name: c.name, address: `DE:MO:00:00:04:${String(i).padStart(2, "0")}`, available: true, kind: "light",
+    entry_id: `demo_${c.id}`, device_id: `demo-${c.id}`, name: `${c.name} (demo)`, model: c.model, type: c.type,
+    model_name: c.name, address: `DE:MO:00:00:06:${String(i).padStart(2, "0")}`, available: true, kind: "light",
     features: FEATURES,
   })),
 ];

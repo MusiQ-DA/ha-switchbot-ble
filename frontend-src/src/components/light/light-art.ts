@@ -1,11 +1,16 @@
 /**
- * Original illustrations of the light strips, one per family, drawn from
- * scratch in the theme's colours (like lock-art.ts and cover-art.ts):
- *  - strip: the tape itself, on its reel with the end unrolled to the controller
- *    (Light Strip, Strip Light 3, RGBICWW Strip Light);
- *  - floor_lamp: a slim corner lamp on a round foot (Floor Lamp, RGBICWW Floor Lamp);
+ * Original illustrations of the lights, one per model, drawn from scratch in the
+ * theme's colours (like lock-art.ts and cover-art.ts):
+ *  - strip: the tape on its reel, the end unrolled to a box controller (Light Strip);
+ *  - strip3: a narrower tape with dense LEDs and a slim inline controller (Strip Light 3);
+ *  - strip_rgbicww: a wide tape with a row of colour LEDs and a row of white LEDs,
+ *    and a controller with a microphone grille (RGBICWW Strip Light);
+ *  - floor_lamp: a slim corner lamp on a round foot (Floor Lamp);
+ *  - floor_lamp_rgbicww: a taller lamp with two LED columns on a square base (RGBICWW Floor Lamp);
  *  - bars: a pair of light bars beside a monitor (RGBICWW Light Bars);
- *  - neon: a neon rope bent into a wave on the wall (Neon Lamp, RGBIC neon ropes);
+ *  - neon: a neon rope bent into a wave on the wall (RGB Neon Rope Light);
+ *  - neon_rgbic: a neon rope laid out as a zigzag, colour running along it (RGBIC Neon Rope Light);
+ *  - neon_wire: a thin neon wire tracing a mountain outline, held by clips (RGBIC Neon Wire Rope Light);
  *  - outdoor: pucks along the eaves of a house (Permanent Outdoor Light);
  *  - candle: a warmer lamp over a jar candle (Candle Warmer Lamp);
  *  - ceiling: a small domed round lamp (Ceiling Light);
@@ -23,9 +28,14 @@ import { css, svg, type SVGTemplateResult } from "lit";
 
 export type LightVariant =
   | "strip"
+  | "strip3"
+  | "strip_rgbicww"
   | "floor_lamp"
+  | "floor_lamp_rgbicww"
   | "bars"
   | "neon"
+  | "neon_rgbic"
+  | "neon_wire"
   | "outdoor"
   | "candle"
   | "ceiling"
@@ -51,23 +61,28 @@ export interface LightScene {
   white?: { on: boolean; brightness: number; kelvin?: number };
 }
 
-/**
- * Model -> drawing; null for lights without one. Takes the
- * backend's model value ("WoStrip", "RGBICWW Floor Lamp") or a slug ("floor_lamp").
- */
-export function lightVariant(model: string): LightVariant | null {
-  const m = model.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  if (m === "wobulb" || m === "bulb" || m === "color_bulb") return "bulb";
-  if (m.includes("floor_lamp")) return "floor_lamp";
-  if (m.includes("light_bars")) return "bars";
-  if (m.includes("neon")) return "neon";
-  if (m.includes("outdoor")) return "outdoor";
-  if (m.includes("candle")) return "candle";
-  if (m === "woceilingpro" || m === "ceiling_light_pro") return "ceiling_pro";
-  if (m === "woceiling" || m === "ceiling_light") return "ceiling";
-  if (m.includes("ceiling")) return "ceiling_rgbic";
-  if (["wostrip", "light_strip", "strip_light_3", "rgbicww_strip_light"].includes(m)) return "strip";
-  return null;
+/** Catalog model type (the device's ``type``) -> its drawing. */
+const VARIANTS: Record<string, LightVariant> = {
+  light_strip: "strip",
+  strip_light_3: "strip3",
+  rgbicww_strip_light: "strip_rgbicww",
+  floor_lamp: "floor_lamp",
+  rgbicww_floor_lamp: "floor_lamp_rgbicww",
+  rgbicww_light_bars: "bars",
+  rgb_neon_rope_light: "neon",
+  rgbic_neon_rope_light: "neon_rgbic",
+  rgbic_neon_wire_rope_light: "neon_wire",
+  permanent_outdoor_light: "outdoor",
+  candle_warmer_lamp: "candle",
+  ceiling_light: "ceiling",
+  ceiling_light_pro: "ceiling_pro",
+  rgbicww_ceiling_light: "ceiling_rgbic",
+  bulb: "bulb",
+};
+
+/** The drawing of a light model; null for a type without one. */
+export function lightVariant(type: string): LightVariant | null {
+  return VARIANTS[type] ?? null;
 }
 
 const OFF = "var(--la-off)";
@@ -114,30 +129,75 @@ function coil(cx: number, cy: number, r0: number, r1: number, turns: number, ste
   return pts;
 }
 
-function strip(scene: LightScene) {
+interface TapeStyle {
+  /** LED spacing on the coil and on the unrolled end */
+  coilStep: number;
+  runLeds: number;
+  /** tape width */
+  width: number;
+  /** a second row of white LEDs beside the colour LEDs */
+  whiteRow?: boolean;
+  controller: (cx: number, y: number) => SVGTemplateResult;
+}
+
+/** Box controller with a button (Light Strip). */
+const boxController = (_cx: number, y: number) => svg`
+  <rect x="236" y=${y - 9} width="36" height="18" rx="3" class="box"/>
+  <circle cx="254" cy=${y} r="3" class="hole"/>
+  <path d=${`M272 ${y} C286 ${y} 284 ${y + 8} 298 ${y + 8}`} class="cable"/>
+  <rect x="298" y=${y + 2} width="14" height="12" rx="2" class="box"/>`;
+
+/** Slim inline controller with three buttons on the cable (Strip Light 3). */
+const inlineController = (_cx: number, y: number) => svg`
+  <path d=${`M236 ${y} H250`} class="cable"/>
+  <rect x="250" y=${y - 6} width="34" height="12" rx="6" class="box"/>
+  ${[258, 267, 276].map((x) => svg`<circle cx=${x} cy=${y} r="2" class="hole"/>`)}
+  <path d=${`M284 ${y} C294 ${y} 294 ${y + 8} 304 ${y + 8}`} class="cable"/>
+  <rect x="300" y=${y + 4} width="12" height="10" rx="2" class="box"/>`;
+
+/** Square controller with a microphone grille (RGBICWW Strip Light). */
+const micController = (_cx: number, y: number) => svg`
+  <rect x="236" y=${y - 13} width="30" height="26" rx="5" class="box"/>
+  ${[0, 1, 2].map((r) => [0, 1, 2].map((c) => svg`<circle cx=${245 + c * 6} cy=${y - 6 + r * 6} r="1.3" class="hole"/>`))}
+  <path d=${`M266 ${y} C286 ${y} 284 ${y + 8} 298 ${y + 8}`} class="cable"/>
+  <rect x="298" y=${y + 2} width="14" height="12" rx="2" class="box"/>`;
+
+const TAPES: Record<"strip" | "strip3" | "strip_rgbicww", TapeStyle> = {
+  strip: { coilStep: 12, runLeds: 11, width: 6, controller: boxController },
+  strip3: { coilStep: 7, runLeds: 20, width: 4.5, controller: inlineController },
+  strip_rgbicww: { coilStep: 12, runLeds: 11, width: 9, whiteRow: true, controller: micController },
+};
+
+function tape(scene: LightScene, style: TapeStyle) {
   // the tape itself: a reel of it, the outer end unrolled along the floor to the controller
   const cx = 92;
   const cy = 94;
   const R = 60; // outer turn of the coil
   const turn = coil(cx, cy, 24, R, 2.6, 1);
-  const tape = [...turn, ...line(cx + 6, cy + R, 236, cy + R, 120)];
-  const path = `M${tape.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}`;
-  const ledPts = [...coil(cx, cy, 24, R, 2.6, 12), ...line(cx + 16, cy + R, 230, cy + R, 11)];
+  const run = [...turn, ...line(cx + 6, cy + R, 236, cy + R, 120)];
+  const path = `M${run.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L")}`;
+  const ledPts = [...coil(cx, cy, 24, R, 2.6, style.coilStep), ...line(cx + 16, cy + R, 230, cy + R, style.runLeds)];
+  const r = style.whiteRow ? 2.2 : style.width < 5 ? 1.8 : 2.6;
+  // the white row sits just below the colour row on the unrolled end; warm white, dimmed when off
+  const white = style.whiteRow ? line(cx + 22, cy + R + 2.6, 224, cy + R + 2.6, style.runLeds - 1) : [];
+  const warm = scene.on ? kelvinColour(3000) : OFF;
   return svg`
     <ellipse cx=${cx + 70} cy=${cy + 12} rx="150" ry="74" class="halo"
       style="fill:${scene.on ? led(scene, 0, 1) : "none"};opacity:${scene.on ? 0.1 + 0.2 * scene.brightness : 0}"/>
     <circle cx=${cx} cy=${cy} r=${R + 8} class="reel"/>
-    <path d=${path} class="tape-edge"/>
-    <path d=${path} class="tape"/>
+    <path d=${path} class="tape-edge" style=${`stroke-width:${style.width + 2}`}/>
+    <path d=${path} class="tape" style=${`stroke-width:${style.width}`}/>
     <circle cx=${cx} cy=${cy} r="18" class="hub"/>
     <circle cx=${cx} cy=${cy} r="6" class="hole"/>
-    ${leds(scene, ledPts, 2.6)}
-    <rect x="236" y=${cy + R - 9} width="36" height="18" rx="3" class="box"/>
-    <circle cx="254" cy=${cy + R} r="3" class="hole"/>
-    <path d=${`M272 ${cy + R} C286 ${cy + R} 284 ${cy + R + 8} 298 ${cy + R + 8}`} class="cable"/>
-    <rect x="298" y=${cy + R + 2} width="14" height="12" rx="2" class="box"/>
+    ${leds(scene, style.whiteRow ? ledPts.map(([x, y]) => [x, y - 1.6] as [number, number]) : ledPts, r)}
+    ${white.map(([x, y]) => svg`<circle cx=${x} cy=${y} r="1.4" class="led" style="fill:${warm}"/>`)}
+    ${style.controller(cx, cy + R)}
     ${floor(cy + R + 8)}`;
 }
+
+const strip = (scene: LightScene) => tape(scene, TAPES.strip);
+const strip3 = (scene: LightScene) => tape(scene, TAPES.strip3);
+const stripRgbicww = (scene: LightScene) => tape(scene, TAPES.strip_rgbicww);
 
 function floorLamp(scene: LightScene) {
   const pts = line(160, 34, 160, 150, 16);
@@ -149,6 +209,21 @@ function floorLamp(scene: LightScene) {
     <rect x="156" y="158" width="8" height="12" class="stand"/>
     <ellipse cx="160" cy="172" rx="30" ry="6" class="foot"/>
     <line x1="160" y1="178" x2="230" y2="178" class="cable"/>
+    ${floor(178)}`;
+}
+
+function floorLampRgbicww(scene: LightScene) {
+  // taller: two LED columns side by side in a flat bar on a square base
+  const left = line(154, 22, 154, 150, 18);
+  const right = line(166, 22, 166, 150, 18);
+  return svg`
+    <path d="M110 176 L160 14 L210 176 Z" class="halo"
+      style="fill:${scene.on ? led(scene, 0, 1) : "none"};opacity:${scene.on ? 0.08 + 0.2 * scene.brightness : 0}"/>
+    <rect x="146" y="14" width="28" height="146" rx="5" class="pole"/>
+    ${leds(scene, [...left, ...right] as [number, number][], 2.8)}
+    <rect x="156" y="160" width="8" height="10" class="stand"/>
+    <rect x="128" y="168" width="64" height="8" rx="2" class="foot"/>
+    <line x1="192" y1="174" x2="240" y2="174" class="cable"/>
     ${floor(178)}`;
 }
 
@@ -168,24 +243,59 @@ function bars(scene: LightScene) {
     ${floor()}`;
 }
 
-function neon(scene: LightScene) {
-  // one wave of rope: the colour runs along a thick rounded stroke
-  const d = "M40 120 C70 40, 110 40, 140 100 S210 160, 240 90 S280 50, 292 70";
+interface RopeStyle {
+  id: string;
+  d: string;
+  /** stroke width of the rope */
+  width: number;
+  /** where the power cable leaves the rope */
+  start: [number, number];
+  /** mounting clips along the rope */
+  clips?: [number, number][];
+}
+
+const ROPES: Record<"neon" | "neon_rgbic" | "neon_wire", RopeStyle> = {
+  // one smooth wave
+  neon: { id: "la-neon", d: "M40 120 C70 40, 110 40, 140 100 S210 160, 240 90 S280 50, 292 70", width: 9, start: [40, 120] },
+  // a zigzag of straight runs with rounded corners
+  neon_rgbic: {
+    id: "la-neon-rgbic",
+    d: "M40 140 L80 50 Q84 42 88 50 L128 140 Q132 148 136 140 L176 50 Q180 42 184 50 L224 140 Q228 148 232 140 L272 50",
+    width: 10,
+    start: [40, 140],
+  },
+  // a thin wire tracing two mountain peaks, held by clips
+  neon_wire: {
+    id: "la-neon-wire",
+    d: "M36 140 L100 70 L134 104 L184 44 L284 140",
+    width: 4,
+    start: [36, 140],
+    clips: [[100, 70], [134, 104], [184, 44], [234, 92]],
+  },
+};
+
+function rope(scene: LightScene, style: RopeStyle) {
+  // the colour runs along a rounded stroke
   const n = 9;
   const stops = Array.from({ length: n }, (_, i) => led(scene, i, n));
-  const id = "la-neon";
+  const [sx, sy] = style.start;
   return svg`
-    <defs><linearGradient id=${id} x1="0" x2="1" y1="0" y2="0">
+    <defs><linearGradient id=${style.id} x1="0" x2="1" y1="0" y2="0">
       ${stops.map((c, i) => svg`<stop offset=${i / (n - 1)} style="stop-color:${c}"/>`)}
     </linearGradient></defs>
     <rect x="20" y="20" width="280" height="150" rx="6" class="wallpanel"/>
-    <path d=${d} class="rope-glow" style="stroke:url(#${id});opacity:${scene.on ? 0.2 + 0.4 * scene.brightness : 0}"/>
-    <path d=${d} class=${scene.animated && scene.on ? "rope animated" : "rope"}
-      style="stroke:${scene.on ? `url(#${id})` : OFF}"/>
-    <path d="M40 120 C36 140, 30 160, 30 176" class="cable"/>
-    <rect x="24" y="168" width="14" height="8" rx="2" class="box"/>
+    <path d=${style.d} class="rope-glow" style="stroke:url(#${style.id});stroke-width:${style.width * 3};opacity:${scene.on ? 0.2 + 0.4 * scene.brightness : 0}"/>
+    <path d=${style.d} class=${scene.animated && scene.on ? "rope animated" : "rope"}
+      style="stroke:${scene.on ? `url(#${style.id})` : OFF};stroke-width:${style.width}"/>
+    ${(style.clips ?? []).map(([x, y]) => svg`<rect x=${x - 4} y=${y - 3} width="8" height="6" rx="1.5" class="box"/>`)}
+    <path d=${`M${sx} ${sy} C${sx - 4} ${sy + 16}, ${sx - 10} ${Math.min(176, sy + 30)}, ${sx - 10} 176`} class="cable"/>
+    <rect x=${sx - 16} y="168" width="14" height="8" rx="2" class="box"/>
     ${floor()}`;
 }
+
+const neon = (scene: LightScene) => rope(scene, ROPES.neon);
+const neonRgbic = (scene: LightScene) => rope(scene, ROPES.neon_rgbic);
+const neonWire = (scene: LightScene) => rope(scene, ROPES.neon_wire);
 
 function outdoor(scene: LightScene) {
   // gable roof: the pucks follow both eaves
@@ -342,9 +452,14 @@ function bulb(scene: LightScene) {
 
 const DRAW: Record<LightVariant, (s: LightScene) => SVGTemplateResult> = {
   strip,
+  strip3,
+  strip_rgbicww: stripRgbicww,
   floor_lamp: floorLamp,
+  floor_lamp_rgbicww: floorLampRgbicww,
   bars,
   neon,
+  neon_rgbic: neonRgbic,
+  neon_wire: neonWire,
   outdoor,
   candle,
   ceiling,
@@ -383,13 +498,13 @@ export const lightArtStyles = css`
   .lightart .reel { fill: color-mix(in srgb, var(--la-fill2) 60%, transparent); stroke: var(--la-soft); stroke-width: 1.2; }
   .lightart .hub { fill: var(--la-fill2); stroke: var(--la-line); stroke-width: 1.5; }
   .lightart .hole { fill: var(--la-fill); stroke: var(--la-line); stroke-width: 1; }
-  .lightart .tape-edge { fill: none; stroke: var(--la-line); stroke-width: 8; stroke-linejoin: round; opacity: .55; }
-  .lightart .tape { fill: none; stroke: var(--la-fill2); stroke-width: 6; stroke-linejoin: round; }
+  .lightart .tape-edge { fill: none; stroke: var(--la-line); stroke-linejoin: round; opacity: .55; }
+  .lightart .tape { fill: none; stroke: var(--la-fill2); stroke-linejoin: round; }
   .lightart .cable { fill: none; stroke: var(--la-soft); stroke-width: 2; stroke-linecap: round; }
   .lightart .wallpanel { fill: color-mix(in srgb, var(--la-fill2) 70%, var(--la-fill)); }
-  .lightart .rope { fill: none; stroke-width: 9; stroke-linecap: round; }
+  .lightart .rope { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .lightart .rope.animated { animation: la-shimmer 2.4s ease-in-out infinite; }
-  .lightart .rope-glow { fill: none; stroke-width: 26; stroke-linecap: round; filter: blur(8px); }
+  .lightart .rope-glow { fill: none; stroke-linecap: round; stroke-linejoin: round; filter: blur(8px); }
   .lightart .night { fill: color-mix(in srgb, #1a2340 60%, var(--la-fill)); }
   .lightart .roof { fill: none; stroke: var(--la-line); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
   .lightart .window { fill: color-mix(in srgb, #ffd27a 40%, var(--la-fill2)); stroke: var(--la-line); stroke-width: 1.2; }

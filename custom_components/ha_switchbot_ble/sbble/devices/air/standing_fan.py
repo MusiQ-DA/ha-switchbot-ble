@@ -18,10 +18,6 @@ class StandingFanMode(Enum):
     BABY = 4
     CUSTOM_NATURAL = 5
 
-    @classmethod
-    def get_modes(cls) -> list[str]:
-        return [mode.name.lower() for mode in cls]
-
 
 class HorizontalOscillationAngle(Enum):
     """The command byte is the angle in degrees."""
@@ -66,7 +62,7 @@ class StandingFan(FanCommands, Device):
     def parse_status(self, status: bytes, info: bytes) -> dict[str, Any]:
         data = super().parse_status(status, info)
         data |= {
-            "charging": bool(status[2] & 0x80),
+            "battery_charging": bool(status[2] & 0x80),
             "child_lock": bool(status[3] & 0x01),
             "display": bool(status[3] & 0x02),
             # bit 4 horizontal, bit 3 vertical; the app sets both together
@@ -76,26 +72,26 @@ class StandingFan(FanCommands, Device):
             data["sound"] = bool(status[10] & 0x7F)
         return data
 
-    async def set_horizontal_oscillation_angle(self, angle: HorizontalOscillationAngle | int) -> bool:
+    async def set_horizontal_oscillation_angle(self, angle: HorizontalOscillationAngle | int) -> None:
         value = HorizontalOscillationAngle(angle).value
-        return await self.operate(f"{SET_OSCILLATION_PARAMS}{value:02X}FFFFFF",
+        await self.operate(f"{SET_OSCILLATION_PARAMS}{value:02X}FFFFFF",
                                   "setting the horizontal angle")
 
-    async def set_vertical_oscillation_angle(self, angle: VerticalOscillationAngle | int) -> bool:
+    async def set_vertical_oscillation_angle(self, angle: VerticalOscillationAngle | int) -> None:
         """30 / 60 / 90 degrees (90 is sent as 95)."""
         value = VerticalOscillationAngle(angle).value
-        return await self.operate(f"{SET_OSCILLATION_PARAMS}FFFF{value:02X}FF",
+        await self.operate(f"{SET_OSCILLATION_PARAMS}FFFF{value:02X}FF",
                                   "setting the vertical angle")
 
-    async def set_child_lock(self, enabled: bool) -> bool:
-        return await self.operate(f"{SET_CHILD_LOCK}{'01' if enabled else '02'}", "child lock")
+    async def set_child_lock(self, enabled: bool) -> None:
+        await self.operate(f"{SET_CHILD_LOCK}{'01' if enabled else '02'}", "child lock")
 
-    async def set_display(self, enabled: bool) -> bool:
-        return await self.operate(f"{SET_DISPLAY}{'01' if enabled else '02'}FFFF", "display")
+    async def set_display(self, enabled: bool) -> None:
+        await self.operate(f"{SET_DISPLAY}{'01' if enabled else '02'}FFFF", "display")
 
-    async def set_sound(self, enabled: bool) -> bool:
-        return await self.operate(f"{SET_SOUND}{'64' if enabled else '00'}", "key tone")
+    async def set_sound(self, enabled: bool) -> None:
+        await self.operate(f"{SET_SOUND}{'64' if enabled else '00'}", "key tone")
 
-    async def set_auto_recenter(self, enabled: bool) -> bool:
-        return await self.operate(f"{SET_AUTO_RECENTER}{'0101' if enabled else '0202'}",
+    async def set_auto_recenter(self, enabled: bool) -> None:
+        await self.operate(f"{SET_AUTO_RECENTER}{'0101' if enabled else '0202'}",
                                   "return to centre")

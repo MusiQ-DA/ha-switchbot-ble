@@ -313,9 +313,6 @@
         "advertising_state_error": {
             "message": "{address} \u4e0d\u662f\u5e7f\u64ad\u72b6\u6001"
         },
-        "device_without_config_entry": {
-            "message": "\u8bbe\u5907\u6807\u8bc6\u7b26 {device_id} \u672a\u4e0e\u4efb\u4f55\u914d\u7f6e\u9879\u5173\u8054\u3002"
-        },
         "not_keypad_vision_device": {
             "message": "\u6b64\u670d\u52a1\u4ec5\u652f\u6301 SwitchBot Keypad Vision \u8bbe\u5907\u3002"
         },

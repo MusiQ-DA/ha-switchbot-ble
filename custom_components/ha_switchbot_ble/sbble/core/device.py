@@ -28,6 +28,10 @@ from .errors import OperationError
 _LOGGER = logging.getLogger(__name__)
 
 OK = frozenset({0x01, 0x06, 0x0E})  # 06: done, battery low
+# what a read can fail with once the device was found: logged after a successful operation
+READ_ERRORS = (OperationError, BleakNotFoundError, *RETRY_ERRORS)
+# the whole reply of a refused read on devices whose replies carry no status byte
+REFUSED = frozenset({b"\x07", b"\x00"})
 DEFAULT_RETRY_COUNT = 3
 # without active scans, connect once a day for the values ads do not carry
 PASSIVE_POLL_INTERVAL = 24 * 60 * 60
@@ -47,6 +51,14 @@ def merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
         elif value is not None or key not in old:
             merged[key] = value
     return merged
+
+
+def code_of(mapping: dict[int, str], value: str) -> int:
+    """The code of an option name (reverse lookup in a code -> name table)."""
+    for code, name in mapping.items():
+        if name == value:
+            return code
+    raise OperationError(f"unknown option {value!r}")
 
 
 def as_bytes(command: bytes | str) -> bytes:
@@ -176,6 +188,13 @@ class Device:
         finally:
             self._refreshing = False
 
+    async def update_quietly(self) -> None:
+        """:meth:`update` after an operation that succeeded: a failed read is only logged."""
+        try:
+            await self.update()
+        except READ_ERRORS as err:
+            _LOGGER.debug("%s: state read after an operation failed: %r", self.name, err)
+
     def poll_needed(self, seconds_since_last_poll: float | None) -> bool:
         if seconds_since_last_poll is not None and seconds_since_last_poll < PASSIVE_POLL_INTERVAL:
             return False
@@ -211,7 +230,8 @@ class Device:
         """
         payload = as_bytes(command)
         retries = self._retry_count if retry is None else retry
-        for attempt in range(retries + 1):
+        attempt = 0
+        while True:
             try:
                 async with self._conn.lock:
                     if self.sync_clock_on_connect:
@@ -222,8 +242,8 @@ class Device:
             except RETRY_ERRORS as err:
                 if attempt == retries:
                     raise
-                _LOGGER.debug("%s: attempt %d failed: %r", self.name, attempt + 1, err)
-        raise AssertionError("unreachable")
+                attempt += 1
+                _LOGGER.debug("%s: attempt %d failed: %r", self.name, attempt, err)
 
     async def command(
         self,
@@ -232,18 +252,30 @@ class Device:
         *,
         ok: Iterable[int] = OK,
         min_length: int = 1,
+        retry: int | None = None,
     ) -> bytes:
         """Like :meth:`request`, raising OperationError unless the status is ``ok``."""
-        reply = await self.request(command)
+        reply = await self.request(command, retry=retry)
         if len(reply) < min_length or reply[0] not in ok:
             raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
         return reply
 
-    async def commands(self, commands: Iterable[bytes | str], what: str) -> bytes:
+    async def commands(
+        self, commands: Iterable[bytes | str], what: str, *, retry: int | None = None
+    ) -> bytes:
         """Several commands in a row; the last reply."""
         reply = b""
         for command in commands:
-            reply = await self.command(command, what)
+            reply = await self.command(command, what, retry=retry)
+        return reply
+
+    async def read(
+        self, command: bytes | str, what: str, min_length: int = 1, *, retry: int | None = None
+    ) -> bytes:
+        """A read whose reply has no status byte: only a bare 07 / 00 (or a short reply) fails."""
+        reply = await self.request(command, retry=retry)
+        if reply in REFUSED or len(reply) < min_length:
+            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
         return reply
 
     async def disconnect(self) -> None:

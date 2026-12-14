@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Tam kilit"
             },
-            "light_sensor": {
-                "name": "I\u015f\u0131k sens\u00f6r\u00fc"
-            },
             "sync_datetime": {
                 "name": "Tarih ve saati senkronize et"
             }
@@ -421,9 +418,6 @@
         "device_not_found_error": {
             "message": "Switchbot bulunamad\u0131. {sensor_type} adres ile {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "Cihaz kimli\u011fi {device_id} Herhangi bir yap\u0131land\u0131rma girdisiyle ili\u015fkilendirilmemi\u015ftir."
-        },
         "half_lock_from_full_lock": {
             "message": "Kilit tamamen kilitli. \u00d6nce kilidi a\u00e7\u0131n, ard\u0131ndan \u201cYar\u0131m kilit\u201d se\u00e7ene\u011fini kullan\u0131n."
         },
@@ -432,9 +426,6 @@
         },
         "operation_error": {
             "message": "Eylem ger\u00e7ekle\u015ftirilirken bir hata olu\u015ftu: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Komut, fana g\u00f6nderilemedi."
         },
         "value_error": {
             "message": "Switchbot cihaz\u0131n\u0131n ba\u015flat\u0131lmas\u0131 yanl\u0131\u015f yap\u0131land\u0131rma parametreleri nedeniyle ba\u015far\u0131s\u0131z oldu: {error}"

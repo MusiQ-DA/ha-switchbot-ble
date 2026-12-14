@@ -1,10 +1,12 @@
-# SwitchBot Keypad / Keypad Touch: BLE protocol
+# SwitchBot Keypad / Keypad Touch: app protocol
 
-Source: the SwitchBot app 10.10 and the devices.
+Products: Keypad, Keypad Touch. Source: the SwitchBot app 10.10 and the devices. Status, settings and the clock were checked on a real Keypad Touch (2026-11-23); everything else, and the Keypad (buttons), only on mocks. Items marked **?** are unconfirmed.
 
-Status, settings and the clock were checked on a real Keypad Touch; everything else, and the Keypad (buttons), only on mocks. Items marked **?** are unconfirmed.
+**Our code:**
+- Library: `sbble/devices/keypads/` (`keypad_base.py`, `keypad.py`, `keypad_touch.py`, `keypad_history.py`).
+- Integration: `catalog/keypad.py` (settings, alarms, history event), the panel's passcode and NFC card view (`panel/keypad.py`).
 
-## Identity and advertisement
+## 1. Identity and advertisement
 
 The model byte is service data byte 0 & 0x7F:
 
@@ -27,13 +29,13 @@ The model byte is service data byte 0 & 0x7F:
 | charge type | `(mfr[12] >> 4) & 7` |
 | event counter **?** | `mfr[6]`; the app does not read it, we use it to trigger a history read |
 
-## Transport
+## 2. Transport
 
 - The app connects to the keypad directly. It does not go through the lock.
 - Encryption is the same as for locks: AES-CTR with the keypad's own key, fetched from the SwitchBot account like a lock's key.
 - Passcodes get no extra encryption.
 
-## Commands (plaintext)
+## 3. Commands (plaintext)
 
 ### Settings and alarms
 
@@ -95,7 +97,14 @@ The end of the log is a reply of all zeros, or `FF FF FF`.
 | 5 | alarm | 0 low battery, 1 lockout (value: 1 passcode, 2 card, 3 fingerprint), 2 removed from the mount | |
 | 7 | doorbell | 0 rang, 1 scene | |
 
-## Not implemented
+## 4. What ha_switchbot_ble does
+
+- Settings of section 3 (lock button, keypad enabled, tamper alarm, backlight and level, key sound) as one entity each, read with `5702` after start-up, every 6 h and with *Refresh settings*; the clock (UTC, then the time zone) is set with that read.
+- Advertisement values (battery, charging, lockout, tamper and duress alarms) as binary sensors; buttons to lift a lockout and cancel the duress alarm.
+- The history as an event entity; a new event counter starts a history read.
+- Passcodes (all types) and NFC cards are added, given a validity and deleted from the panel.
+
+## 5. Not implemented
 
 **Pairing with a lock.** The app does this with a link key from the cloud. On the keypad it sends `570603`, `570F2003`, `570F2004`×2 and `570601`. On the lock it sends `570F2002` / `2003` / `2004`. Leave this to the app.
 

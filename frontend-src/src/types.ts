@@ -61,10 +61,12 @@ export interface SwitchbotDevice {
   entry_id: string;
   device_id: string | null;
   name: string;
-  /** library model id (sbble Model value, e.g. "WoKeypadTouch"); the wizards key on it */
+  /** library model id (sbble Model value, e.g. "WoKeypadTouch"), shown only as a fallback name */
   model: string;
+  /** catalog model type, the config entry's sensor_type ("curtain_3", "lock_ultra"); the wizards, art and icons key on it */
+  type: string;
   /** product name as the app shows it ("Keypad Touch") */
-  model_name?: string;
+  model_name: string;
   address: string;
   available: boolean;
   kind: DeviceKind;

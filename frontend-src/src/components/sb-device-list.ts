@@ -3,7 +3,7 @@ import { property } from "lit/decorators.js";
 import { mdiAlertCircleOutline, mdiBattery, mdiBatteryAlert, mdiChevronRight } from "@mdi/js";
 
 import { SbElement, navigate, safeElement } from "../base";
-import { KIND_ORDER, batteryLevel, deviceIcon, modelName, primaryState } from "../devices";
+import { KIND_ORDER, batteryLevel, deviceIcon, primaryState } from "../devices";
 import { pageStyles, sharedStyles } from "../styles";
 import type { SwitchbotDevice } from "../types";
 import "./sb-icon";
@@ -39,7 +39,7 @@ export class SbDeviceList extends SbElement {
   private _row(d: SwitchbotDevice) {
     const battery = batteryLevel(this.hass, d);
     const live = d.available ? primaryState(this.hass, d) : "";
-    const supporting = [d.model_name ?? modelName(d.model), live].filter(Boolean).join(" · ");
+    const supporting = [d.model_name, live].filter(Boolean).join(" · ");
     const href = `/device/${encodeURIComponent(d.entry_id)}`;
     return html`<a class="item" href="#${href}" data-entry=${d.entry_id}
       @click=${(ev: Event) => {

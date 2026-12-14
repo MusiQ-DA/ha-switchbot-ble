@@ -230,17 +230,14 @@ Ungroup: `570F45020100`. Remove one device: `570F45020104 {MAC}`.
 - The original Curtain calibrates with older screens that use the same frame family: `570F45050A{type}` start, `570F450508 {idx} {mode} {mode}` phase, `570F450505 {idx}` pause, `570F450503 {a}` test (`570F450503 01/02` test open / close), `570F4505 {a}`, `570F450502` complete, `570F450406 03 …` / `570F450402 03 …` direction, `570F45050A03`; reads `570F468103`, `570F460500` **(?)** (flow order not traced).
 - Motion modes, QuietDrift, Touch & Go via `570F460403`, the light-level and firmware gates and the new auto calibration are Curtain 3 / 4 only.
 
-## 10. Gap vs. our sbble code
+## 10. What ha_switchbot_ble does
 
-- **Move frames** (`cover_base.py` `set_position`, `curtain_base.py` `open`/`close`): we send two frames, `570f4501 0101 {pos}` and `570f4501 05 {speed} {pos}`. The app's control page sends one frame, `570F4501 04 01 FF {pos}` (or `04 01 {mode} {pos}`). Both of ours are valid app frames (scenes / buttons), but two moves per call is not what the app does.
-- **Speed values** (`const.py` `CURTAIN_SPEED_TO_VALUE`, `cover.py`): `"silent": 1` is in fact **QuietDrift (27 cm/min)**; the app's "Silent" is mode **2** and "performance" is **0**. `255` = default mode is right.
-- **Stop** (`cover_base.py` `STOP`): we send `570f4501 0001` (correct) and `570f4501 00ff` (not an app frame **(?)**).
-- **Advertisement** (`curtain_base.py` `parse_curtain`): for 13+ byte manufacturer data we take position from mfr[8] and battery from mfr[12]. The app takes them from service data bytes 3 and 2 for the Curtain 3 (mfr[8]/mfr[12] is the Curtain 4 layout). Missing: master / in-group bits, too-hot / temperature alarms, magnet alarm, ear type, kit flag.
-- **`read_basic_info`** (`curtain_base.py`): reads "moving" from `5702` byte 5 bits 0/1/6, which the app never does; the app takes motion from `570F4601` or `570F460403`. Calibrated (b5 bit 2) and position (b6) match.
-- **Not implemented:** default motion mode, Touch & Go, calibration (all three wizards and Smart Correction), magnet detection, delay, device timers, light rules, battery history, charge / solar status (`570F460402/0403`), time sync, two-robot pairing and group roles (role 3 moves both).
-- `catalog/devices.py` registers `curtain_3` with the curtain entity only; no select / switch / sensor entities for the settings above.
+As of 2026-11-25 (tested on mocks only):
 
-### Status 2026-11-25 (what ha_switchbot_ble does now)
+Single move frame `570F4501 04 01 {mode|FF} {pos}` and stop `570F4501 0001` (role 1 only); motion modes 0 performance / 1 QuietDrift / 2 Silent / FF default, gated at firmware > 10; advertisement as in section 1 (service bytes 1-5, mfr[7] alarms, mfr[11] ear type and kit); home info `570F460403` as the state read, `570F4601` polled every 1 s after a move (max 5 min); clock sync `57000501` once per connection; settings entities (default motion mode, Touch & Go, charge state / solar panel, alarms, mount type) on the 6 h refresh; calibration steps of 4.A-4.D in the library and the panel backend (`panel/covers.py`), the wizard in the panel tab "Calibration" (also in demo mode).
 
-Done: single move frame `570F4501 04 01 {mode|FF} {pos}` and stop `570F4501 0001` (role 1 only); motion modes 0 performance / 1 QuietDrift / 2 Silent / FF default, gated at firmware > 10; advertisement as in section 1 (service bytes 1-5, mfr[7] alarms, mfr[11] ear type and kit); home info `570F460403` as the state read, `570F4601` polled every 1 s after a move (max 5 min); clock sync `57000501` once per connection; settings entities (default motion mode, Touch & Go, charge state / solar panel, alarms, mount type) on the 6 h refresh; calibration steps of 4.A-4.D in the library and the panel backend (`panel/covers.py`), the wizard in the panel tab "Calibration" (also in demo mode).
-Not done: pairs / group roles 2-3 and pairing, delay, device timers, light rules, battery history, LED / sound. Still unproven **(?)**: move status values 1/2, whether `570F460902 00` alone answers the magnet check of a single robot, the doubled Touch & Go value byte, mfr bytes 8-10 and 12.
+## 11. Not implemented
+
+Pairs / group roles 2-3 and pairing, delay, device timers, light rules, battery history, LED / sound.
+
+Still unproven **(?)**: move status values 1/2, whether `570F460902 00` alone answers the magnet check of a single robot, the doubled Touch & Go value byte, mfr bytes 8-10 and 12.

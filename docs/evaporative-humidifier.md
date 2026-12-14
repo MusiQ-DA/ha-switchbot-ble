@@ -15,7 +15,6 @@ Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10. Nothing w
 - The app tells the two models apart only by the cloud device type, not at the BLE level.
   - `570f440f` (region/version read) returns a region byte and a version byte. The app only shows them.
 - sbble registers adv model bytes `'#'` and `0x03` as the Evaporative Humidifier. **Uncertain:** which byte belongs to which model.
-- sbble maps both cloud types `WoHumi2` and `WoHumi2Plus` to the Evaporative Humidifier (`CLOUD_MODELS` in `sbble/core/const.py`).
 - The app parses no advertisement for this device and uses only connected, encrypted commands. Besides its own commands it uses the generic `5708`/`5709` timer get/set.
 - Mode names (as the app shows them):
 

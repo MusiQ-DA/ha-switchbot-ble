@@ -101,9 +101,6 @@
             }
         },
         "button": {
-            "light_sensor": {
-                "name": "Light sensor"
-            },
             "sync_datetime": {
                 "name": "Sync date and time"
             }
@@ -306,9 +303,6 @@
         },
         "device_not_found_error": {
             "message": "Could not find Switchbot {sensor_type} with address {address}: {reason}"
-        },
-        "device_without_config_entry": {
-            "message": "The device ID {device_id} is not associated with a config entry."
         },
         "not_keypad_vision_device": {
             "message": "This service is only supported for SwitchBot Keypad Vision devices."

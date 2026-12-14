@@ -12,9 +12,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from bleak.backends.device import BLEDevice
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import Platform
 import pytest
 
 from custom_components.ha_switchbot_ble.catalog import BY_MODEL, MODELS
+from custom_components.ha_switchbot_ble.entity import SbDescription
 from custom_components.ha_switchbot_ble.panel import devices as panel_devices
 from custom_components.ha_switchbot_ble.sbble import (
     MODELS as LIBRARY_MODELS,
@@ -60,6 +62,17 @@ def test_specs_are_consistent() -> None:
         assert spec.device_cls.model is spec.model, spec.type
         assert spec.connectable or spec.passive, spec.type
     assert {s.model for s in MODELS.values() if s.encrypted} == ENCRYPTED
+
+
+def test_one_entity_per_setting() -> None:
+    """A value a model writes is not also shown by a read-only entity."""
+    writable = (Platform.SWITCH, Platform.SELECT, Platform.NUMBER, Platform.TIME)
+    for spec in MODELS.values():
+        def keys(platforms, spec=spec):
+            return {item.dkey for p in platforms for item in spec.items(p)
+                    if isinstance(item, SbDescription)}
+        both = keys(writable) & keys((Platform.SENSOR, Platform.BINARY_SENSOR))
+        assert not both, (spec.type, both)
 
 
 def test_entity_snapshot() -> None:
@@ -280,7 +293,7 @@ def test_lock_calibration_actions_track_the_wizard() -> None:
 
 
 def test_classic_lock_calibration_frames() -> None:
-    """Lock (gen 1): the wizard's actions send the app's frames (docs/lock-calibration.md);
+    """Lock (gen 1): the wizard's actions send the app's frames (docs/locks.md);
     the status carries the knob angle and the latch type."""
     import asyncio
     import inspect
@@ -367,3 +380,38 @@ def test_operation_error_with_key_gets_its_own_translation() -> None:
     for lang in ("en", "pl"):
         exceptions = json.loads((root / f"{lang}.json").read_text())["exceptions"]
         assert exceptions["half_lock_from_full_lock"]["message"]
+
+
+@pytest.mark.parametrize(
+    ("connectable", "entries", "expected"),
+    [
+        (True, [("switch", "config", False)], True),
+        (True, [("number", "config", True), ("button", "config", False)], False),
+        (True, [("sensor", None, False)], False),
+        (False, [("switch", "config", False)], False),
+    ],
+)
+def test_periodic_settings_read_needs_a_path_and_an_enabled_setting(
+    connectable, entries, expected
+) -> None:
+    from homeassistant.const import EntityCategory
+
+    from custom_components.ha_switchbot_ble import coordinator as coord
+
+    fake = SimpleNamespace(
+        hass=MagicMock(), device_name="Test",
+        ble_device=SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
+        config_entry=SimpleNamespace(entry_id="e1"),
+    )
+    registry = [
+        SimpleNamespace(domain=domain, disabled=disabled,
+                        entity_category=EntityCategory(category) if category else None)
+        for domain, category, disabled in entries
+    ]
+    with (
+        patch.object(coord.bluetooth, "async_ble_device_from_address",
+                     return_value=object() if connectable else None),
+        patch.object(coord.er, "async_get"),
+        patch.object(coord.er, "async_entries_for_config_entry", return_value=registry),
+    ):
+        assert coord.SwitchbotDataUpdateCoordinator._settings_wanted(fake) is expected

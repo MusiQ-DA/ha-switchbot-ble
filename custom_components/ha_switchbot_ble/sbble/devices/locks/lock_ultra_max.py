@@ -10,8 +10,9 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
+from ...core.device import code_of
 from .lock2 import Lock2
-from .lock_extended import Reader, code_of
+from .lock_extended import Reader
 
 VOICE_LANGUAGES = {1: "german", 2: "english", 3: "french", 4: "italian"}
 WEATHER_MODES = {1: "always", 2: "scheduled", 3: "off"}
@@ -41,7 +42,9 @@ class LockUltraMax(Lock2):
                 ("041401", 3, volume), ("041402", 2, language), ("041502", 2, weather))
 
     async def read_basic_info(self) -> dict[str, Any]:
-        # the 5702 reply layout is unknown; the advertisement has battery and state
+        # The 5702 reply layout is unknown (battery and state come from the
+        # advertisement), but the read is still sent: verify_key() checks the key
+        # with it, and the app sends it after every lock command too.
         await super().read_basic_info()
         return {}
 

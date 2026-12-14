@@ -29,8 +29,8 @@ from .light_base import (
     LightBase,
     _validate_brightness,
     _validate_color_temp,
+    wide_accepted,
 )
-from .strip_base import floor_lamp_accepted
 
 HEADER = "570F5401"
 STATUS = "570F5581"
@@ -38,8 +38,7 @@ FIRMWARE = "5702"
 CHANNEL_APP = 0x01
 KEEP_BRIGHTNESS = 0xFF
 KEEP_COLOR_TEMP = 0xFFFF
-# the app always sends 0x14 (20) with the night type (CeilingCmdGenerator.d);
-# what the firmware does with another value is not known (?)
+# the app always sends 0x14 (20) with the night type; what the firmware does with another value is not known (?)
 NIGHT_BRIGHTNESS = 0x14
 # colour temperature when none is known yet (the advertisement normally has one)
 DEFAULT_COLOR_TEMP = 4001
@@ -48,8 +47,7 @@ DEFAULT_COLOR_TEMP = 4001
 KEY_SOUND = "570F550301"  # [1] == 1: on; write 570F540301 {01 on | 02 off}
 TIMER = "570F550204"  # [2..5] end time (Unix s, BE), [6] == 1: turn on at the end
 POWER_LOSS = "570F550302"  # [1]: 0 previous, 1 on, 2 off; write 570F540302 {v}
-TIME_SYNC = "57000503"  # + {UTC offset h + 12} {Unix s, 8 B BE} (TimeStoneAction)
-POWER_ON_STATES = {0: "last_state", 1: "on", 2: "off"}  # as the strips' select
+TIME_SYNC = "57000503"  # + {UTC offset h + 12} {Unix s, 8 B BE}
 # the app's delay page: an hour wheel and a minute wheel (0-23 h assumed (?))
 TIMER_MAX_MINUTES = 23 * 60 + 59
 
@@ -64,7 +62,7 @@ class CeilingScene:
     color_temp: int
 
 
-# CeilingCommonUtils.p(), in the app's order (English names from its strings)
+# in the app's order, with its English names
 CEILING_SCENES: tuple[CeilingScene, ...] = (
     CeilingScene("full_light", "Full light", 100, 6200),
     CeilingScene("midnight", "Midnight", 1, 2700),
@@ -100,7 +98,7 @@ def _kelvin(value: int) -> int | None:
 
 def parse_ceiling(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     """``mfr[7]`` brightness, ``[8..9]`` colour temperature (BE), ``[10]`` bit 7 on,
-    bit 6 light type (``WoCeilingLightProParser`` in the app)."""
+    bit 6 light type."""
     if mfr is None or len(mfr) < 11:
         return {}
     data = {
@@ -120,7 +118,13 @@ class CeilingLightBase(LightBase):
     refresh_on_sequence = False
     turn_on_command = f"{HEADER}01FF01FFFFFF"
     turn_off_command = f"{HEADER}02FF01FFFFFF"
-    basic_info_commands = (FIRMWARE, STATUS)
+    firmware_command = FIRMWARE
+    status_command = STATUS
+    status_min_length = 5
+    power_loss_read = POWER_LOSS
+    power_loss_write = "570F540302"  # the app's 10.12 settings page does not offer it (?)
+    # 01, 06, 0C and 80-FE, as the app's ceiling actions (docs, Bugs 3)
+    accepts = staticmethod(wide_accepted)
     color_modes = frozenset({ColorMode.COLOR_TEMP})
 
     # --- state ---------------------------------------------------------------------
@@ -173,7 +177,7 @@ class CeilingLightBase(LightBase):
 
     def get_effect(self) -> str | None:
         """The scene whose brightness and K the light has now, in daylight. Like
-        the app (``CeilingCommonUtils.w``) the first match wins, so Reading
+        the app the first match wins, so Reading
         (the same values as Full light) is shown as Full light."""
         if not self.data.get("isOn") or self.light_type is not CeilingLightColorMode.COLOR_TEMP:
             return None
@@ -181,21 +185,15 @@ class CeilingLightBase(LightBase):
         return next((scene.key for scene in CEILING_SCENES
                      if (scene.brightness, scene.color_temp) == (brightness, kelvin)), None)
 
-    async def set_effect(self, effect: str, brightness: int | None = None) -> bool:
+    async def set_effect(self, effect: str, brightness: int | None = None) -> None:
         """A built-in scene: daylight with its brightness and K, as the app sends
         it. The scene sets the brightness, so ``brightness`` is not used."""
         scene = next((s for s in CEILING_SCENES if s.key == effect.lower()), None)
         if scene is None:
             raise OperationError(f"Effect {effect} not supported")
-        return await self.set_daylight(scene.brightness, scene.color_temp)
+        await self.set_daylight(scene.brightness, scene.color_temp)
 
     # --- reading -------------------------------------------------------------------
-
-    def _accepted(self, reply: bytes) -> bool:
-        """01, 06, 0C and 80-FE, as the app's ceiling actions (docs, Bugs 3)."""
-        if not reply:
-            raise OperationError(f"{self.name}: no reply")
-        return bool(floor_lamp_accepted(reply[0]))
 
     def parse_status(self, data: bytes) -> dict[str, Any]:
         """``570F5581``: [1] bit 7 on, bit 6 type, [2] brightness, [3..4] K."""
@@ -209,27 +207,6 @@ class CeilingLightBase(LightBase):
             status["cw"] = kelvin
         return status
 
-    def parse_state(self, version: bytes, data: bytes) -> dict[str, Any]:
-        return self.parse_status(data) | {"firmware": version[2] / 10.0}
-
-    async def update(self) -> None:
-        """The status only (``570F5581``); the firmware is a setting."""
-        reply = await self.request(STATUS)
-        if self._accepted(reply) and len(reply) >= 5:
-            self._last_full_update = time.monotonic()
-            self.merge(self.parse_status(reply))
-
-    async def read_firmware(self) -> float | None:
-        reply = await self.request(FIRMWARE)
-        if not self._accepted(reply) or len(reply) < 3:
-            return None
-        self.merge({"firmware": reply[2] / 10.0})
-        return self.data["firmware"]
-
-    async def _read(self, command: str, min_length: int) -> bytes | None:
-        reply = await self.request(command)
-        return reply if self._accepted(reply) and len(reply) >= min_length else None
-
     async def read_settings(self) -> dict[str, Any]:
         """What changes rarely: read after startup, every 6 h and on request. A read
         the light does not answer is skipped (its entity is not created)."""
@@ -238,8 +215,7 @@ class CeilingLightBase(LightBase):
             self.merge({"sound": reply[1] == 1})
         if (reply := await self._read(TIMER, 7)) is not None:
             self.merge(self._parse_timer(reply))
-        if (reply := await self._read(POWER_LOSS, 2)) is not None:
-            self.merge({"power_on_state": POWER_ON_STATES.get(reply[1])})
+        await self.read_power_on_state()
         return self.data
 
     @staticmethod
@@ -252,13 +228,8 @@ class CeilingLightBase(LightBase):
 
     # --- settings ------------------------------------------------------------------
 
-    async def _write(self, command: str, what: str) -> None:
-        reply = await self.request(command)
-        if not self._accepted(reply):
-            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
-
     async def set_key_sound(self, on: bool) -> None:
-        """Key / prompt sound (``sbVoiceTouch`` in the app's settings)."""
+        """Key / prompt sound."""
         await self._write(f"570F540301{1 if on else 2:02X}", "key sound")
         self.merge({"sound": on})
 
@@ -280,63 +251,45 @@ class CeilingLightBase(LightBase):
         await self._write(f"570F54020401{end:08X}{1 if turn_on else 2:02X}", "timer")
         self.merge({"off_timer": minutes, "timer_turn_on": turn_on})
 
-    async def set_power_on_state(self, state: str) -> None:
-        """Behaviour after a power cut (``570F540302``). The frames exist in the app,
-        but its 10.12 ceiling settings page does not offer them (?)."""
-        code = next((k for k, v in POWER_ON_STATES.items() if v == state), None)
-        if code is None:
-            raise ValueError(f"unknown power-on state {state}")
-        await self._write(f"570F540302{code:02X}", "power-on state")
-        self.merge({"power_on_state": state})
-
     # --- operations ----------------------------------------------------------------
 
     def _frame(self, status: int, light_type: int, brightness: int, kelvin: int) -> str:
         return f"{HEADER}{status:02X}{light_type:02X}{CHANNEL_APP:02X}{brightness:02X}{kelvin:04X}"
 
-    async def _send(self, command: str, assumed: dict[str, Any]) -> bool:
-        """Send ``command``; keep ``assumed`` when accepted (as the app does), else
-        read the status to learn what the light really did."""
-        accepted = self._accepted(await self.request(command))
-        if accepted:
-            self.merge(assumed)
-        else:
-            await self.update()
-        return accepted
+    async def turn_on(self) -> None:
+        await self._send(self.turn_on_command, {"isOn": True})
 
-    async def turn_on(self) -> bool:
-        return await self._send(self.turn_on_command, {"isOn": True})
+    async def turn_off(self) -> None:
+        await self._send(self.turn_off_command, {"isOn": False})
 
-    async def turn_off(self) -> bool:
-        return await self._send(self.turn_off_command, {"isOn": False})
-
-    async def set_daylight(self, brightness: int, color_temp: int) -> bool:
+    async def set_daylight(self, brightness: int, color_temp: int) -> None:
         """Daylight (type 00) with this brightness and colour temperature: what the
         app's sliders and scenes send. It also leaves the night light (?)."""
         _validate_brightness(brightness)
         _validate_color_temp(color_temp)
-        return await self._send(
+        await self._send(
             self._frame(0x01, CeilingLightColorMode.COLOR_TEMP.value, brightness, color_temp),
             {"isOn": True, "color_mode": CeilingLightColorMode.COLOR_TEMP.value,
              "brightness": brightness, "cw": color_temp},
         )
 
-    async def set_brightness(self, brightness: int) -> bool:
+    async def set_brightness(self, brightness: int) -> None:
         """Brightness in daylight, keeping the last colour temperature."""
         _validate_brightness(brightness)
-        return await self.set_daylight(brightness, self._day_color_temp())
+        await self.set_daylight(brightness, self._day_color_temp())
 
-    async def set_color_temp(self, brightness: int, color_temp: int) -> bool:
-        return await self.set_daylight(brightness, color_temp)
+    async def set_color_temp(self, brightness: int, color_temp: int) -> None:
+        await self.set_daylight(brightness, color_temp)
 
-    async def set_night_light(self, is_on: bool) -> bool:
+    async def set_night_light(self, is_on: bool) -> None:
         """Night light on, or back to the last daylight brightness and colour
         temperature. The night frame always carries brightness 20 like the app's;
         no other brightness is offered, as the app has none (?)."""
         if is_on:
-            return await self._send(
+            await self._send(
                 self._frame(0x01, CeilingLightColorMode.NIGHT.value, NIGHT_BRIGHTNESS,
                             self._day_color_temp()),
                 {"isOn": True, "color_mode": CeilingLightColorMode.NIGHT.value},
             )
-        return await self.set_daylight(self._day_brightness(), self._day_color_temp())
+            return
+        await self.set_daylight(self._day_brightness(), self._day_color_temp())

@@ -8,16 +8,12 @@ fans.
 from __future__ import annotations
 
 from enum import Enum
-import logging
 from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
 from ...core.device import EncryptedDevice
-from ...core.errors import OperationError
 from .fan_base import FanCommands
-
-_LOGGER = logging.getLogger(__name__)
 
 
 class CirculatorFanProMode(Enum):
@@ -28,10 +24,6 @@ class CirculatorFanProMode(Enum):
     SLEEP = 3
     HURRICANE = 4
 
-    @classmethod
-    def get_modes(cls) -> list[str]:
-        return [mode.name.lower() for mode in cls]
-
 
 READ_STATUS = "570f978102"
 READ_BEEP = "570f9705"
@@ -40,7 +32,7 @@ SET_CHILD_LOCK = "570f9606"  # + 00 / 01
 SET_INDICATOR = "570f960a01"  # + on + brightness (FF keep) + FF
 SET_RECENTER = "570f410205"  # + H + V (01 on / 02 off / FF keep)
 NIGHT_LIGHT = "570f960a02"  # + 00 off / 01 high / 03 low
-OSCILLATION = "570f410201"  # + H + V
+OSCILLATION = "570f410201"  # + H + V (01 start / 02 stop / FF keep)
 
 
 def parse_fan_pro(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
@@ -64,7 +56,7 @@ def parse_fan_pro(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
         "oscillating_horizontal": horizontal,
         "oscillating_vertical": vertical,
         "battery": d[1] & 0x7F,
-        "charging": bool(d[1] & 0x80),
+        "battery_charging": bool(d[1] & 0x80),
         "speed": d[3] & 0x7F,
     }
 
@@ -76,7 +68,7 @@ def parse_pro_status(r: bytes) -> dict[str, Any]:
     return {
         "indicator_light": bool(r[1] & 0x80),
         "child_lock": bool(r[1] & 0x40),
-        "charging": bool(r[2] & 0x80),
+        "battery_charging": bool(r[2] & 0x80),
         "battery": min(r[2] & 0x7F, 100),
         "horizontal_recenter": bool(r[3] & 0x10),
         "vertical_recenter": bool(r[3] & 0x08),
@@ -107,31 +99,21 @@ class CirculatorFanPro(FanCommands, EncryptedDevice):
         """Firmware, plus the full status (the advertisement has the fan state)."""
         reply = await self.read("5702", "reading basic info", min_length=3)
         info: dict[str, Any] = {"firmware": reply[2] / 10.0}
-        try:
-            info |= parse_pro_status(await self.setting(READ_STATUS, "reading the status"))
-        except OperationError as err:
-            _LOGGER.debug("%s", err)
+        if (status := await self.try_setting(READ_STATUS, "reading the status")) is not None:
+            info |= parse_pro_status(status)
         return info
 
-    async def set_percentage(self, percentage: int) -> bool:
+    async def set_percentage(self, percentage: int) -> None:
         """Speed 1-100: "on + direct mode + speed" (speed only applies in direct mode)."""
         percentage = max(1, min(100, percentage))
-        return await self.operate(f"570f4111290101{percentage:02X}", "setting the speed")
+        await self.operate(f"570f4111290101{percentage:02X}", "setting the speed")
 
-    async def set_horizontal_oscillation(self, oscillating: bool) -> bool:
-        return await self.operate(f"{OSCILLATION}{'01' if oscillating else '02'}ff",
-                                  "horizontal oscillation")
-
-    async def set_vertical_oscillation(self, oscillating: bool) -> bool:
-        return await self.operate(f"{OSCILLATION}ff{'01' if oscillating else '02'}",
-                                  "vertical oscillation")
-
-    async def turn_on_light(self, low: bool = False) -> bool:
+    async def turn_on_light(self, low: bool = False) -> None:
         """Night light on: ``low`` = level 2 (dim), else level 1 (bright)."""
-        return await self.operate(f"{NIGHT_LIGHT}{3 if low else 1:02X}", "night light on")
+        await self.operate(f"{NIGHT_LIGHT}{3 if low else 1:02X}", "night light on")
 
-    async def turn_off_light(self) -> bool:
-        return await self.operate(f"{NIGHT_LIGHT}00", "night light off")
+    async def turn_off_light(self) -> None:
+        await self.operate(f"{NIGHT_LIGHT}00", "night light off")
 
     # --- settings ----------------------------------------------------------------------
 

@@ -9,17 +9,10 @@ from homeassistant.components.vacuum import (
 )
 from homeassistant.const import Platform
 
-from .coordinator import SwitchbotDataUpdateCoordinator
-from .entity import SwitchbotEntity, platform_setup
-from .sbble import Model
+from .entity import SwitchbotEntity, exception_handler, platform_setup
 from .sbble.devices.vacuums.vacuum_base import VacuumBase
 
 PARALLEL_UPDATES = 0
-
-DEVICE_SUPPORT_PROTOCOL_VERSION_1 = [
-    Model.K10_VACUUM,
-    Model.K10_PRO_VACUUM,
-]
 
 PROTOCOL_VERSION_1_STATE_TO_HA_STATE: dict[int, VacuumActivity] = {
     0: VacuumActivity.CLEANING,
@@ -81,29 +74,24 @@ class SwitchbotVacuumEntity(SwitchbotEntity, StateVacuumEntity):
     _attr_translation_key = "vacuum"
     _attr_name = None
 
-    def __init__(self, coordinator: SwitchbotDataUpdateCoordinator) -> None:
-        """Initialize the entity."""
-        super().__init__(coordinator)
-        self.protocol_version = (
-            1 if coordinator.model in DEVICE_SUPPORT_PROTOCOL_VERSION_1 else 2
-        )
-
     @property
     @override
     def activity(self) -> VacuumActivity | None:
         """Return the status of the vacuum cleaner."""
         status_code = self._device.get_work_status()
-        return SWITCHBOT_VACUUM_STATE_MAP[self.protocol_version].get(status_code)
+        return SWITCHBOT_VACUUM_STATE_MAP[self._device.protocol].get(status_code)
 
+    @exception_handler
     @override
     async def async_start(self) -> None:
         """Start or resume the cleaning task."""
-        await self._device.clean_up(self.protocol_version)
+        await self._device.clean_up()
 
+    @exception_handler
     @override
     async def async_return_to_base(self, **kwargs: Any) -> None:
         """Return to dock."""
-        await self._device.return_to_dock(self.protocol_version)
+        await self._device.return_to_dock()
 
 
 async_setup_entry = platform_setup(Platform.VACUUM)

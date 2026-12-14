@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Trancar totalmente"
             },
-            "light_sensor": {
-                "name": "Sensor de luz"
-            },
             "reset_filter_usage": {
                 "name": "Reiniciar a utiliza\u00e7\u00e3o do filtro"
             },
@@ -427,9 +424,6 @@
         "device_not_found_error": {
             "message": "N\u00e3o foi poss\u00edvel encontrar o Switchbot {sensor_type} com o endere\u00e7o {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "O ID de dispositivo {device_id} n\u00e3o est\u00e1 associado a uma entrada de configura\u00e7\u00e3o."
-        },
         "half_lock_from_full_lock": {
             "message": "A fechadura est\u00e1 totalmente trancada. Destranque-a primeiro e depois use \u00abMeia tranca\u00bb."
         },
@@ -438,9 +432,6 @@
         },
         "operation_error": {
             "message": "Ocorreu um erro ao executar a a\u00e7\u00e3o: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "N\u00e3o foi poss\u00edvel enviar o comando para a ventoinha."
         },
         "value_error": {
             "message": "A inicializa\u00e7\u00e3o do dispositivo Switchbot falhou devido a par\u00e2metros de configura\u00e7\u00e3o incorretos: {error}"

@@ -56,6 +56,7 @@ class Connection:
         self._reply: asyncio.Future[bytes] | None = None
         self._timer: asyncio.TimerHandle | None = None
         self._closing = False
+        self._idle_task: asyncio.Task[None] | None = None
 
     @property
     def name(self) -> str:
@@ -158,7 +159,8 @@ class Connection:
         self._timer = None
         if self.lock.locked():  # an exchange is running, it reschedules
             return
-        asyncio.get_running_loop().create_task(self.disconnect())
+        # keep a reference: the loop holds tasks only weakly
+        self._idle_task = asyncio.get_running_loop().create_task(self.disconnect())
 
     async def _close(self) -> None:
         self._cancel_timer()

@@ -12,7 +12,9 @@ from homeassistant.components.bluetooth.active_update_coordinator import (
     ActiveBluetoothDataUpdateCoordinator,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 
@@ -25,6 +27,7 @@ if TYPE_CHECKING:
 
 
 _LOGGER = logging.getLogger(__name__)
+SETTING_PLATFORMS = {Platform.NUMBER, Platform.SELECT, Platform.SWITCH, Platform.TIME}
 
 DEVICE_STARTUP_TIMEOUT = 30
 SETTINGS_REFRESH_INTERVAL = timedelta(hours=6)
@@ -149,6 +152,8 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
 
         async def _refresh(_now: object = None) -> None:
             nonlocal first
+            if not self._settings_wanted():
+                return
             try:
                 await read(self.device, first)
             except BLE_ERRORS as err:
@@ -165,6 +170,26 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
         entry.async_on_unload(async_at_started(self.hass, _schedule_first))
         entry.async_on_unload(
             async_track_time_interval(self.hass, _refresh, SETTINGS_REFRESH_INTERVAL)
+        )
+
+    def _settings_wanted(self) -> bool:
+        """Whether the periodic read is worth a connection.
+
+        Not without a connectable path, and not when every setting entity is
+        disabled (Meter Pro CO2: its display settings are off by default and a
+        read costs battery). The refresh button still reads on demand.
+        """
+        address = self.ble_device.address
+        if bluetooth.async_ble_device_from_address(self.hass, address, connectable=True) is None:
+            _LOGGER.debug("%s: no connectable path, settings not read", self.device_name)
+            return False
+        return any(
+            entry.entity_category is EntityCategory.CONFIG
+            and entry.domain in SETTING_PLATFORMS
+            and not entry.disabled
+            for entry in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.config_entry.entry_id
+            )
         )
 
     async def async_wait_ready(self) -> bool:

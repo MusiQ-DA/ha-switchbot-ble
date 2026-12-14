@@ -192,20 +192,14 @@ The app's older code names calibration points 1, 2 and 3 (zero, middle, full); t
 - Calibration value 5 at step 4 and whether value 2 vs 5 are "open from below / from above".
 - Light source type values (0 body sensor, 1 solar panel) **(?)**.
 
-## 8. Gap vs. our sbble code
+## 8. What ha_switchbot_ble does
 
-`sbble/devices/covers/blind_tilt.py`, `sbble/devices/covers/cover_base.py`, `cover.py` (`SwitchBotBlindTiltEntity`):
+As of 2026-11-25 (tested on mocks only):
 
-1. **Move / open / close send two frames** (`570f4501 0101 <pos>` then `570f4501 05ff <pos>`, `cover_base._send_all`). The app sends exactly one: `0101` for fw < 20 (and the control page always for a single device), `05ff` for fw ≥ 20. Sending both may queue two moves; pick one by firmware (`5702` b2).
-2. **Stop** sends `570f450100 01` and `570f4501 00ff`; the app uses one of them (`0001` or `00ff`). The `0001` reply carries the stopped position in byte 1 (unused by us).
-3. **Advertisement**: we parse calibrated, tilt, battery and a "light level" from mfr[9] bits 4-7 that the app does not have **(?)**. Missing: direction set / direction (mfr[7] bits 7/6, needed to name 0/100 "down/up" vs "left/right"), stuck (mfr[7] bit 3 && !mfr[8] bit 7), chain length (mfr[9] bits 0-2), "connection allowed" (mfr[10] bit 7). "In motion" = mfr[8] bit 7 is plausible but unproven.
-4. **`read_basic_info`**: battery, firmware and calibrated match the app; "solar panel plugged" (b5 bit 3) is missing; "in motion" (b5 bits 0-1) and tilt (b6) are not what the app reads — use `570f460100` (state + position) instead.
-5. **No notifications**: the app uses `570e01 … 460100` while moving and stops on state 0. We poll / rely on `refresh_on_sequence`.
-6. **Not implemented**: motor mode (`570f460403` / `570f450401 01 <m>`), charge status (`570f460402`), calibration (§4) and direction read, delay, device-stored timers, light-sensor and constant-brightness rules, clock sync (`57000501`), group/chain commands and per-member status (`570f468106/07`).
-7. `close()` picks the nearer end at > 50 like the app's UI icons do; the app itself has no "close" command, only positions 0 / 100. For vertical blinds "up/down" in our method names really mean right/left.
-8. Calibration exposure in HA must keep the order 1, 2, 3, 5 and always end with `570f450502`; it needs the user at the wand, so it fits a guided service / panel flow rather than a button.
+One move frame chosen by firmware (`0101` < 20, `05FF` from 20), one stop frame `570F45010001`; advertisement with slat direction, stuck, chain, "connection allowed", no light level; state read `5702` + `570F460100`, polled every 1 s after a move; clock sync once per connection; motor mode, charge state (`570F460402`), solar panel, slat direction entities; calibration (`0501` + notifications, points 1/2/3/5, `0502` + `570E00` always) in the library and panel backend, wizard in the panel tab "Calibration" (also in demo mode).
 
-### Status 2026-11-25 (what ha_switchbot_ble does now)
+## 9. Not implemented
 
-Done: one move frame chosen by firmware (`0101` < 20, `05FF` from 20), one stop frame `570F45010001`; advertisement with slat direction, stuck, chain, "connection allowed", no light level; state read `5702` + `570F460100`, polled every 1 s after a move; clock sync once per connection; motor mode, charge state (`570F460402`), solar panel, slat direction entities; calibration (`0501` + notifications, points 1/2/3/5, `0502` + `570E00` always) in the library and panel backend, wizard in the panel tab "Calibration" (also in demo mode).
-Not done: delay, device timers, light rules, constant brightness, chain commands. Still unproven **(?)**: that the calibration notification is the only 4-byte frame, mfr[8] bit 7 as "moving".
+Delay, device timers, light rules, constant brightness, chain commands.
+
+Still unproven **(?)**: that the calibration notification is the only 4-byte frame, mfr[8] bit 7 as "moving".

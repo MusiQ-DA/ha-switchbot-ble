@@ -295,7 +295,7 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         if self._oauth_next == "encrypted_key":
             return await self._async_key_by_token()
         _, errors, _ = await self._async_cloud(
-            Account(async_get_clientsession(self.hass), token).devices()
+            Account(async_get_clientsession(self.hass), token).check()
         )
         if errors:
             return self.async_abort(reason="oauth_unauthorized")
@@ -331,8 +331,9 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input is not None:
-            _, errors, placeholders = await self._async_cloud(self._async_devices(
-                user_input[CONF_USERNAME], user_input[CONF_PASSWORD]))
+            _, errors, placeholders = await self._async_cloud(Account.login(
+                async_get_clientsession(self.hass), user_input[CONF_USERNAME],
+                user_input[CONF_PASSWORD]))
             if not errors:
                 self._cloud = {k: user_input[k] for k in (CONF_USERNAME, CONF_PASSWORD)}
                 return await self.async_step_select_device()
@@ -340,10 +341,6 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
             step_id="cloud_login", errors=errors, description_placeholders=placeholders,
             data_schema=_credentials_schema((user_input or {}).get(CONF_USERNAME)),
         )
-
-    async def _async_devices(self, username: str, password: str) -> dict:
-        account = await Account.login(async_get_clientsession(self.hass), username, password)
-        return await account.devices()
 
     @callback
     def _async_discover_devices(self) -> None:

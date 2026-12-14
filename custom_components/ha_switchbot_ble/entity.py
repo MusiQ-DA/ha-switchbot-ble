@@ -9,10 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Coroutine, Iterable
 from dataclasses import dataclass
-import logging
 from typing import TYPE_CHECKING, Any, ClassVar, Concatenate, Literal, override
 
-from homeassistant.components import bluetooth
 from homeassistant.components.binary_sensor import BinarySensorEntityDescription
 from homeassistant.components.bluetooth.passive_update_coordinator import (
     PassiveBluetoothCoordinatorEntity,
@@ -31,7 +29,6 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription, ToggleEntity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import (
@@ -43,9 +40,6 @@ from .sbble import Device
 
 if TYPE_CHECKING:
     from .catalog import ModelSpec
-
-_LOGGER = logging.getLogger(__name__)
-
 
 WRITE_ERRORS = (*BLE_ERRORS, ValueError)
 
@@ -70,8 +64,8 @@ class SwitchbotEntity(PassiveBluetoothCoordinatorEntity[SwitchbotDataUpdateCoord
         if channel is not None:
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, f"{coordinator.base_unique_id}-channel-{channel}")},
-                manufacturer="SwitchBot",
-                model_id="RelaySwitch2PM",
+                manufacturer=MANUFACTURER,
+                model=coordinator.model,
                 name=f"{coordinator.device_name} Channel {channel}",
             )
             return
@@ -141,55 +135,16 @@ class SwitchbotSwitchedEntity(SwitchbotEntity, ToggleEntity):
     @exception_handler
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
-        if await self._device.turn_on():
-            self._attr_is_on = True
+        await self._device.turn_on()  # raises when the device refuses
+        self._attr_is_on = True
         self.async_write_ha_state()
 
     @exception_handler
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
-        if await self._device.turn_off():
-            self._attr_is_on = False
+        await self._device.turn_off()
+        self._attr_is_on = False
         self.async_write_ha_state()
-
-
-class SwitchbotConnectionPolledEntity(SwitchbotEntity):
-    """Entity whose value can only be read over a connection.
-
-    The first read waits until startup is over: connecting is slow and often
-    impossible while Home Assistant competes for the Bluetooth adapter.
-    """
-
-    _attr_entity_registry_enabled_default = False
-    _attr_should_poll = True
-
-    async def _async_read_value(self) -> None:
-        raise NotImplementedError
-
-    @override
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        self.async_on_remove(async_at_started(self.hass, self._async_hass_started))
-
-    @callback
-    def _async_hass_started(self, _hass: HomeAssistant) -> None:
-        # a background task, so a stuck connect is cancelled on unload
-        self.coordinator.config_entry.async_create_background_task(
-            self.hass,
-            self.async_update_ha_state(force_refresh=True),
-            f"switchbot read {self.entity_id}",
-        )
-
-    @override
-    async def async_update(self) -> None:
-        if not bluetooth.async_ble_device_from_address(
-            self.hass, self._address, connectable=True
-        ):
-            return
-        try:
-            await self._async_read_value()
-        except BLE_ERRORS:
-            _LOGGER.debug("Failed to read %s", self.entity_id, exc_info=True)
 
 
 # --- descriptions ---------------------------------------------------------------
@@ -228,10 +183,8 @@ class SbDescription(EntityDescription):
     cls: type[Entity] | None = None  # default: the platform's generic class
     value_fn: ValueFn = _raw
     set_fn: SetFn | None = None
-    # values the advertisement does not carry: the last value set (assumed) or
-    # read over a connection (poll_fn, with cls=PolledEntity subclasses)
+    # a value the device does not report: the last value set is shown
     assumed: bool = False
-    poll_fn: Callable[[Any], Awaitable[Any]] | None = None
 
     @property
     def dkey(self) -> str:
@@ -328,7 +281,7 @@ class DescribedEntity(SwitchbotEntity):
     @property
     def value(self) -> Any:
         desc = self.entity_description
-        if desc.assumed or desc.poll_fn:
+        if desc.assumed:
             return self._stored
         return desc.value_fn(self._device, self.raw_value)
 
@@ -338,18 +291,9 @@ class DescribedEntity(SwitchbotEntity):
         desc = self.entity_description
         assert desc.set_fn is not None
         await desc.set_fn(self._device, value)
-        if desc.assumed or desc.poll_fn:
+        if desc.assumed:
             self._stored = value
         self.async_write_ha_state()
-
-
-class PolledEntity(SwitchbotConnectionPolledEntity, DescribedEntity):
-    """Described entity whose value is read over a connection (poll_fn)."""
-
-    @override
-    async def _async_read_value(self) -> None:
-        assert self.entity_description.poll_fn is not None
-        self._stored = await self.entity_description.poll_fn(self._device)
 
 
 # --- engine ---------------------------------------------------------------------

@@ -88,11 +88,7 @@
                 "name": "Lage temperatuur"
             }
         },
-        "button": {
-            "light_sensor": {
-                "name": "Lichtsensor"
-            }
-        },
+        "button": {},
         "climate": {
             "climate": {
                 "state_attributes": {

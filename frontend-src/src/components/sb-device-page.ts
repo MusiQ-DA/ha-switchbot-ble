@@ -12,7 +12,7 @@ import {
 } from "@mdi/js";
 
 import { SbElement, safeElement } from "../base";
-import { deviceEntities, deviceIcon, findEntity, modelName } from "../devices";
+import { deviceEntities, deviceIcon, findEntity } from "../devices";
 import { pageStyles, sharedStyles } from "../styles";
 import type { SwitchbotDevice } from "../types";
 import "./sb-icon";
@@ -78,7 +78,7 @@ export class SbDevicePage extends SbElement {
       <span class="badge"><sb-icon .path=${deviceIcon(d)}></sb-icon></span>
       <div class="text">
         <div class="headline">${d.name}</div>
-        <div class="supporting">${d.model_name ?? modelName(d.model)} ·
+        <div class="supporting">${d.model_name} ·
           <a
             class="address"
             href="/config/bluetooth/advertisement-monitor?search=${encodeURIComponent(d.address)}"

@@ -109,6 +109,7 @@ Where a test goes (no new test file per feature):
 | bytes captured from a real device or the app | `tests/sbble/test_vectors.py`, with the expected values |
 | connection, encryption, retries | `tests/sbble/test_transport.py` |
 | catalog, entities, panel websocket, storage | `tests/test_integration.py` |
+| account sign-in (OAuth, e-mail and password), key download | `tests/test_oauth.py` |
 | panel UI | the Playwright run, `tests/panel/run_panel.py` (demo devices in `frontend-src/src/demo/`) |
 
 `test_entity_snapshot` compares the entities of every model (unique_id, names, categories, units) with `tests/snapshots/ha_switchbot_ble.json`. After an intended change regenerate it with `python3 tests/snapshots/entity_snapshot.py custom_components.ha_switchbot_ble tests/snapshots/keys.json > tests/snapshots/ha_switchbot_ble.json`.
@@ -166,6 +167,7 @@ Conventions (layout in `frontend-src/README.md`):
 - The panel looks and behaves like Home Assistant's own pages: shared styles from `styles.ts`, HA's components and spacing, no own design language.
 - A new view or wizard gets a demo device in `frontend-src/src/demo/` and checks in `tests/panel/run_panel.py`, so it can be tested without hardware.
 - Texts go into `localize/en.ts` and `localize/pl.ts`, never inline.
+- Per-model behaviour (wizards, art, icons) keys on `device.type`, the catalog's model type (`curtain_3`, `lock_ultra`); `device.model` is the library value and `device.model_name` the product name to show. Calibration wizards extend `calibration-base.ts` (status subscription, waiting for a status, demo actions).
 - **Device art:** every model gets its own illustrations (`lock-art.ts`, `cover-art.ts`, `light-art.ts`), not one picture per family. Draw them as our own SVG, modelled on how the device and the app's pictures look; never copy the app's images or bitmaps. States follow the live device data.
 
 ## CI

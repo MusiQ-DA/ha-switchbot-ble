@@ -30,12 +30,12 @@ class GarageDoorOpener(RelayBase):
     def door_open(self) -> bool | None:
         return self.data.get("door_open")
 
-    async def open(self) -> bool:
-        return await self._operate(OPEN)
+    async def open(self) -> None:
+        await self._operate(OPEN)
 
-    async def close(self) -> bool:
-        return await self._operate(CLOSE)
+    async def close(self) -> None:
+        await self._operate(CLOSE)
 
-    async def press(self) -> bool:
-        """Toggle the door."""
-        return await self._operate(TOGGLE)
+    async def press(self) -> None:
+        """Toggle the door: sent once, a repeat would reverse it."""
+        await self._operate(TOGGLE, retry=0)

@@ -18,7 +18,7 @@ Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including
 | Modes and states | mode 1 = leak alert ("soaking"), 0 = dry alert; state 1 = wet, 0 = dry |
 | Encryption | The app sends the alarm commands without encryption, so they are probably **plaintext** **(?)**: a lower layer could still add the key. Encryption is used only for Wi-Fi provisioning. |
 | Transports | BLE, Wi-Fi/IoT cloud, and LAN through a Hub (the Hub relays the same BLE command; the reply gets an extra 2-byte header). |
-| ha_switchbot_ble | passive (non-connectable); cloud type `WoWaterDetector` is in sbble's `CLOUD_MODELS` |
+| ha_switchbot_ble | passive (non-connectable) |
 
 ## 1. App BLE commands
 

@@ -1,7 +1,7 @@
 """Locks. Lock Pro / Ultra / Ultra Max get the extended status, settings and history.
 
 Commands and bit layouts come from the SwitchBot app (see sbble/devices/locks/ and
-docs/lock2-calibration.md).
+docs/locks.md).
 """
 
 from __future__ import annotations
@@ -11,7 +11,6 @@ from homeassistant.components.number import NumberMode
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import DEGREE, Platform
 
-from ..button import refresh_button
 from ..const import CONF_LOCK_NIGHTLATCH
 from ..entity import ButtonDesc, EventDesc
 from ..event import HistoryEvent
@@ -35,9 +34,9 @@ from ..sbble.devices.locks.lock_history import LOCK_EVENT_TYPES
 from ..sbble.devices.locks.lock_ultra_max import VOICE_LANGUAGES, VOLUME_RANGE, WEATHER_MODES
 from .base import (
     ModelSpec,
+    always,
     battery,
     binary,
-    charging,
     diag,
     duration,
     dynamic,
@@ -53,7 +52,6 @@ from .base import (
 # --- status (advertisement / notifications), shared with the common set ----------
 
 STATUS_BINARY_SENSORS = keyed(
-    charging(),
     problem("power_alarm"),
     binary("low_temperature_alarm", B.COLD),
     problem("magnetic_position_alarm", on=False),
@@ -89,7 +87,17 @@ STATUS_SENSORS = keyed(
     enum("night_lock_position", NIGHT_LOCK_POSITIONS.values()),
     diag("night_mode_start"),
     diag("night_mode_end"),
+    # firmware-dependent: shows the bytes when they match no known drive force
     diag("drive_force_raw", on=False),
+)
+
+# Lock Ultra: always created (the half-lock buttons depend on the calibration);
+# other models get them from the common set when the advertisement carries them
+HALF_LOCK = (
+    binary("half_lock_calibration"),
+    binary("half_locked", cat=None,
+           value_fn=lambda dev, _: None if (s := dev.data.get("status")) is None
+           else s is LockStatus.HALF_LOCKED),
 )
 
 # --- settings -------------------------------------------------------------------
@@ -161,10 +169,10 @@ def _extended(model: M, type_: str, *extra) -> ModelSpec:
             *dynamic(*STATUS_BINARY_SENSORS.values(), *STATUS_SENSORS.values()),
             *SETTINGS,
             HISTORY,
-            refresh_button("_refresh_settings", lambda dev: dev.update_settings()),
             *extra,
         ),
         refresh=_read_settings,
+        refresh_uid="_refresh_settings",
         options=(CONF_LOCK_NIGHTLATCH,),
     )
 
@@ -184,10 +192,7 @@ SPECS = (
     _extended(
         M.LOCK_ULTRA,
         "lock_ultra",
-        binary("half_lock_calibration", add="always"),
-        binary("half_locked", cat=None, add="always",
-               value_fn=lambda dev, _: None if (s := dev.status) is None
-               else s is LockStatus.HALF_LOCKED),
+        *always(*HALF_LOCK),
         # the lock entity always locks fully; these pick the position explicitly and
         # show up only once the half-lock position is calibrated
         *(

@@ -34,7 +34,7 @@ SPECS = (
         "presence_sensor",
         M.PRESENCE_SENSOR,
         *always(COMMON_SENSORS["battery_range"]),
-        *dynamic(binary("led_state", B.LIGHT, on=False), binary("adaptive_state")),
+        *dynamic(binary("led_state", B.LIGHT, tk="led_enabled", on=False), binary("adaptive_state")),
     ),
     _passive(
         "leak",

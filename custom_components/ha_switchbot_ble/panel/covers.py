@@ -17,7 +17,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
+from ..sbble.core.errors import OperationError
 from ..sbble.devices.covers.cover_base import CoverBase
+from ..sbble.devices.covers.curtain_3_base import Curtain3Base
 from . import WS, entry_command, find_entry
 from .live import LiveSession, live_session, subscribe_live
 
@@ -51,9 +53,9 @@ def _status(entry: ConfigEntry) -> dict[str, Any]:
     device: CoverBase = coordinator.device
     data = device.data
     return {
-        "available": bool(getattr(coordinator, "available", True)),
+        "available": coordinator.available,
         "rssi": device.rssi,
-        "new_auto": getattr(device, "supports_new_auto", lambda: False)(),
+        "new_auto": isinstance(device, Curtain3Base) and device.supports_new_auto(),
         "steps": sorted(device.calibration_steps),
         **{key: data.get(key) for key in STATUS_KEYS},
     }
@@ -102,7 +104,11 @@ async def ws_action(hass: HomeAssistant, entry: ConfigEntry, msg: dict) -> dict:
             await device.calibration_poll()
         elif action is not None:
             _LOGGER.info("%s: calibration step %s %s", entry.title, action, msg.get("value", ""))
-            ok = await device.calibration_command(action, msg.get("value"))
+            try:
+                await device.calibration_command(action, msg.get("value"))
+            except OperationError as err:
+                _LOGGER.info("%s: %s", entry.title, err)
+                ok = False
             if ok and action in STARTS:
                 session.started = True
             elif action in ENDS:

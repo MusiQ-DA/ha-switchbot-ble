@@ -16,12 +16,13 @@ Nothing here was tested on a device: values marked (?) in the docs stay so.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from homeassistant.components.number import NumberDeviceClass, NumberMode
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.switch import SwitchDeviceClass
 from homeassistant.const import PERCENTAGE, Platform, UnitOfEnergy, UnitOfTime
 
-from ..button import refresh_button
 from ..entity import Main, SelectDesc, SensorDesc, SwitchDesc
 from ..light import (
     SwitchbotBulbLightEntity,
@@ -31,7 +32,6 @@ from ..light import (
 )
 from ..sbble import Model as M
 from ..sbble.devices.lights.ceiling_light_base import (
-    POWER_ON_STATES as CEILING_POWER_ON_STATES,
     TIMER_MAX_MINUTES as CEILING_TIMER_MAX_MINUTES,
     CeilingLightBase,
 )
@@ -67,9 +67,17 @@ def _percent(byte: int | None) -> int | None:
 
 # --- every strip and the Candle ---------------------------------------------------
 
+POWER_ON_STATE = setting_select("power_on_state", POWER_ON_STATES.values(),
+                                lambda d, v: d.set_power_on_state(v))
+EFFECT_SPEED = setting_number("effect_speed", 0, 100,
+                              lambda d, v: d.set_effect_speed(round(v * 2.55)),
+                              unit=PERCENTAGE, device_class=None, mode=NumberMode.SLIDER,
+                              value_fn=lambda _d, v: _percent(v))
+# the advertisement's timer flag
+TIMER_RUNNING = binary("timer_running", on=False)
+
 BASE = (
-    setting_select("power_on_state", POWER_ON_STATES.values(),
-                   lambda d, v: d.set_power_on_state(v)),
+    POWER_ON_STATE,
     # a number that starts the timer when set (0 cancels), like the purifiers'
     # off timer: usable in automations and dashboards without a service call
     setting_number("off_timer", 0, TIMER_MAX_MINUTES, lambda d, v: d.set_off_timer(int(v)),
@@ -79,8 +87,7 @@ BASE = (
                add="always", options=[str(s) for s in TIMER_FADES],
                set_fn=lambda d, v: d.set_timer_fade(v), cls=RestoredSelect,
                entity_registry_enabled_default=False),
-    binary("timer_running", on=False),
-    refresh_button("-refresh_settings", lambda d: d.read_settings()),
+    TIMER_RUNNING,
 )
 
 # --- music (all but the Candle) ------------------------------------------------------
@@ -105,9 +112,7 @@ SCENES = (
 # RGBIC lights: 490D effects, music styles
 RGBIC = (
     LIGHT, *BASE, *MUSIC,
-    setting_number("effect_speed", 0, 100, lambda d, v: d.set_effect_speed(round(v * 2.55)),
-                   unit=PERCENTAGE, device_class=None, mode=NumberMode.SLIDER,
-                   value_fn=lambda _d, v: _percent(v)),
+    EFFECT_SPEED,
     setting_select("music_style", MUSIC_STYLES, lambda d, v: d.set_music_style(v)),
 )
 
@@ -156,14 +161,12 @@ CEILING = (
                add="always", device_class=SwitchDeviceClass.SWITCH,
                value_fn=lambda d, _v: d.is_night_light_on(),
                set_fn=lambda d, v: d.set_night_light(v)),
-    setting_switch("sound", lambda d, v: d.set_key_sound(v)),
+    setting_switch("sound", lambda d, v: d.set_key_sound(v), translation_key="sound_enabled"),
     # not on the app's ceiling pages in 10.12 (?): created disabled
     setting_number("off_timer", 0, CEILING_TIMER_MAX_MINUTES,
                    lambda d, v: d.set_off_timer(int(v)), unit=UnitOfTime.MINUTES,
                    entity_category=None, entity_registry_enabled_default=False),
-    setting_select("power_on_state", CEILING_POWER_ON_STATES.values(),
-                   lambda d, v: d.set_power_on_state(v), entity_registry_enabled_default=False),
-    refresh_button("-refresh_settings", lambda d: d.read_settings()),
+    replace(POWER_ON_STATE, entity_registry_enabled_default=False),
 )
 
 
@@ -173,15 +176,10 @@ CEILING = (
 RGBICWW_CEILING = (
     Main(Platform.LIGHT, SwitchbotCeilingMainLightEntity, key="main_light"),
     Main(Platform.LIGHT, SwitchbotCeilingRingEntity, key="ring"),
-    setting_select("power_on_state", POWER_ON_STATES.values(),
-                   lambda d, v: d.set_power_on_state(v)),
-    setting_number("effect_speed", 0, 100, lambda d, v: d.set_effect_speed(round(v * 2.55)),
-                   unit=PERCENTAGE, device_class=None, mode=NumberMode.SLIDER,
-                   value_fn=lambda _d, v: _percent(v)),
-    # the advertisement's timer flag; the timer itself is not offered (its
-    # action codes are not in the APK)
-    binary("timer_running", on=False),
-    refresh_button("-refresh_settings", lambda d: d.read_settings()),
+    POWER_ON_STATE,
+    EFFECT_SPEED,
+    # the timer itself is not offered: its commands are unknown
+    TIMER_RUNNING,
 )
 
 

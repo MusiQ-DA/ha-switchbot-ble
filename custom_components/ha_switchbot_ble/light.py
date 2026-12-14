@@ -71,8 +71,9 @@ class SwitchbotAirPurifierLightEntity(SwitchbotEntity, LightEntity, RestoreEntit
     @property
     @override
     def is_on(self) -> bool | None:
-        """Return true if the light is on."""
-        return self._attr_is_on
+        """On unless the indicator mode read from the device is off."""
+        mode = self._device.data.get("indicator_mode")
+        return self._attr_is_on if mode is None else mode != "off"
 
     @exception_handler
     @override
@@ -85,11 +86,10 @@ class SwitchbotAirPurifierLightEntity(SwitchbotEntity, LightEntity, RestoreEntit
         if ATTR_RGB_COLOR in kwargs:
             rgb = kwargs[ATTR_RGB_COLOR]
             await self._device.set_rgb(brightness, rgb[0], rgb[1], rgb[2])
-            return
-        if ATTR_BRIGHTNESS in kwargs:
+        elif ATTR_BRIGHTNESS in kwargs:
             await self._device.set_brightness(brightness)
-            return
-        await self._device.turn_led_on()
+        else:
+            await self._device.turn_led_on()
         self._attr_is_on = True
         self.async_write_ha_state()
 

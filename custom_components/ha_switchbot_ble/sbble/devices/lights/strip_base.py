@@ -13,7 +13,7 @@ from typing import Any, ClassVar
 
 from ...core.device import EncryptedDevice
 from ...core.errors import OperationError
-from .light_base import ColorMode, LightBase, LightSettings, parse_strip
+from .light_base import ColorMode, LightBase, LightSettings, parse_strip, wide_accepted
 from .presets import STRIP_SCENES, Preset, by_key, match, scene_frames
 
 HEADER = "570F4901"
@@ -21,7 +21,7 @@ STATUS = "570F4A01"
 FIRMWARE = "570003"
 BASIC_STATUS = "570F4A0700"  # [2] mode, [4] brightness, [5] scene rate, [6] music sensitivity
 SCENE_COLOURS = "570F4A0701"  # + offset: [2] total, [3] offset, [4] animation, RGB from [5]
-POWER_LOSS = "570F4A02"  # [1]: 0 previous state, 1 on, 2 off (LightSettings)
+POWER_LOSS = "570F4A02"  # [1]: 0 previous state, 1 on, 2 off; write 570F4902 {v}
 NO_EFFECT = ""  # "effect" when none or an unknown one runs (merge never stores None)
 MUSIC_COLOURS = "570F4A080100"  # [1] single (00) / several (FF) colours (?)
 
@@ -33,7 +33,7 @@ DEFAULT_SCENE_BRIGHTNESS = 60
 
 class StripLightColorMode(Enum):
     """Light mode: advertisement ``mfr[8]`` bits 0-3, status ``[10]`` (one numbering
-    for every strip, ``LightStripTool`` in the app)."""
+    for every strip)."""
 
     SEGMENTED = 1  # segment (step) colours; the app shows the colour tab
     RGB = 2
@@ -81,8 +81,8 @@ def colour_preview(mfr: bytes) -> list[str] | None:
 
 
 def strip_parser(*, cw_at: int | None = None, preview: bool = False):
-    """Advertisement of the strips (``ble_parse_rule.json`` groups floorLamp / rgbic,
-    the legacy strip's parser): on, brightness, mode, timer running (``mfr[8]``
+    """Advertisement of the strips (the floor-lamp and RGBIC layouts and the legacy
+    strip's): on, brightness, mode, timer running (``mfr[8]``
     bit 7), the colour temperature at ``cw_at`` (big endian) and the colour
     preview. Each value needs only its own bytes, like the app's rules: a short
     advertisement still gives on, brightness and mode."""
@@ -102,17 +102,13 @@ def strip_parser(*, cw_at: int | None = None, preview: bool = False):
     return parse
 
 
-def floor_lamp_accepted(status: int) -> bool:
-    """Reply status the app's floor-lamp family takes as success
-    (``DeviceEncryptManager.w``): 01, 06, 0C, or bit 7 set except FF."""
-    return status in (0x01, 0x06, 0x0C) or (status & 0x80 and status != 0xFF)
-
-
 class LightStripBase(LightSettings, LightBase):
     """Light strip protocol (as the legacy, unencrypted Light Strip uses it)."""
 
     write_prefix = "570F49"
-    read_prefix = "570F4A"  # power loss 4A02, timer 4A05 (:class:`LightSettings`)
+    read_prefix = "570F4A"  # timer 4A05 (:class:`LightSettings`)
+    power_loss_read = POWER_LOSS
+    power_loss_write = "570F4902"
 
     parse = staticmethod(strip_parser(preview=True))
     turn_on_command = f"{HEADER}01"
@@ -120,12 +116,9 @@ class LightStripBase(LightSettings, LightBase):
     rgb_command = f"{HEADER}12{{}}"
     color_temp_command = f"{HEADER}11{{}}"
     brightness_command = f"{HEADER}14{{}}"
-    basic_info_commands = (FIRMWARE, STATUS)
     firmware_command = FIRMWARE
     status_command = STATUS
     status_min_length = 11  # [10] is the mode
-    # the legacy strip's timer holds the end time (Unix s), the others a duration (?)
-    timer_end_time: ClassVar[bool] = True
     has_music: ClassVar[bool] = True
     # 570F4901 sub-commands the device answers with the status frame (so no read
     # is needed after them); legacy strip: toggle and brightness (app 10.12)
@@ -186,11 +179,9 @@ class LightStripBase(LightSettings, LightBase):
         matched against the built-in scenes (rate is a setting, not compared).
 
         Which of 4A07 / 4A08 is scene and which music is taken from the write
-        frames: the app's branch is inverted in the decompiled code (?).
+        frames, as the app's read branch looks swapped (?).
         """
-        basic = await self.request(BASIC_STATUS)
-        if self._accepted(basic) and len(basic) >= 7:
-            self.merge({"scene_speed": basic[5], "music_sensitivity": basic[6]})
+        await self._read_scene_settings()
         animation, total, colours = None, None, []
         while total is None or len(colours) < total:
             # paged: a light returns up to 4 (Strip Light 3) or 5 (Light Strip) colours
@@ -221,28 +212,6 @@ class LightStripBase(LightSettings, LightBase):
             self._state["cw"] = status["cw"] = int.from_bytes(data[7:9], "big")
         return status
 
-    def parse_state(self, version: bytes, data: bytes) -> dict[str, Any]:
-        return self.parse_status(data) | {"firmware": version[2] / 10.0}
-
-    async def read_status(self) -> dict[str, Any] | None:
-        reply = await self.request(self.status_command)
-        if not self._accepted(reply) or len(reply) < self.status_min_length:
-            return None
-        return self.parse_status(reply)
-
-    async def update(self) -> None:
-        """The status only: the firmware is read with the settings (:meth:`read_settings`)."""
-        if (status := await self.read_status()) is not None:
-            self._last_full_update = time.monotonic()
-            self.merge(status)
-
-    async def read_firmware(self) -> float | None:
-        reply = await self.request(self.firmware_command)
-        if not self._accepted(reply) or len(reply) < 3:
-            return None
-        self.merge({"firmware": reply[2] / 10.0})
-        return self.data["firmware"]
-
     async def read_settings(self) -> dict[str, Any]:
         """What changes rarely: read after startup, every 6 h and on request.
 
@@ -256,10 +225,14 @@ class LightStripBase(LightSettings, LightBase):
                 "music_sensitivity", DEFAULT_MUSIC_SENSITIVITY)})
         return self.data
 
-    async def _read_mode_settings(self) -> None:
-        """Scene rate and music sensitivity (``570F4A0700``), music colours."""
+    async def _read_scene_settings(self) -> None:
+        """Scene rate and music sensitivity (``570F4A0700``)."""
         if (basic := await self._read(BASIC_STATUS, 7)) is not None:
             self.merge({"scene_speed": basic[5], "music_sensitivity": basic[6]})
+
+    async def _read_mode_settings(self) -> None:
+        """Scene rate and music sensitivity, music colours."""
+        await self._read_scene_settings()
         if (music := await self._read(MUSIC_COLOURS, 2)) is not None:
             self.merge({"music_multi": music[1]})
 
@@ -299,7 +272,7 @@ class LightStripBase(LightSettings, LightBase):
         if on:
             await self._write(self.music_frame(), "music mode")
             self.merge({"color_mode": StripLightColorMode.MUSIC.value})
-            await self.update()
+            await self.update_quietly()
             return
         r, g, b = self.rgb or (255, 255, 255)
         await self.set_rgb(max(1, self.brightness or DEFAULT_SCENE_BRIGHTNESS), r, g, b)
@@ -318,19 +291,17 @@ class LightStripBase(LightSettings, LightBase):
         command = command.upper()
         return command.startswith(HEADER) and command[8:10] in self.status_replies
 
-    async def _operate(self, command: str | None) -> bool:
+    async def _operate(self, command: str | None) -> None:
         """Send ``command``; take the state from its reply when it is the status
         frame (as the app does), else read the status."""
         if not command:
             raise OperationError(f"{self.model} does not support this")
-        reply = await self.request(command)
-        accepted = self._accepted(reply)
-        if accepted and self._answers_status(command) and len(reply) >= self.status_min_length:
+        reply = await self._write(command, "command")
+        if self._answers_status(command) and len(reply) >= self.status_min_length:
             self._last_full_update = time.monotonic()
             self.merge(self.parse_status(reply))
         else:
-            await self.update()
-        return accepted
+            await self.update_quietly()
 
 
 class EncryptedStripBase(LightStripBase, EncryptedDevice):
@@ -339,16 +310,13 @@ class EncryptedStripBase(LightStripBase, EncryptedDevice):
     toggle, colour temperature, colour and brightness answer with the status."""
 
     status_replies = frozenset({"03", "11", "12", "14"})
+    accepts = staticmethod(wide_accepted)
+    # the legacy strip's timer holds the end time (Unix s), these a duration (?)
     timer_end_time = False
     # confirm a new key with the status read (570F4A01, the light's own reply
     # acceptance) instead of 5702, which the app does not send to these lights
     # (?); only where the model's note asks for it (Candle Warmer Lamp)
     verify_with_status: ClassVar[bool] = False
-
-    def _accepted(self, reply: bytes) -> bool:
-        if not reply:
-            raise OperationError(f"{self.name}: no reply")
-        return bool(floor_lamp_accepted(reply[0]))
 
     async def verify_key(self) -> None:
         if not self.verify_with_status:

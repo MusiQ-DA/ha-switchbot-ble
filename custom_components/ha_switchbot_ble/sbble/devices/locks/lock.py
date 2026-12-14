@@ -1,6 +1,6 @@
-"""Lock (first generation, app wolock_*): lock / unlock, door sensor, alarms, calibration.
+"""Lock (first generation): lock / unlock, door sensor, alarms, calibration.
 
-Calibration: docs/lock-calibration.md.
+Calibration: docs/locks.md.
 """
 
 from __future__ import annotations

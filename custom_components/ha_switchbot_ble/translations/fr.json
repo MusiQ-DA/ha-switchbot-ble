@@ -113,9 +113,6 @@
             "full_lock": {
                 "name": "Verrouiller compl\u00e8tement"
             },
-            "light_sensor": {
-                "name": "Capteur de luminosit\u00e9"
-            },
             "sync_datetime": {
                 "name": "Synchroniser la date et l'heure"
             }
@@ -355,9 +352,6 @@
         "device_not_found_error": {
             "message": "Impossible de trouver le SwitchBot {sensor_type} avec l'adresse {address}\u00a0: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "L'identifiant d'appareil {device_id} n'est associ\u00e9 \u00e0 aucune entr\u00e9e de configuration."
-        },
         "half_lock_from_full_lock": {
             "message": "La serrure est enti\u00e8rement verrouill\u00e9e. D\u00e9verrouillez-la d'abord, puis utilisez \u00ab Demi-verrouiller \u00bb."
         },
@@ -366,9 +360,6 @@
         },
         "operation_error": {
             "message": "Une erreur s'est produite lors de l'ex\u00e9cution de l'action\u00a0: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "\u00c9chec de l'envoi de la commande au ventilateur."
         },
         "value_error": {
             "message": "L'initialisation de l'appareil SwitchBot a \u00e9chou\u00e9 en raison de param\u00e8tres de configuration incorrects\u00a0: {error}"

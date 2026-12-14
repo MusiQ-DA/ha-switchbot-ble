@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "\u00daplne zamkn\u00fa\u0165"
             },
-            "light_sensor": {
-                "name": "Sveteln\u00fd sn\u00edma\u010d"
-            },
             "reset_filter_usage": {
                 "name": "Vynulova\u0165 po\u010det pou\u017eit\u00ed filtra"
             },
@@ -427,23 +424,14 @@
         "device_not_found_error": {
             "message": "Nepodarilo sa n\u00e1js\u0165 Switchbot {sensor_type} s adresou {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "ID zariadenia {device_id} nie je priraden\u00e9 k polo\u017eke konfigur\u00e1cie."
-        },
         "half_lock_from_full_lock": {
             "message": "Z\u00e1mok je \u00faplne zamknut\u00fd. Najprv ho odomknite a potom pou\u017eite \u201ePolovi\u010dn\u00fd z\u00e1mok\u201c."
-        },
-        "model_not_determined_error": {
-            "message": "Nepodarilo sa ur\u010di\u0165 model Switchbota {sensor_type} s adresou {address} z jeho rekl\u00e1m Bluetooth; m\u00f4\u017ee by\u0165 potrebn\u00fd akt\u00edvne skenuj\u00faci adapt\u00e9r Bluetooth alebo proxy v dosahu: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "T\u00e1to slu\u017eba je podporovan\u00e1 len pre zariadenia SwitchBot Keypad Vision."
         },
         "operation_error": {
             "message": "Pri vykon\u00e1van\u00ed akcie sa vyskytla chyba: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Nepodarilo sa odosla\u0165 pr\u00edkaz ventil\u00e1toru."
         },
         "value_error": {
             "message": "Inicializ\u00e1cia zariadenia Switchbot zlyhala z d\u00f4vodu nespr\u00e1vnych konfigura\u010dn\u00fdch parametrov: {error}"

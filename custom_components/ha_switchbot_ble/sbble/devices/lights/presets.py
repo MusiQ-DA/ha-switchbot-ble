@@ -1,8 +1,7 @@
 """Built-in scenes and RGBIC effects of the light strips, as data.
 
-The lists are the defaults the SwitchBot cloud gives every new light
-(``getColorfulEffect`` for RGBIC effects, ``get`` / ``sceneType`` scene for
-the strip scenes), downloaded 2026-12-10; docs/light-strips.md section 5 has
+The lists are the defaults the SwitchBot cloud gives every new light (its RGBIC
+effect list and its strip scene list), downloaded 2026-12-10; docs/light-strips.md section 5 has
 the same tables. Frames are built the way the app 10.12 builds them.
 
 The keys are ours and stay fixed (automations use them); ``name`` is the
@@ -115,15 +114,14 @@ def scene_frames(scene: Preset, brightness: int, rate: int | None = None) -> lis
     ]
 
 
-def effect_frames(effect: Preset, speed: int | None = None) -> list[str]:
+def effect_frames(effect: Preset) -> list[str]:
     """Colour packets ``570F490D01 {id & FF} {(id >> 8) << 4 | count} {offset}`` + RGB,
-    then the speed ``570F490D03 {speed}`` once, as the app sends them."""
+    then the effect's own speed ``570F490D03 {rate}`` once, as the app sends them."""
     count = len(effect.colors)
     head = f"{EFFECT}01{effect.mode & 0xFF:02X}{(effect.mode >> 8 & 0x0F) << 4 | count & 0x0F:02X}"
-    speed = effect.rate if speed is None else speed
     return [
         *(f"{head}{offset:02X}{rgb}" for offset, rgb in _packets(effect.colors)),
-        f"{EFFECT}03{speed:02X}",
+        f"{EFFECT}03{effect.rate:02X}",
     ]
 
 

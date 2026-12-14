@@ -18,7 +18,7 @@ import logging
 from typing import Any, ClassVar
 
 from ...core.const import LockStatus
-from ...core.device import EncryptedDevice
+from ...core.device import READ_ERRORS, EncryptedDevice
 from ...core.errors import OperationError
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,7 +34,7 @@ LOCK, UNLOCK, UNLOCK_KEEP_LATCH, HALF_LOCK = 0x00, 0x80, 0xA0, 0x08
 
 REST_STATUSES = frozenset({LockStatus.LOCKED, LockStatus.UNLOCKED, LockStatus.NOT_FULLY_LOCKED})
 
-# calibration step -> 570f4e payload; docs/lock*-calibration.md
+# calibration step -> 570f4e payload; docs/locks.md
 CALIBRATION: dict[str, str] = {
     "start": "030100c0",  # enter calibration
     "set_lock_position": "0304008000",  # record the locked position
@@ -49,7 +49,7 @@ CALIBRATION: dict[str, str] = {
     "recover": "030600",  # cancel and restore the previous calibration
 }
 
-# Lock (gen 1) / Lock Lite (docs/lock-calibration.md)
+# Lock (gen 1) / Lock Lite (docs/locks.md)
 CLASSIC_CALIBRATION: dict[str, str] = {
     step: CALIBRATION[step]
     for step in ("start", "set_lock_position_door_closed", "set_door_open", "test_unlock",
@@ -188,7 +188,10 @@ class LockBase(EncryptedDevice):
         """Read the status (door, alarms, knob angle …) and merge it."""
         reply = await self.command(f"{READ}81{self.info:02x}", "reading the status",
                                    ok=LOCK_OK, min_length=2)
-        data = self.parse_status(reply[1:])
+        try:
+            data = self.parse_status(reply[1:])
+        except (IndexError, ValueError) as err:  # status nibble outside LockStatus
+            raise OperationError(f"{self.name}: unknown status {reply.hex()}") from err
         self.merge(data)
         return data
 
@@ -239,8 +242,8 @@ class LockBase(EncryptedDevice):
                                    ok=range(256))
         try:  # battery and firmware, as the app does
             self.merge(await self.read_basic_info())
-        except OperationError as err:
-            _LOGGER.debug("%s: %s", self.name, err)
+        except READ_ERRORS as err:  # the lock already moved
+            _LOGGER.debug("%s: basic info after the lock command failed: %r", self.name, err)
         return reply[0] in LOCK_OK
 
 
@@ -255,6 +258,7 @@ class CalibratedLock(LockBase):
             raise OperationError(f"{step} is not a calibration step of {self.model}")
         if step == "start":
             await self.enable_notifications()  # the app does the same
-        reply = await self.request(f"{WRITE}{self.calibration_steps[step]}")
+        # not retried: test and record steps move the motor
+        reply = await self.request(f"{WRITE}{self.calibration_steps[step]}", retry=0)
         _LOGGER.debug("%s: calibration %s -> %s", self.name, step, reply.hex())
         return bool(reply) and reply[0] in SETTINGS_OK

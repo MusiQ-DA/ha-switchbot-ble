@@ -11,7 +11,7 @@ import logging
 import time
 from typing import Any, ClassVar
 
-from ...core.device import Device
+from ...core.device import REFUSED, Device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,23 +45,20 @@ class VacuumBase(Device):
     def get_work_status(self) -> int | None:
         return self.data.get("work_status")
 
-
     async def update(self) -> None:
         """Only the BLE firmware version can be read."""
         reply = await self.request("5702")
-        if reply in (b"\x07", b"\x00"):
-            _LOGGER.debug("%s: basic info rejected", self.name)
+        if reply in REFUSED or len(reply) < 3:
+            _LOGGER.debug("%s: basic info rejected (%s)", self.name, reply.hex())
             return
         self._last_full_update = time.monotonic()
-        self.merge({"firmware": reply[2]})
+        self.merge({"firmware": reply[2] / 10.0})
 
-    async def clean_up(self, protocol_version: int | None = None) -> bytes:
+    async def clean_up(self) -> None:
         """Start (or resume) cleaning."""
-        reply = await self.request(CLEAN_UP[protocol_version or self.protocol])
-        await self.update()
-        return reply
+        await self.read(CLEAN_UP[self.protocol], "starting to clean")
+        await self.update_quietly()
 
-    async def return_to_dock(self, protocol_version: int | None = None) -> bytes:
-        reply = await self.request(RETURN_TO_DOCK[protocol_version or self.protocol])
-        await self.update()
-        return reply
+    async def return_to_dock(self) -> None:
+        await self.read(RETURN_TO_DOCK[self.protocol], "returning to the dock")
+        await self.update_quietly()

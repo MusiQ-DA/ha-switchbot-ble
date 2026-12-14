@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.ha_switchbot_ble.sbble import MODELS, Model
+from custom_components.ha_switchbot_ble.sbble.core.errors import OperationError
 
 from .common import BLE, KEY, run, sent
 from .record import check
@@ -45,7 +46,11 @@ def test_basic_info(model: Model) -> None:
 ])
 def test_add_password(model: Model, password: str, reply: bytes) -> None:
     device = _device(model, reply)
-    check([asyncio.run(device.add_password(password)), sent(device.request)])
+    try:
+        result = asyncio.run(device.add_password(password))
+    except OperationError:
+        result = "OperationError"
+    check([result, sent(device.request)])
 
 
 def test_add_password_rejects_bad_codes() -> None:
@@ -56,7 +61,7 @@ def test_add_password_rejects_bad_codes() -> None:
     device.request.assert_not_called()
 
 
-def test_event_reads_basic_info() -> None:
+def test_event_does_not_connect() -> None:
     from custom_components.ha_switchbot_ble.sbble.core.advertisement import Advertisement
 
     async def go() -> None:
@@ -67,5 +72,5 @@ def test_event_reads_basic_info() -> None:
                                                        data, -60, False, BLE))
         await asyncio.sleep(0)
         await asyncio.sleep(0)
-        assert sent(device.request) == ["5702"]
+        assert sent(device.request) == []
     asyncio.run(go())

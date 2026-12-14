@@ -3,9 +3,10 @@
 Runs in the HA container:  python3 tests/snapshots/entity_snapshot.py <package> [keys.json] > out.json
 <package> is e.g. custom_components.ha_switchbot_ble. SNAPSHOT_REFRESH=type,type
 re-derives the keys of those models (and of models missing from keys.json)
-after a deliberate change. Parsed data is a superset of
-what the model's advertisement parser emits (fed several byte patterns) plus
-every key of the model-filtered extras (settings that appear after a read).
+after a deliberate change. A model's parsed data is what its advertisement
+parser emits (fed several byte patterns) plus the data keys of the model's own
+catalog entities (settings that appear after a read), so the snapshot shows
+exactly the entities a real device of that model gets.
 """
 
 from __future__ import annotations
@@ -15,56 +16,23 @@ import enum
 import importlib
 import json
 import os
-import pkgutil
 import sys
 import tempfile
 from types import SimpleNamespace
 
 from bleak.backends.device import BLEDevice
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityDescription
 
 PKG = sys.argv[1]
 # optional: keys file — written when missing, reused when present, so two
 # packages are compared on exactly the same synthetic data
 KEYS_FILE = sys.argv[2] if len(sys.argv) > 2 else None
-pkg = importlib.import_module(PKG)
 lib = importlib.import_module(f"{PKG}.sbble")
 catalog = importlib.import_module(f"{PKG}.catalog")
+SbDescription = importlib.import_module(f"{PKG}.entity").SbDescription
 
 ADDR = "AA:BB:CC:DD:EE:FF"
 BLE = BLEDevice(ADDR, "dev", {})
-
-
-def _all_keys(skip=("sensor", "binary_sensor")) -> set[str]:
-    keys: set[str] = set()
-
-    def walk(obj, depth=0):
-        if depth > 3:
-            return
-        if isinstance(obj, EntityDescription):
-            keys.add(obj.key)
-        elif isinstance(obj, dict):
-            for k, v in obj.items():
-                if isinstance(v, EntityDescription) and isinstance(k, str):
-                    keys.add(k)
-                walk(v, depth + 1)
-        elif isinstance(obj, (list, tuple, set, frozenset)):
-            for v in obj:
-                walk(v, depth + 1)
-
-    for mod in pkgutil.iter_modules(pkg.__path__):
-        if mod.name in ("sbble", "frontend", *skip):
-            continue
-        try:
-            m = importlib.import_module(f"{PKG}.{mod.name}")
-        except Exception as err:
-            print(f"skip {mod.name}: {err}", file=sys.stderr)
-            continue
-        for value in vars(m).values():
-            walk(value)
-    keys |= {f"{k}_utc" for k in keys}
-    return keys
 
 
 def _parser_keys(model) -> set:
@@ -148,7 +116,6 @@ async def main() -> None:
     keys_out: dict[str, list[str]] = {}
     refresh = set(filter(None, os.environ.get("SNAPSHOT_REFRESH", "").split(",")))
     stale = keys_in is None or bool(refresh) or any(t not in keys_in for t in catalog.MODELS)
-    extras = _all_keys() if stale else set()
     result: dict[str, list] = {}
     for sensor_type, spec in sorted(catalog.MODELS.items()):
         platforms, model = spec.platforms, spec.model
@@ -158,13 +125,10 @@ async def main() -> None:
             device = spec.device_cls(BLE)
         if keys_in and sensor_type in keys_in and sensor_type not in refresh:
             keys = keys_in[sensor_type]
-        elif keys_in:  # a new or changed model: its parser and its own entities
+        else:  # a new or changed model: its parser and its own entities
             keys = sorted(_parser_keys(model) | {
-                getattr(item, "data_key", None) or item.key
-                for item in spec.entities if isinstance(item, EntityDescription)
+                item.dkey for item in spec.entities if isinstance(item, SbDescription)
             })
-        else:
-            keys = sorted(extras | _parser_keys(model))
         keys_out[sensor_type] = keys
         data = {k: 1 for k in keys}
         if spec.channels > 1:

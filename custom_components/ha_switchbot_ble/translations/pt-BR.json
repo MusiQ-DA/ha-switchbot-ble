@@ -144,11 +144,6 @@
             }
         }
     },
-    "exceptions": {
-        "set_fan_state_failed": {
-            "message": "Falha ao enviar o comando para o ventilador."
-        }
-    },
     "options": {
         "step": {
             "init": {

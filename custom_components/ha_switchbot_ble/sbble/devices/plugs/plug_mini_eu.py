@@ -13,6 +13,7 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
+from ...core.device import code_of
 from .relay_base import RelayBase, parse_relay_pm
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,7 +40,6 @@ class PlugMiniEU(RelayBase):
         if len(led) > 1:
             settings["led_enabled"] = bool(led[1])
         if len(power) > 1:
-            settings["power_on_state_raw"] = power[1]
             settings["power_on_state"] = POWER_ON_STATES.get(power[1])
             if settings["power_on_state"] is None:
                 _LOGGER.warning("%s: unknown power-on state %s, please report it",
@@ -52,6 +52,6 @@ class PlugMiniEU(RelayBase):
         self.merge({"led_enabled": enabled})
 
     async def set_power_on_state(self, state: str) -> None:
-        code = next(k for k, v in POWER_ON_STATES.items() if v == state)
+        code = code_of(POWER_ON_STATES, state)
         await self.command(f"{SET_POWER_ON_STATE}{code:02x}ff", "setting power-on state")
-        self.merge({"power_on_state": state, "power_on_state_raw": code})
+        self.merge({"power_on_state": state})

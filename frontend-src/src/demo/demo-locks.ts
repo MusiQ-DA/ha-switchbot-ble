@@ -11,7 +11,7 @@
  * answer) are switches in the demo bar.
  */
 
-import type { LockDemoAction } from "../components/lock/calibration-flows";
+import type { LockDemoAction, LockKind } from "../components/lock/calibration-flows";
 import type { LockStatus, SwitchbotDevice } from "../types";
 
 export type LockScenario = "block" | "nomagnet" | "lowbatt" | "timeout";
@@ -33,6 +33,8 @@ interface LockDemo {
   name: string;
   /** the library's model name, as the real panel gets it (sbble Model) */
   model: "Lock Ultra" | "WoLockPro" | "Lock Ultra Max" | "WoLock" | "Lock Lite";
+  /** the catalog type, as the real panel gets it */
+  type: LockKind;
   euro: boolean;
   /** Night Latch setting the panel gets (undefined: unknown, the wizard asks) */
   nightLatch?: boolean;
@@ -46,15 +48,15 @@ const LOCK2_MODELS = new Set<LockDemo["model"]>(["Lock Ultra", "Lock Ultra Max"]
 const CLASSIC_MODELS = new Set<LockDemo["model"]>(["WoLock", "Lock Lite"]);
 
 const LOCKS: LockDemo[] = [
-  { id: "lock", slug: "lock_ultra_demo", name: "Lock Ultra", model: "Lock Ultra", euro: true, magnetUncalibrated: true },
-  { id: "lock_nl", slug: "lock_ultra_nl_demo", name: "Lock Ultra EU Night Latch", model: "Lock Ultra", euro: true, nightLatch: true },
-  { id: "lock_op", slug: "lock_ultra_op_demo", name: "Lock Ultra EU One-Piece", model: "Lock Ultra", euro: true, nightLatch: false },
-  { id: "lock_us", slug: "lock_ultra_us_demo", name: "Lock Ultra non-EU", model: "Lock Ultra", euro: false },
-  { id: "lockpro", slug: "lock_pro_demo", name: "Lock Pro", model: "WoLockPro", euro: true },
-  { id: "ultramax", slug: "lock_ultra_max_demo", name: "Lock Ultra Max", model: "Lock Ultra Max", euro: true },
-  { id: "lock1", slug: "lock_gen1_demo", name: "Lock", model: "WoLock", euro: false, latchType: 1 },
-  { id: "lock1_nl", slug: "lock_gen1_nl_demo", name: "Lock Night Latch", model: "WoLock", euro: false, latchType: 2 },
-  { id: "lite", slug: "lock_lite_demo", name: "Lock Lite", model: "Lock Lite", euro: false, latchType: 1 },
+  { id: "lock", slug: "lock_ultra_demo", name: "Lock Ultra", model: "Lock Ultra", type: "lock_ultra", euro: true, magnetUncalibrated: true },
+  { id: "lock_nl", slug: "lock_ultra_nl_demo", name: "Lock Ultra EU Night Latch", model: "Lock Ultra", type: "lock_ultra", euro: true, nightLatch: true },
+  { id: "lock_op", slug: "lock_ultra_op_demo", name: "Lock Ultra EU One-Piece", model: "Lock Ultra", type: "lock_ultra", euro: true, nightLatch: false },
+  { id: "lock_us", slug: "lock_ultra_us_demo", name: "Lock Ultra non-EU", model: "Lock Ultra", type: "lock_ultra", euro: false },
+  { id: "lockpro", slug: "lock_pro_demo", name: "Lock Pro", model: "WoLockPro", type: "lock_pro", euro: true },
+  { id: "ultramax", slug: "lock_ultra_max_demo", name: "Lock Ultra Max", model: "Lock Ultra Max", type: "lock_ultra_max", euro: true },
+  { id: "lock1", slug: "lock_gen1_demo", name: "Lock", model: "WoLock", type: "lock", euro: false, latchType: 1 },
+  { id: "lock1_nl", slug: "lock_gen1_nl_demo", name: "Lock Night Latch", model: "WoLock", type: "lock", euro: false, latchType: 2 },
+  { id: "lite", slug: "lock_lite_demo", name: "Lock Lite", model: "Lock Lite", type: "lock_lite", euro: false, latchType: 1 },
 ];
 
 const FEATURES = {
@@ -63,7 +65,7 @@ const FEATURES = {
 };
 
 export const LOCK_DEVICES: SwitchbotDevice[] = LOCKS.map((l, i) => ({
-  entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model,
+  entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model, type: l.type,
   model_name: ({ WoLock: "Lock", WoLockPro: "Lock Pro" } as Record<string, string>)[l.model] ?? l.model,
   address: `DE:MO:00:00:03:${String(i).padStart(2, "0")}`, available: true, kind: "lock",
   features: {

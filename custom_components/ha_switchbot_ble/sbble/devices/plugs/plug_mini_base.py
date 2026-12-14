@@ -40,15 +40,14 @@ class PlugMini(SwitchState):
     def poll_needed(self, seconds_since_last_poll: float | None) -> bool:
         return False
 
-    async def turn_on(self) -> bool:
-        return await self._switch(TURN_ON, True)
+    async def turn_on(self) -> None:
+        await self._switch(TURN_ON, True)
 
-    async def turn_off(self) -> bool:
-        return await self._switch(TURN_OFF, False)
+    async def turn_off(self) -> None:
+        await self._switch(TURN_OFF, False)
 
-    async def _switch(self, command: str, on: bool) -> bool:
+    async def _switch(self, command: str, on: bool) -> None:
         reply = await self.request(command)
-        if len(reply) < 2:
+        if len(reply) < 2 or reply[1] != 0x80:
             raise OperationError(f"{self.name}: switching failed ({reply.hex() or 'empty'})")
         self.merge({"isOn": on})
-        return reply[1] == 0x80

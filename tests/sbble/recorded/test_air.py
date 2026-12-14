@@ -278,3 +278,10 @@ def test_never_mcu_update_command() -> None:
     root = Path(__file__).parents[3] / "custom_components/ha_switchbot_ble/sbble/devices/air"
     for path in root.glob("*.py"):
         assert not re.search(r"\{HEAD\}0c|[\"']570f4c0c", path.read_text(), re.I), path
+
+
+@pytest.mark.parametrize("status", ["06", "0e"])
+def test_writes_accept_done_with_low_battery(status: str) -> None:
+    """06 (done, battery low) and 0E are successes like 01, not errors."""
+    fan = CirculatorFan(BLE)
+    assert frames(fan, "turn_on", (), {}, replies=[bytes.fromhex(status + "00" * 17)])

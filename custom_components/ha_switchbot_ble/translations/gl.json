@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Bloqueo completo"
             },
-            "light_sensor": {
-                "name": "Sensor de luz"
-            },
             "reset_filter_usage": {
                 "name": "Restablecer o uso do filtro"
             },
@@ -427,9 +424,6 @@
         "device_not_found_error": {
             "message": "Non se atopou o SwitchBot {sensor_type} co enderezo {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "O ID de dispositivo {device_id} non est\u00e1 asociado a ningunha entrada de configuraci\u00f3n."
-        },
         "half_lock_from_full_lock": {
             "message": "A pechadura est\u00e1 completamente bloqueada. Desbloqu\u00e9aa primeiro e despois usa \u00abSemibloquear\u00bb."
         },
@@ -438,9 +432,6 @@
         },
         "operation_error": {
             "message": "Produciuse un erro ao realizar a acci\u00f3n: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Non se puido enviar a orde ao ventilador."
         },
         "value_error": {
             "message": "Fallou a inicializaci\u00f3n do dispositivo SwitchBot por par\u00e1metros de configuraci\u00f3n incorrectos: {error}"

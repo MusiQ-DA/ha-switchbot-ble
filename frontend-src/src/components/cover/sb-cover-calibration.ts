@@ -1,13 +1,13 @@
 import { css, html, nothing } from "lit";
-import type { PropertyValues } from "lit";
-import { property, state } from "lit/decorators.js";
+import { state } from "lit/decorators.js";
 import { mdiAlertOutline, mdiChevronRight } from "@mdi/js";
 
-import { coverAction, subscribeCoverStatus, unsubscribeLater } from "../../api";
-import { SbElement, errorMessage, safeElement } from "../../base";
+import { coverAction, subscribeCoverStatus } from "../../api";
+import { errorMessage, safeElement } from "../../base";
 import type { StringKey } from "../../localize";
 import { sharedStyles } from "../../styles";
-import type { CoverStatus, SwitchbotDevice, Unsubscribe } from "../../types";
+import type { CoverStatus, Unsubscribe } from "../../types";
+import { SbCalibrationBase } from "../calibration-base";
 import "../sb-icon";
 import { COVER_ICONS, coverArt, coverArtStyles, type CoverVariant } from "./cover-art";
 import {
@@ -36,35 +36,27 @@ const MODE_ICONS: Record<CoverMode, string> = {
 };
 const STUCK_REASONS = new Set(["stuck", "step_timeout"]);
 
-interface Waiter {
-  check(st?: CoverStatus): void;
-}
-
 const freshContext = (): CoverContext => ({ side: "left", logo: "inside", roll: "standard", jogged: false, nextOk: false });
 
 /** "Calibration" section of a curtain, roller shade or blind tilt. */
 @safeElement("sb-cover-calibration")
-export class SbCoverCalibration extends SbElement implements CoverHost {
-  @property({ attribute: false }) device!: SwitchbotDevice;
+export class SbCoverCalibration extends SbCalibrationBase<CoverStatus> implements CoverHost {
+  protected readonly demoKind = "cover";
 
-  @state() status?: CoverStatus;
   @state() private _mode?: CoverMode;
   @state() private _step?: string;
   @state() private _busy?: string;
-  @state() private _error?: string;
   @state() private _retry = false;
   @state() private _checked = false;
   @state() private _jogging?: string;
 
   ctx: CoverContext = freshContext();
   private _started = false;
-  private _waiters: Waiter[] = [];
-  private _sub?: Promise<Unsubscribe>;
   private _flow?: CoverFlow;
   private _askedLastAuto = false;
 
   get model(): string {
-    return this.device.model;
+    return this.device.type;
   }
 
   get variant(): CoverVariant {
@@ -76,44 +68,19 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
     return (this.hass as any)?.sbDemo ? 0.1 : 1;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (this.hass && !this._sub) this._subscribe();
+  protected subscribeStatus(cb: (status: CoverStatus) => void): Promise<Unsubscribe> {
+    // leaving mid-calibration: the backend sends the exit frames when the subscription ends
+    return subscribeCoverStatus(this.hass, this.device.entry_id, (msg) => cb(msg.status));
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    // leaving mid-calibration: the backend sends the exit frames
-    unsubscribeLater(this._sub);
-    this._sub = undefined;
-    this._waiters = [];
-  }
-
-  protected override firstUpdated(): void {
-    if (!this._sub) this._subscribe();
-  }
-
-  /** Another device in the same element: leave the old one, start over. */
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    const old = changed.get("device") as SwitchbotDevice | undefined;
-    if (!old || old.entry_id === this.device.entry_id) return;
-    unsubscribeLater(this._sub);
-    this._sub = undefined;
-    this._waiters = [];
-    Object.assign(this, { status: undefined, _mode: undefined, _step: undefined, _busy: undefined, _error: undefined,
-      _flow: undefined, _jogging: undefined, _started: false, _askedLastAuto: false });
+  protected resetWizard(): void {
+    Object.assign(this, { _mode: undefined, _step: undefined, _busy: undefined, _flow: undefined,
+      _jogging: undefined, _started: false, _askedLastAuto: false });
     this.ctx = freshContext();
-    if (this.hass) this._subscribe();
   }
 
-  private _subscribe() {
-    this._sub = subscribeCoverStatus(this.hass, this.device.entry_id, (msg) => this._onStatus(msg.status));
-    this._sub.catch((err) => (this._error = errorMessage(err)));
-  }
-
-  private _onStatus(status: CoverStatus) {
-    const wasMoving = isMoving(this.model, this.status);
-    this.status = status;
+  protected override statusArrived(status: CoverStatus, old?: CoverStatus): void {
+    const wasMoving = isMoving(this.model, old);
     // Smart Correction is offered after a calibrated automatic run (570F468104)
     if (!this._askedLastAuto && status.calibration && status.new_auto && this.model.startsWith("curtain")) {
       this._askedLastAuto = true;
@@ -130,7 +97,6 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
       this._error = this.t("cover.err_wrong_way");
       this._retry = false;
     }
-    for (const w of [...this._waiters]) w.check(status);
   }
 
   /* ---------------- CoverHost */
@@ -141,7 +107,7 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
 
   async act(action: string, value?: number): Promise<void> {
     const res = await coverAction(this.hass, this.device.entry_id, value === undefined ? { action } : { action, value });
-    if (res?.status) this._onStatus(res.status);
+    if (res?.status) this.onStatus(res.status);
     if (!res?.success) throw new Error(this.t("cover.err_command"));
     if (["start", "start_auto", "start_manual", "start_new_auto", "smart_correction", "route_start"].includes(action)) this._started = true;
     if (["exit", "complete", "route_confirm", "finished", "abort"].includes(action)) this._started = false;
@@ -149,35 +115,16 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
 
   async read(what: string): Promise<any> {
     const res = await coverAction(this.hass, this.device.entry_id, { read: what });
-    if (res?.status) this._onStatus(res.status);
+    if (res?.status) this.onStatus(res.status);
     return res?.result;
   }
 
   waitFor(pred: (st: CoverStatus) => boolean, timeoutMs: number): Promise<CoverStatus> {
-    return new Promise((resolve, reject) => {
-      const done = () => {
-        clearTimeout(timer);
-        this._waiters = this._waiters.filter((w) => w !== waiter);
-      };
-      const waiter: Waiter = {
-        check: (st) => {
-          if (!st) return;
-          if (st.stuck || st.move_state === "stuck") {
-            done();
-            reject(new CoverError(this.t("cover.err_stuck")));
-          } else if (pred(st)) {
-            done();
-            resolve(st);
-          }
-        },
-      };
-      const timer = setTimeout(() => {
-        done();
-        reject(new CoverError(this.t("cover.err_timeout")));
-      }, timeoutMs * this._timeScale);
-      this._waiters.push(waiter);
-      waiter.check(this.status);
-    });
+    return this.waitStatus(
+      (st) => (st.stuck || st.move_state === "stuck" ? new CoverError(this.t("cover.err_stuck")) : pred(st) ? st : undefined),
+      timeoutMs * this._timeScale,
+      () => new CoverError(this.t("cover.err_timeout")),
+    );
   }
 
   sleep(ms: number): Promise<void> {
@@ -239,7 +186,7 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
   /** A failed step: retry the step, or leave calibration (pause + exit) and offer a restart. */
   private async _fail(err: unknown) {
     this._busy = undefined;
-    this._waiters = [];
+    this.dropWaiters();
     this._error = errorMessage(err);
     this._retry = err instanceof CoverError && err.recover === "retry";
     if (!this._retry && this._started) await this.act("abort").catch(() => undefined);
@@ -247,7 +194,7 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
 
   private async _cancel(ask = true) {
     if (this._started && ask && !confirm(this.t("cover.confirm_cancel"))) return;
-    this._waiters = [];
+    this.dropWaiters();
     if (this._started) {
       this.busy("cover.cancelling");
       await this.act("abort").catch(() => undefined);
@@ -381,7 +328,7 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
               @change=${(e: Event) => (this._checked = (e.target as HTMLInputElement).checked)} />${this.t(def.check)}</label>`
           : nothing}
         ${def?.jog ? this._jogControls(def.jog) : nothing}
-        ${def?.demo && (this.hass as any)?.sbDemoEvent ? this._demoActions(def.demo) : nothing}
+        ${def?.demo && this.demoMode ? this.demoActions(def.demo) : nothing}
         ${this._busy ? html`<div class="busy"><span class="spinner"></span>${this._busy}</div>` : nothing}
         ${this._error ? html`<div class="alert error"><sb-icon .path=${mdiAlertOutline}></sb-icon><div class="text">${this._error}</div></div>` : nothing}
         ${def?.hint && def.canNext && !def.canNext() && !this._busy ? html`<div class="hint">${def.hint()}</div>` : nothing}
@@ -401,17 +348,6 @@ export class SbCoverCalibration extends SbElement implements CoverHost {
         </button>`,
       )}
       <span class="joghint">${this.t("cover.jog_hint")}</span>
-    </div>`;
-  }
-
-  /** Demo mode: the user's manual part of the step (pull the curtain, turn the wand). */
-  private _demoActions(events: string[]) {
-    return html`<div class="demo-acts">
-      <span>${this.t("cover.demo_hint")}</span>
-      ${events.map(
-        (ev) => html`<button class="btn outlined" data-demo-step=${ev}
-          @click=${() => (this.hass as any).sbDemoEvent(this.device.entry_id, ev)}>${this.t(`demo.cover.${ev}` as StringKey)}</button>`,
-      )}
     </div>`;
   }
 

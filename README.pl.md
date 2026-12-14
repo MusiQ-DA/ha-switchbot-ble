@@ -12,14 +12,14 @@
 
 ---
 
-**SwitchBot BLE (extended)** (domena `ha_switchbot_ble`) to samodzielna integracja urządzeń SwitchBot przez Bluetooth. Obsługuje 72 modele: czujniki, zamki i keypady, zasłony i rolety, gniazdka i przekaźniki, oświetlenie, oczyszczacze, wentylatory, nawilżacze, termostaty grzejnikowe, huby i odkurzacze.
+**SwitchBot BLE (extended)** (domena `ha_switchbot_ble`) to samodzielna integracja urządzeń SwitchBot przez Bluetooth. Obsługuje 73 modele: czujniki, zamki i keypady, zasłony i rolety, gniazdka i przekaźniki, oświetlenie, oczyszczacze, wentylatory, nawilżacze, termostaty grzejnikowe, huby i odkurzacze.
 
 W porównaniu z wbudowaną integracją SwitchBot ma:
 
 - **ustawienia urządzeń** z aplikacji SwitchBot jako encje Home Assistanta (dźwięki, LED, autozamykanie, tryby ruchu, blokada rodzicielska, wyłączniki czasowe…),
 - **panel SwitchBot** w menu bocznym: przegląd, ustawienia, korekta czujników, historia, kody PIN i karty NFC,
 - **kreatory kalibracji** zamków, zasłon, rolet i Blind Tilt, krok po kroku jak w aplikacji,
-- **własną bibliotekę BLE** (`sbble`), napisaną od zera na podstawie protokołu aplikacji SwitchBot 10.10, bez zewnętrznych zależności Pythona.
+- **własną bibliotekę BLE** (`sbble`), napisaną od zera na podstawie protokołu aplikacji SwitchBot (wersje 10.10–10.12), bez zewnętrznych zależności Pythona.
 
 Wszystko działa lokalnie. Chmura SwitchBot jest potrzebna tylko raz, przy dodawaniu urządzenia szyfrowanego, do pobrania jego klucza. Klucz można też wpisać ręcznie.
 
@@ -57,7 +57,7 @@ Kreator dodawania proponuje:
 | **Kontynuuj bez logowania** | Wybierasz urządzenie z listy wykrytych. |
 | **Przejmij z wbudowanej integracji SwitchBot** | Przenosi urządzenie skonfigurowane we wbudowanej integracji (patrz niżej). |
 
-Logowanie pobiera z konta listę urządzeń i ich modele, co pomaga rozpoznać urządzenia widziane tylko przez proxy pasywne. Urządzenia szyfrowane (zamki, keypady, oczyszczacze, Curtain Track 4…) potrzebują klucza szyfrowania: integracja pobiera go z konta albo przyjmuje wpisany ręcznie (klucz i jego identyfikator). **Ani token, ani hasło nie są zapisywane**; w Home Assistant zostaje tylko klucz urządzenia.
+Konto służy tylko do pobrania kluczy urządzeń szyfrowanych. Urządzenia szyfrowane (zamki, keypady, oczyszczacze, Curtain Track 4…) potrzebują klucza szyfrowania: integracja pobiera go z konta albo przyjmuje wpisany ręcznie (klucz i jego identyfikator). **Ani token, ani hasło nie są zapisywane**; w Home Assistant zostaje tylko klucz urządzenia.
 
 ### Przejście z wbudowanej integracji
 

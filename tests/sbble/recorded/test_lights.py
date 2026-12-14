@@ -77,7 +77,8 @@ def test_state_read(model: Model) -> None:
         if start % 5 == 0:
             replies[1] = b"\x05" + replies[1][1:]  # rejected
         device = _device(model, replies)
-        info = asyncio.run(device.get_basic_info())
+        asyncio.run(device.update())
+        info = device.data
         check({"info": info, "state": device._state, "rgb": device.rgb,
                "color_temp": device.color_temp, "sent": sent(device.request)}, start)
 

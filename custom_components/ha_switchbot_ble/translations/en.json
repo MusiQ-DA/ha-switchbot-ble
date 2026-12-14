@@ -182,9 +182,6 @@
             "fingerprint_locked_out": {
                 "name": "Fingerprints locked out"
             },
-            "tamper_alarm": {
-                "name": "Tamper alarm"
-            },
             "left_pack_inserted": {
                 "name": "Left battery pack"
             },
@@ -242,9 +239,6 @@
             "led_enabled": {
                 "name": "Indicator light"
             },
-            "led_state": {
-                "name": "Indicator light"
-            },
             "adaptive_state": {
                 "name": "Auto-adjusted"
             },
@@ -285,9 +279,6 @@
             },
             "full_lock": {
                 "name": "Full lock"
-            },
-            "light_sensor": {
-                "name": "Light sensor"
             },
             "reset_filter_usage": {
                 "name": "Reset filter usage"
@@ -982,9 +973,6 @@
             "power_supply_mode": {
                 "name": "Power supply mode"
             },
-            "off_timer_remaining": {
-                "name": "Off timer remaining"
-            },
             "horizontal_swing_angle": {
                 "name": "Horizontal swing angle"
             },
@@ -1155,7 +1143,7 @@
                 "name": "Half lock enabled"
             },
             "led_enabled": {
-                "name": "LED"
+                "name": "Indicator light"
             },
             "sound_enabled": {
                 "name": "Sound"
@@ -1187,20 +1175,11 @@
             "tamper_alarm_enabled": {
                 "name": "Tamper alarm"
             },
-            "beep_enabled": {
-                "name": "Beep"
-            },
             "display": {
                 "name": "Display"
             },
-            "sound": {
-                "name": "Key tone"
-            },
             "auto_recenter": {
                 "name": "Return to centre"
-            },
-            "indicator_light": {
-                "name": "Indicator light"
             },
             "horizontal_recenter": {
                 "name": "Horizontal return to centre on power-off"
@@ -1210,9 +1189,6 @@
             },
             "over_humidify_protection": {
                 "name": "Over-humidify protection"
-            },
-            "prompt_sound": {
-                "name": "Prompt sound"
             },
             "alarm_sound": {
                 "name": "Alarm sound"
@@ -1258,23 +1234,14 @@
         "device_not_found_error": {
             "message": "Could not find Switchbot {sensor_type} with address {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "The device ID {device_id} is not associated with a config entry."
-        },
         "half_lock_from_full_lock": {
             "message": "The lock is fully locked. Unlock it first, then use Half lock."
-        },
-        "model_not_determined_error": {
-            "message": "Could not determine the model of Switchbot {sensor_type} with address {address} from its Bluetooth advertisements; an actively scanning Bluetooth adapter or proxy in range may be required: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "This service is only supported for SwitchBot Keypad Vision devices."
         },
         "operation_error": {
             "message": "An error occurred while performing the action: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Failed to send the command to the fan."
         },
         "value_error": {
             "message": "Switchbot device initialization failed because of incorrect configuration parameters: {error}"

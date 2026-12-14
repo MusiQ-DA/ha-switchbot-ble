@@ -14,10 +14,9 @@ from __future__ import annotations
 from collections.abc import Callable
 import logging
 import time
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from .device import Device
+from .device import OK, Device
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,7 +26,7 @@ type Record = dict[str, Any]
 
 
 def record_key(record: Record) -> int:
-    """Monotonic ordering key (the app's recordTime in ms)."""
+    """Monotonic ordering key in ms: the record time, then the sequence within that second."""
     return record["timestamp"] * 1000 + 100 - record["sequence"]
 
 
@@ -47,8 +46,10 @@ async def read_records(
     await device.command(f"{SET_CURSOR}{int(time.time()) + 60:08x}", "setting the log cursor")
     records: list[Record] = []
     for _ in range(max_records * 2):  # skipped record types do not count
-        reply = await device.request(read_next)
-        if reply[:1] not in (b"\x01", b"\x06", b"\x0e") or not any(reply[1:]):
+        # not retried: each read moves the device's cursor, and a new connection
+        # would not keep it; the next poll resumes from ``after_key``
+        reply = await device.request(read_next, retry=0)
+        if not reply or reply[0] not in OK or not any(reply[1:]):
             break
         _LOGGER.debug("%s: log record %s", device.name, reply.hex())
         record = parse(reply)

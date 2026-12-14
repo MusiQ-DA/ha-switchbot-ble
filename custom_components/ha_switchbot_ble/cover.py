@@ -235,7 +235,6 @@ class SwitchbotGarageDoorOpenerEntity(SwitchbotEntity, CoverEntity):
     _device: GarageDoorOpener
     _attr_device_class = CoverDeviceClass.GARAGE
     _attr_supported_features = CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE
-    _attr_translation_key = "garage_door"
     _attr_name = None
 
     @property

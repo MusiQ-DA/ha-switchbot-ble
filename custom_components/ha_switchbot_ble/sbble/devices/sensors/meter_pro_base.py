@@ -33,11 +33,18 @@ class MeterProBase(Device):
 
     parse = staticmethod(parse_climate)
 
+    async def read_display_settings(self) -> None:
+        """The display time offset and the 12 / 24 h format, merged into the data."""
+        await self.get_time_offset()
+        await self.get_datetime()
+
     async def get_time_offset(self) -> int:
         """Display time offset in seconds (can be negative)."""
         r = await self.command(GET_TIME_OFFSET, "reading the time offset", ok={1}, min_length=5)
         offset = int.from_bytes(r[2:5], "big")
-        return -offset if r[1] & 0x80 else offset
+        offset = -offset if r[1] & 0x80 else offset
+        self.merge({"display_time_offset": offset})
+        return offset
 
     async def set_time_offset(self, offset_seconds: int) -> None:
         """Shift the displayed time by up to ±2^24 - 1 seconds."""
@@ -46,10 +53,12 @@ class MeterProBase(Device):
         sign = "80" if offset_seconds < 0 else "00"
         await self.command(f"{SET_TIME_OFFSET}{sign}{abs(offset_seconds):06x}",
                            "setting the time offset", ok={1})
+        self.merge({"display_time_offset": offset_seconds})
 
     async def get_datetime(self) -> dict[str, Any]:
         """The displayed date and time (offset included) and the 12 h flag."""
         r = await self.command(GET_DATETIME, "reading the clock", ok={1}, min_length=13)
+        self.merge({"time_format": "12h" if r[5] & 0x80 else "24h"})
         return {
             "12h_mode": bool(r[5] & 0x80),
             "year": (r[6] << 8) + r[7],
@@ -77,3 +86,4 @@ class MeterProBase(Device):
     async def set_time_display_format(self, is_12h_mode: bool = False) -> None:
         await self.command(f"{SET_DISPLAY_FORMAT}{'80' if is_12h_mode else '00'}",
                            "setting the time format", ok={1})
+        self.merge({"time_format": "12h" if is_12h_mode else "24h"})

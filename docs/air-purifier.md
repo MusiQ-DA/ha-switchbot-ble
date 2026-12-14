@@ -51,7 +51,7 @@ Most replies start with a status byte, and 0x01, 0x06 and 0x0e mean OK. In the `
 | `570f4c01` | action, mode, speed | Power on/off plus mode and speed. Manual = mode 1 with speed 0–100. |
 | `570f4c02` | (speed) | Stepless speed, only while on. The app sends no value byte here (looks unused); sbble sends one byte. |
 | `570f4c03` / `570f4d03` | 0/1 | Child lock |
-| `570f4c04` / `570f4d04` | 3 bytes | Off-delay timer: bit 23 = enabled, low 23 bits = seconds. The read reply takes bits 3–23 of bytes 1–3. |
+| `570f4c04` / `570f4d04` | 3 bytes | Off-delay timer, 24 bits: bit 23 = enabled, bits 0–20 = seconds (bits 21–22 ignored). The read reply carries the same 24 bits in bytes 1–3. |
 | `570f4c05` / `570f4d05` | type, R, G, B, brightness | LED colour. Type 1 = custom RGB; type 0 = default colour (RGB sent as 0). |
 | `570f4c06` / `570f4d06` | 0/1 | Beep |
 | `570f4c07` / `570f4d07` | 0 off, 1 on, 2 auto by ambient light | Indicator light |

@@ -1,6 +1,5 @@
 """Support for Switchbot Climate devices."""
 
-import logging
 from typing import Any, override
 
 from homeassistant.components.climate import (
@@ -34,7 +33,6 @@ SWITCHBOT_ACTION_TO_HASS_HVAC_ACTION = {
     SwitchBotClimateAction.OFF: HVACAction.OFF,
 }
 
-_LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 

@@ -54,49 +54,29 @@ export const KIND_ICONS: Record<DeviceKind, string> = {
   other: mdiBluetooth,
 };
 
-/** Model-specific icons; the kind's icon otherwise. */
-const MODEL_ICONS: [RegExp, string][] = [
-  [/co2/, mdiGauge],
-  [/contact/, mdiDoorOpen],
-  [/motion|presence/, mdiMotionSensor],
-  [/leak/, mdiWaterAlert],
-  [/garage/, mdiGarage],
+/** Model-specific icons by catalog type; the kind's icon otherwise. */
+const TYPE_ICONS: [RegExp, string][] = [
+  [/^meter_pro_co2$/, mdiGauge],
+  [/^contact$/, mdiDoorOpen],
+  [/^(motion|presence_sensor)$/, mdiMotionSensor],
+  [/^leak$/, mdiWaterAlert],
+  [/^garage_door_opener$/, mdiGarage],
   [/strip|rope|light_bars/, mdiLedStrip],
   [/floor_lamp/, mdiFloorLamp],
-  [/outdoor_light/, mdiOutdoorLamp],
-  [/candle/, mdiCandle],
-  [/ceiling/, mdiCeilingLight],
+  [/^permanent_outdoor_light$/, mdiOutdoorLamp],
+  [/^candle_warmer_lamp$/, mdiCandle],
+  [/ceiling_light/, mdiCeilingLight],
   [/^bot$/, mdiRobot],
-  [/air_purifier/, mdiAirPurifier],
-  [/thermostat_radiator/, mdiRadiator],
-  [/roller_shade/, mdiRollerShade],
-  [/blind_tilt/, mdiBlindsHorizontal],
+  [/^air_purifier/, mdiAirPurifier],
+  [/^smart_thermostat_radiator$/, mdiRadiator],
+  [/^roller_shade$/, mdiRollerShade],
+  [/^blind_tilt$/, mdiBlindsHorizontal],
+  [/vacuum|vacumm/, mdiRobotVacuum], // "k10_pro_combo_vacumm" is the stored type
+  [/humidifier/, mdiWaterPercent],
 ];
 
 export function deviceIcon(device: SwitchbotDevice): string {
-  // backend values ("Strip Light 3", "WoStrip") and slugs alike
-  const model = device.model.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  const match = MODEL_ICONS.find(([re]) => re.test(model));
-  if (match) return match[1];
-  if (device.kind === "appliance" && device.model.includes("vacuum")) return mdiRobotVacuum;
-  if (device.kind === "appliance" && device.model.includes("humidifier")) return mdiWaterPercent;
-  return KIND_ICONS[device.kind];
-}
-
-const ACRONYMS = new Set(["eu", "us", "led", "rgb", "rgbic", "rgbicww", "co2", "1pm", "2pm"]);
-
-/** "relay_switch_1pm" -> "Relay Switch 1PM", "hub2" -> "Hub 2", "k10_pro_vacuum" -> "K10 Pro Vacuum". */
-export function modelName(model: string): string {
-  return model
-    .split("_")
-    .map((w) => {
-      if (ACRONYMS.has(w)) return w.toUpperCase();
-      if (/^[a-z]\d+$/.test(w)) return w.toUpperCase(); // k10, s20
-      const m = /^([a-z]+)(\d+)$/.exec(w); // hub2, hub3
-      if (m) return `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}`;
-      return w[0].toUpperCase() + w.slice(1);
-    })
-    .join(" ");
+  return TYPE_ICONS.find(([re]) => re.test(device.type))?.[1] ?? KIND_ICONS[device.kind];
 }
 
 export interface DeviceEntity {

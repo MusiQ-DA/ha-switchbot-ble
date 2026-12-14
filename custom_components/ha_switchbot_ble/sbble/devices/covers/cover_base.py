@@ -32,6 +32,18 @@ POLL_FAILURES = 3  # failed reads in a row end the polling
 # app's motion state names
 STOPPED, OPENING, CLOSING = "stopped", "opening", "closing"
 
+# charge state of the battery covers (Curtain 3, Roller Shade, Blind Tilt)
+CHARGE_STATUS = {
+    0: "not_charging", 1: "adapter_charging", 2: "solar_charging", 3: "adapter_full",
+    4: "solar_full", 5: "solar_idle", 6: "error",
+}
+CHARGING = (1, 2)
+SOLAR = (2, 4, 5)  # charge states that need a solar panel
+
+
+def charge_fields(state: int) -> dict[str, Any]:
+    return {"charge_status": CHARGE_STATUS.get(state), "battery_charging": state in CHARGING}
+
 
 def clamp(value: int) -> int:
     return max(min(value, 100), 0)
@@ -170,14 +182,11 @@ class CoverBase(Device):
             frames = tuple(f.replace("{v}", f"{value:02x}") for f in frames)
         return frames
 
-    async def calibration_command(self, step: str, value: int | None = None) -> bool:
-        """Send one wizard step; True when the device took every frame."""
-        ok = True
+    async def calibration_command(self, step: str, value: int | None = None) -> None:
+        """Send one wizard step (no retry: a jog must not repeat); raises when the
+        device refuses a frame."""
         for frame in self._calibration_frames(step, value):
-            reply = await self.request(frame, retry=0)
-            ok &= bool(reply) and reply[0] in OK
-        _LOGGER.debug("%s: calibration %s -> %s", self.name, step, ok)
-        return ok
+            await self._send(frame, f"calibration {step}", retry=0)
 
     async def calibration_poll(self) -> None:
         """The wizards' 1 s status read (merged into ``data``)."""
@@ -193,25 +202,23 @@ class CoverBase(Device):
 
     # --- commands ---------------------------------------------------------------------------------
 
-    async def _send(self, command: str, what: str) -> bool:
-        """One frame; True when the device took it (no retry: a move must not repeat)."""
-        reply = await self.request(command, retry=0)
-        if not reply:
-            raise OperationError(f"{self.name}: no reply to {what}")
-        return reply[0] in OK
+    async def _send(self, command: str, what: str, *, retry: int | None = None) -> None:
+        """One frame; raises unless the device took it. Moves to a position and
+        stops may be sent again; a toggle or a jog passes ``retry=0``."""
+        reply = await self.request(command, retry=retry)
+        if not reply or reply[0] not in OK:
+            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")
 
-    async def _move(self, command: str, target: int | None, what: str = "move") -> bool:
+    async def _move(self, command: str, target: int | None, what: str = "move",
+                    *, retry: int | None = None) -> None:
         """Send a move to ``target`` (HA scale; None = unknown) and follow it."""
-        if done := await self._send(command, what):
-            self._set_motion(None if target is None else self._direction_to(target))
-            self.notify()
-            self.follow_motion()
-        return done
+        await self._send(command, what, retry=retry)
+        self._set_motion(None if target is None else self._direction_to(target))
+        self.notify()
+        self.follow_motion()
 
-    async def _stop(self, command: str) -> bool:
-        done = await self._send(command, "stop")
-        if done:
-            self._set_motion(None)
-            self.notify()
-            self.follow_motion()  # reads the final position once stopped
-        return done
+    async def _stop(self, command: str) -> None:
+        await self._send(command, "stop")
+        self._set_motion(None)
+        self.notify()
+        self.follow_motion()  # reads the final position once stopped

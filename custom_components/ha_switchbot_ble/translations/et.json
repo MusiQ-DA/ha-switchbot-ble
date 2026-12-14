@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "T\u00e4islukk"
             },
-            "light_sensor": {
-                "name": "Valgusandur"
-            },
             "sync_datetime": {
                 "name": "Kuup\u00e4eva ja kellaaja s\u00fcnkroonimine"
             }
@@ -395,9 +392,6 @@
         "device_not_found_error": {
             "message": "Switchboti {sensor_type} aadressiga {address} ei leitud: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "Seadme ID {device_id} ei ole seotud konfiguratsioonikandega."
-        },
         "half_lock_from_full_lock": {
             "message": "Lukk on t\u00e4ielikult lukus. Ava see esmalt ja kasuta siis \u201ePoollukk\u201c."
         },
@@ -406,9 +400,6 @@
         },
         "operation_error": {
             "message": "Toimingu tegemisel ilmnes t\u00f5rge: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "K\u00e4su ventilaatorile saatmine nurjus."
         },
         "value_error": {
             "message": "Switchboti seadme l\u00e4htestamine nurjus valede konfiguratsiooniparameetrite t\u00f5ttu: {error}"

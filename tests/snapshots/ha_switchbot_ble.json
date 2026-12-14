@@ -3,11 +3,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "dnd_active",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "dnd_active",
+   "unique_id": "aabbccddeeff-dnd_active"
   },
   {
    "class": "DescribedBinarySensor",
@@ -50,11 +50,12 @@
   },
   {
    "class": "DescribedButton",
+   "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "light_sensor",
+   "key": "refresh_settings",
    "platform": "button",
-   "translation_key": "light_sensor",
-   "unique_id": "aabbccddeeff_light_sensor"
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "DescribedButton",
@@ -151,7 +152,7 @@
    "entity_registry_enabled_default": true,
    "key": "beep_enabled",
    "platform": "switch",
-   "translation_key": "beep_enabled",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-beep_enabled"
   },
   {
@@ -168,11 +169,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "dnd_active",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "dnd_active",
+   "unique_id": "aabbccddeeff-dnd_active"
   },
   {
    "class": "DescribedBinarySensor",
@@ -215,11 +216,12 @@
   },
   {
    "class": "DescribedButton",
+   "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "light_sensor",
+   "key": "refresh_settings",
    "platform": "button",
-   "translation_key": "light_sensor",
-   "unique_id": "aabbccddeeff_light_sensor"
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "DescribedButton",
@@ -316,7 +318,7 @@
    "entity_registry_enabled_default": true,
    "key": "beep_enabled",
    "platform": "switch",
-   "translation_key": "beep_enabled",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-beep_enabled"
   },
   {
@@ -342,11 +344,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "dnd_active",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "dnd_active",
+   "unique_id": "aabbccddeeff-dnd_active"
   },
   {
    "class": "DescribedBinarySensor",
@@ -389,11 +391,12 @@
   },
   {
    "class": "DescribedButton",
+   "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "light_sensor",
+   "key": "refresh_settings",
    "platform": "button",
-   "translation_key": "light_sensor",
-   "unique_id": "aabbccddeeff_light_sensor"
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "DescribedButton",
@@ -500,7 +503,7 @@
    "entity_registry_enabled_default": true,
    "key": "beep_enabled",
    "platform": "switch",
-   "translation_key": "beep_enabled",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-beep_enabled"
   },
   {
@@ -526,11 +529,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "dnd_active",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "dnd_active",
+   "unique_id": "aabbccddeeff-dnd_active"
   },
   {
    "class": "DescribedBinarySensor",
@@ -573,11 +576,12 @@
   },
   {
    "class": "DescribedButton",
+   "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "light_sensor",
+   "key": "refresh_settings",
    "platform": "button",
-   "translation_key": "light_sensor",
-   "unique_id": "aabbccddeeff_light_sensor"
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "DescribedButton",
@@ -684,7 +688,7 @@
    "entity_registry_enabled_default": true,
    "key": "beep_enabled",
    "platform": "switch",
-   "translation_key": "beep_enabled",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-beep_enabled"
   },
   {
@@ -841,15 +845,6 @@
   }
  ],
  "bot": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "battery",
@@ -1043,15 +1038,6 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
    "key": "timer_running",
    "platform": "binary_sensor",
@@ -1207,7 +1193,7 @@
    "entity_registry_enabled_default": true,
    "key": "sound",
    "platform": "switch",
-   "translation_key": "sound",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-sound"
   }
  ],
@@ -1282,26 +1268,17 @@
    "entity_registry_enabled_default": true,
    "key": "sound",
    "platform": "switch",
-   "translation_key": "sound",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-sound"
   }
  ],
  "circulator_fan": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "charging",
+   "key": "battery_charging",
    "platform": "binary_sensor",
    "unique_id": "aabbccddeeff-charging"
   },
@@ -1353,21 +1330,21 @@
  "circulator_fan_pro": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "charging",
+   "key": "battery_charging",
    "platform": "binary_sensor",
    "unique_id": "aabbccddeeff-charging"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "SwitchBotFanEntity",
@@ -1395,6 +1372,17 @@
    "unique_id": "aabbccddeeff-battery"
   },
   {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "horizontal_swing_angle",
+   "native_unit_of_measurement": "\u00b0",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "horizontal_swing_angle",
+   "unique_id": "aabbccddeeff-horizontal_swing_angle"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -1407,12 +1395,23 @@
    "unique_id": "aabbccddeeff-rssi"
   },
   {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "vertical_swing_angle",
+   "native_unit_of_measurement": "\u00b0",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "vertical_swing_angle",
+   "unique_id": "aabbccddeeff-vertical_swing_angle"
+  },
+  {
    "class": "DescribedSwitch",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "beep_enabled",
    "platform": "switch",
-   "translation_key": "beep_enabled",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-beep_enabled"
   },
   {
@@ -1439,7 +1438,7 @@
    "entity_registry_enabled_default": true,
    "key": "indicator_light",
    "platform": "switch",
-   "translation_key": "indicator_light",
+   "translation_key": "led_enabled",
    "unique_id": "aabbccddeeff-indicator_light"
   },
   {
@@ -1462,15 +1461,6 @@
   }
  ],
  "climate_panel": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "light",
@@ -1556,15 +1546,6 @@
   }
  ],
  "contact": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "door",
@@ -2055,15 +2036,6 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
    "key": "delay_active",
    "platform": "binary_sensor",
@@ -2099,6 +2071,16 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "connectivity",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "meter_online",
+   "platform": "binary_sensor",
+   "translation_key": "meter_online",
+   "unique_id": "aabbccddeeff-meter_online"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_registry_enabled_default": true,
    "key": "tank_removed",
@@ -2114,6 +2096,15 @@
    "platform": "binary_sensor",
    "translation_key": "tilted_alert",
    "unique_id": "aabbccddeeff-tilted_alert"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "SwitchBotEvaporativeHumidifier",
@@ -2136,6 +2127,26 @@
    "platform": "number",
    "translation_key": "over_humidify_threshold",
    "unique_id": "aabbccddeeff-over_humidify_threshold"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "delay_remaining",
+   "native_unit_of_measurement": "s",
+   "platform": "sensor",
+   "translation_key": "delay_remaining",
+   "unique_id": "aabbccddeeff-delay_remaining"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "drying_remaining",
+   "platform": "sensor",
+   "translation_key": "drying_remaining",
+   "unique_id": "aabbccddeeff-drying_remaining"
   },
   {
    "class": "DescribedSensor",
@@ -2248,20 +2259,29 @@
    "entity_registry_enabled_default": true,
    "key": "prompt_sound",
    "platform": "switch",
-   "translation_key": "prompt_sound",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-prompt_sound"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_end",
+   "platform": "time",
+   "translation_key": "dnd_end",
+   "unique_id": "aabbccddeeff-dnd_end"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_start",
+   "platform": "time",
+   "translation_key": "dnd_start",
+   "unique_id": "aabbccddeeff-dnd_start"
   }
  ],
  "floor_lamp": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -2391,15 +2411,6 @@
  "garage_door_opener": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "door",
    "entity_registry_enabled_default": true,
    "key": "door_open",
@@ -2411,7 +2422,6 @@
    "device_class": "garage",
    "entity_registry_enabled_default": true,
    "platform": "cover",
-   "translation_key": "garage_door",
    "unique_id": "aabbccddeeff"
   },
   {
@@ -2428,15 +2438,6 @@
   }
  ],
  "hub2": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "humidity",
@@ -2490,15 +2491,6 @@
   }
  ],
  "hub3": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "motion",
@@ -2561,15 +2553,6 @@
  ],
  "hubmini_matter": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "humidity",
    "entity_registry_enabled_default": true,
@@ -2604,15 +2587,6 @@
  ],
  "humidifier": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "SwitchBotHumidifier",
    "device_class": "humidifier",
    "entity_registry_enabled_default": true,
@@ -2634,15 +2608,6 @@
   }
  ],
  "indoor_outdoor_thermo_hygrometer": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "battery",
@@ -2689,15 +2654,6 @@
  ],
  "k10_pro_combo_vacumm": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -2729,15 +2685,6 @@
   }
  ],
  "k10_pro_vacuum": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "battery",
@@ -2771,15 +2718,6 @@
  ],
  "k10_vacuum": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -2811,15 +2749,6 @@
   }
  ],
  "k11+_vacuum": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "battery",
@@ -2853,15 +2782,6 @@
  ],
  "k20_vacuum": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -2893,15 +2813,6 @@
   }
  ],
  "keypad": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
@@ -3101,6 +3012,24 @@
    "platform": "sensor",
    "translation_key": "event_counter",
    "unique_id": "aabbccddeeff-event_counter"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "nfc_cards_count",
+   "platform": "sensor",
+   "translation_key": "nfc_cards_count",
+   "unique_id": "aabbccddeeff-nfc_cards_count"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "passcodes_count",
+   "platform": "sensor",
+   "translation_key": "passcodes_count",
+   "unique_id": "aabbccddeeff-passcodes_count"
   },
   {
    "class": "RssiSensor",
@@ -3145,15 +3074,6 @@
  "keypad_touch": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -3353,6 +3273,24 @@
    "unique_id": "aabbccddeeff-event_counter"
   },
   {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "nfc_cards_count",
+   "platform": "sensor",
+   "translation_key": "nfc_cards_count",
+   "unique_id": "aabbccddeeff-nfc_cards_count"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "passcodes_count",
+   "platform": "sensor",
+   "translation_key": "passcodes_count",
+   "unique_id": "aabbccddeeff-passcodes_count"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -3393,15 +3331,6 @@
   }
  ],
  "keypad_vision": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
@@ -3502,15 +3431,6 @@
   }
  ],
  "keypad_vision_pro": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
@@ -3631,15 +3551,6 @@
   },
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "sound",
    "entity_registry_enabled_default": true,
    "key": "buzzer_ringing",
@@ -3750,15 +3661,6 @@
   }
  ],
  "light_strip": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -3968,15 +3870,6 @@
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
    "key": "calibration",
    "platform": "binary_sensor",
    "translation_key": "calibration",
@@ -4027,11 +3920,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "auto_calibration_done",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "auto_calibration_done",
+   "unique_id": "aabbccddeeff-auto_calibration_done"
   },
   {
    "class": "DescribedBinarySensor",
@@ -4061,6 +3954,16 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "plug",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "left_pack_inserted",
+   "platform": "binary_sensor",
+   "translation_key": "left_pack_inserted",
+   "unique_id": "aabbccddeeff-left_pack_inserted"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "cold",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -4081,6 +3984,59 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_auto_lock_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "night_auto_lock_enabled",
+   "unique_id": "aabbccddeeff-night_auto_lock_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_disable_auto_unlock",
+   "platform": "binary_sensor",
+   "translation_key": "night_disable_auto_unlock",
+   "unique_id": "aabbccddeeff-night_disable_auto_unlock"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_lock_at_start",
+   "platform": "binary_sensor",
+   "translation_key": "night_lock_at_start",
+   "unique_id": "aabbccddeeff-night_lock_at_start"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_active",
+   "platform": "binary_sensor",
+   "translation_key": "night_mode_active",
+   "unique_id": "aabbccddeeff-night_mode_active"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_sound_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "night_sound_enabled",
+   "unique_id": "aabbccddeeff-night_sound_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "on_backup_battery",
+   "platform": "binary_sensor",
+   "translation_key": "on_backup_battery",
+   "unique_id": "aabbccddeeff-on_backup_battery"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -4088,6 +4044,16 @@
    "platform": "binary_sensor",
    "translation_key": "power_alarm",
    "unique_id": "aabbccddeeff-power_alarm"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "plug",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "right_pack_inserted",
+   "platform": "binary_sensor",
+   "translation_key": "right_pack_inserted",
+   "unique_id": "aabbccddeeff-right_pack_inserted"
   },
   {
    "class": "DescribedBinarySensor",
@@ -4375,11 +4341,194 @@
    "device_class": "battery",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
+   "key": "backup_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "backup_battery",
+   "unique_id": "aabbccddeeff-backup_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
    "key": "battery",
    "native_unit_of_measurement": "%",
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "battery_status",
+   "platform": "sensor",
+   "translation_key": "battery_status",
+   "unique_id": "aabbccddeeff-battery_status"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "door_status_source",
+   "platform": "sensor",
+   "translation_key": "door_status_source",
+   "unique_id": "aabbccddeeff-door_status_source"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "drive_force",
+   "options": [
+    "gentle",
+    "standard",
+    "strong"
+   ],
+   "platform": "sensor",
+   "translation_key": "drive_force",
+   "unique_id": "aabbccddeeff-drive_force"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "drive_force_raw",
+   "platform": "sensor",
+   "translation_key": "drive_force_raw",
+   "unique_id": "aabbccddeeff-drive_force_raw"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "knob_angle",
+   "native_unit_of_measurement": "\u00b0",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "knob_angle",
+   "unique_id": "aabbccddeeff-knob_angle"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "latch_state",
+   "platform": "sensor",
+   "translation_key": "latch_state",
+   "unique_id": "aabbccddeeff-latch_state"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "left_pack_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "left_pack_battery",
+   "unique_id": "aabbccddeeff-left_pack_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "lock_type",
+   "platform": "sensor",
+   "translation_key": "lock_type",
+   "unique_id": "aabbccddeeff-lock_type"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_auto_lock_delay",
+   "native_unit_of_measurement": "s",
+   "platform": "sensor",
+   "translation_key": "night_auto_lock_delay",
+   "unique_id": "aabbccddeeff-night_auto_lock_delay"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_lock_position",
+   "options": [
+    "full_lock",
+    "half_lock"
+   ],
+   "platform": "sensor",
+   "translation_key": "night_lock_position",
+   "unique_id": "aabbccddeeff-night_lock_position"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_end",
+   "platform": "sensor",
+   "translation_key": "night_mode_end",
+   "unique_id": "aabbccddeeff-night_mode_end"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_start",
+   "platform": "sensor",
+   "translation_key": "night_mode_start",
+   "unique_id": "aabbccddeeff-night_mode_start"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_motor_speed",
+   "options": [
+    "fast",
+    "normal",
+    "quiet"
+   ],
+   "platform": "sensor",
+   "translation_key": "night_motor_speed",
+   "unique_id": "aabbccddeeff-night_motor_speed"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "power_supply_mode",
+   "platform": "sensor",
+   "translation_key": "power_supply_mode",
+   "unique_id": "aabbccddeeff-power_supply_mode"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "right_pack_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "right_pack_battery",
+   "unique_id": "aabbccddeeff-right_pack_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rotation_direction",
+   "platform": "sensor",
+   "translation_key": "rotation_direction",
+   "unique_id": "aabbccddeeff-rotation_direction"
   },
   {
    "class": "RssiSensor",
@@ -4614,11 +4763,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "auto_calibration_done",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "auto_calibration_done",
+   "unique_id": "aabbccddeeff-auto_calibration_done"
   },
   {
    "class": "DescribedBinarySensor",
@@ -4665,6 +4814,16 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "plug",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "left_pack_inserted",
+   "platform": "binary_sensor",
+   "translation_key": "left_pack_inserted",
+   "unique_id": "aabbccddeeff-left_pack_inserted"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "cold",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -4685,6 +4844,59 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_auto_lock_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "night_auto_lock_enabled",
+   "unique_id": "aabbccddeeff-night_auto_lock_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_disable_auto_unlock",
+   "platform": "binary_sensor",
+   "translation_key": "night_disable_auto_unlock",
+   "unique_id": "aabbccddeeff-night_disable_auto_unlock"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_lock_at_start",
+   "platform": "binary_sensor",
+   "translation_key": "night_lock_at_start",
+   "unique_id": "aabbccddeeff-night_lock_at_start"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_active",
+   "platform": "binary_sensor",
+   "translation_key": "night_mode_active",
+   "unique_id": "aabbccddeeff-night_mode_active"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_sound_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "night_sound_enabled",
+   "unique_id": "aabbccddeeff-night_sound_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "on_backup_battery",
+   "platform": "binary_sensor",
+   "translation_key": "on_backup_battery",
+   "unique_id": "aabbccddeeff-on_backup_battery"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -4692,6 +4904,16 @@
    "platform": "binary_sensor",
    "translation_key": "power_alarm",
    "unique_id": "aabbccddeeff-power_alarm"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "plug",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "right_pack_inserted",
+   "platform": "binary_sensor",
+   "translation_key": "right_pack_inserted",
+   "unique_id": "aabbccddeeff-right_pack_inserted"
   },
   {
    "class": "DescribedBinarySensor",
@@ -4995,6 +5217,18 @@
    "device_class": "battery",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
+   "key": "backup_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "backup_battery",
+   "unique_id": "aabbccddeeff-backup_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
    "key": "battery",
    "native_unit_of_measurement": "%",
    "platform": "sensor",
@@ -5009,6 +5243,168 @@
    "platform": "sensor",
    "translation_key": "battery_status",
    "unique_id": "aabbccddeeff-battery_status"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "door_status_source",
+   "platform": "sensor",
+   "translation_key": "door_status_source",
+   "unique_id": "aabbccddeeff-door_status_source"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "drive_force",
+   "options": [
+    "gentle",
+    "standard",
+    "strong"
+   ],
+   "platform": "sensor",
+   "translation_key": "drive_force",
+   "unique_id": "aabbccddeeff-drive_force"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "drive_force_raw",
+   "platform": "sensor",
+   "translation_key": "drive_force_raw",
+   "unique_id": "aabbccddeeff-drive_force_raw"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "knob_angle",
+   "native_unit_of_measurement": "\u00b0",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "knob_angle",
+   "unique_id": "aabbccddeeff-knob_angle"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "latch_state",
+   "platform": "sensor",
+   "translation_key": "latch_state",
+   "unique_id": "aabbccddeeff-latch_state"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "left_pack_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "left_pack_battery",
+   "unique_id": "aabbccddeeff-left_pack_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "lock_type",
+   "platform": "sensor",
+   "translation_key": "lock_type",
+   "unique_id": "aabbccddeeff-lock_type"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_auto_lock_delay",
+   "native_unit_of_measurement": "s",
+   "platform": "sensor",
+   "translation_key": "night_auto_lock_delay",
+   "unique_id": "aabbccddeeff-night_auto_lock_delay"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_lock_position",
+   "options": [
+    "full_lock",
+    "half_lock"
+   ],
+   "platform": "sensor",
+   "translation_key": "night_lock_position",
+   "unique_id": "aabbccddeeff-night_lock_position"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_end",
+   "platform": "sensor",
+   "translation_key": "night_mode_end",
+   "unique_id": "aabbccddeeff-night_mode_end"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_start",
+   "platform": "sensor",
+   "translation_key": "night_mode_start",
+   "unique_id": "aabbccddeeff-night_mode_start"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_motor_speed",
+   "options": [
+    "fast",
+    "normal",
+    "quiet"
+   ],
+   "platform": "sensor",
+   "translation_key": "night_motor_speed",
+   "unique_id": "aabbccddeeff-night_motor_speed"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "power_supply_mode",
+   "platform": "sensor",
+   "translation_key": "power_supply_mode",
+   "unique_id": "aabbccddeeff-power_supply_mode"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "right_pack_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "right_pack_battery",
+   "unique_id": "aabbccddeeff-right_pack_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rotation_direction",
+   "platform": "sensor",
+   "translation_key": "rotation_direction",
+   "unique_id": "aabbccddeeff-rotation_direction"
   },
   {
    "class": "RssiSensor",
@@ -5117,11 +5513,11 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "entity_registry_enabled_default": false,
+   "key": "auto_calibration_done",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "translation_key": "auto_calibration_done",
+   "unique_id": "aabbccddeeff-auto_calibration_done"
   },
   {
    "class": "DescribedBinarySensor",
@@ -5151,6 +5547,16 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "plug",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "left_pack_inserted",
+   "platform": "binary_sensor",
+   "translation_key": "left_pack_inserted",
+   "unique_id": "aabbccddeeff-left_pack_inserted"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "cold",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -5171,6 +5577,59 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_auto_lock_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "night_auto_lock_enabled",
+   "unique_id": "aabbccddeeff-night_auto_lock_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_disable_auto_unlock",
+   "platform": "binary_sensor",
+   "translation_key": "night_disable_auto_unlock",
+   "unique_id": "aabbccddeeff-night_disable_auto_unlock"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_lock_at_start",
+   "platform": "binary_sensor",
+   "translation_key": "night_lock_at_start",
+   "unique_id": "aabbccddeeff-night_lock_at_start"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_active",
+   "platform": "binary_sensor",
+   "translation_key": "night_mode_active",
+   "unique_id": "aabbccddeeff-night_mode_active"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_sound_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "night_sound_enabled",
+   "unique_id": "aabbccddeeff-night_sound_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "on_backup_battery",
+   "platform": "binary_sensor",
+   "translation_key": "on_backup_battery",
+   "unique_id": "aabbccddeeff-on_backup_battery"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -5178,6 +5637,16 @@
    "platform": "binary_sensor",
    "translation_key": "power_alarm",
    "unique_id": "aabbccddeeff-power_alarm"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "plug",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "right_pack_inserted",
+   "platform": "binary_sensor",
+   "translation_key": "right_pack_inserted",
+   "unique_id": "aabbccddeeff-right_pack_inserted"
   },
   {
    "class": "DescribedBinarySensor",
@@ -5465,6 +5934,18 @@
    "device_class": "battery",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
+   "key": "backup_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "backup_battery",
+   "unique_id": "aabbccddeeff-backup_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
    "key": "battery",
    "native_unit_of_measurement": "%",
    "platform": "sensor",
@@ -5479,6 +5960,168 @@
    "platform": "sensor",
    "translation_key": "battery_status",
    "unique_id": "aabbccddeeff-battery_status"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "door_status_source",
+   "platform": "sensor",
+   "translation_key": "door_status_source",
+   "unique_id": "aabbccddeeff-door_status_source"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "drive_force",
+   "options": [
+    "gentle",
+    "standard",
+    "strong"
+   ],
+   "platform": "sensor",
+   "translation_key": "drive_force",
+   "unique_id": "aabbccddeeff-drive_force"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "drive_force_raw",
+   "platform": "sensor",
+   "translation_key": "drive_force_raw",
+   "unique_id": "aabbccddeeff-drive_force_raw"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "knob_angle",
+   "native_unit_of_measurement": "\u00b0",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "knob_angle",
+   "unique_id": "aabbccddeeff-knob_angle"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "latch_state",
+   "platform": "sensor",
+   "translation_key": "latch_state",
+   "unique_id": "aabbccddeeff-latch_state"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "left_pack_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "left_pack_battery",
+   "unique_id": "aabbccddeeff-left_pack_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "lock_type",
+   "platform": "sensor",
+   "translation_key": "lock_type",
+   "unique_id": "aabbccddeeff-lock_type"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_auto_lock_delay",
+   "native_unit_of_measurement": "s",
+   "platform": "sensor",
+   "translation_key": "night_auto_lock_delay",
+   "unique_id": "aabbccddeeff-night_auto_lock_delay"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_lock_position",
+   "options": [
+    "full_lock",
+    "half_lock"
+   ],
+   "platform": "sensor",
+   "translation_key": "night_lock_position",
+   "unique_id": "aabbccddeeff-night_lock_position"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_end",
+   "platform": "sensor",
+   "translation_key": "night_mode_end",
+   "unique_id": "aabbccddeeff-night_mode_end"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_mode_start",
+   "platform": "sensor",
+   "translation_key": "night_mode_start",
+   "unique_id": "aabbccddeeff-night_mode_start"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "night_motor_speed",
+   "options": [
+    "fast",
+    "normal",
+    "quiet"
+   ],
+   "platform": "sensor",
+   "translation_key": "night_motor_speed",
+   "unique_id": "aabbccddeeff-night_motor_speed"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "power_supply_mode",
+   "platform": "sensor",
+   "translation_key": "power_supply_mode",
+   "unique_id": "aabbccddeeff-power_supply_mode"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "right_pack_battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "right_pack_battery",
+   "unique_id": "aabbccddeeff-right_pack_battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rotation_direction",
+   "platform": "sensor",
+   "translation_key": "rotation_direction",
+   "unique_id": "aabbccddeeff-rotation_direction"
   },
   {
    "class": "RssiSensor",
@@ -5584,15 +6227,6 @@
   }
  ],
  "lock_vision": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -5780,15 +6414,6 @@
  ],
  "meter": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -5834,15 +6459,6 @@
  ],
  "meter_plus": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -5887,15 +6503,6 @@
   }
  ],
  "meter_pro": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedButton",
    "entity_category": "config",
@@ -5951,13 +6558,13 @@
  ],
  "meter_pro_co2": [
   {
-   "class": "DescribedBinarySensor",
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "DescribedButton",
@@ -5969,21 +6576,21 @@
    "unique_id": "aabbccddeeff_sync_datetime"
   },
   {
-   "class": "PolledNumber",
+   "class": "DescribedNumber",
    "device_class": "duration",
    "entity_category": "config",
    "entity_registry_enabled_default": false,
    "key": "display_time_offset",
    "native_max_value": 279620,
    "native_min_value": -279620,
-   "native_step": 1.0,
+   "native_step": 1,
    "native_unit_of_measurement": "min",
    "platform": "number",
    "translation_key": "display_time_offset",
    "unique_id": "aabbccddeeff_display_time_offset"
   },
   {
-   "class": "PolledSelect",
+   "class": "DescribedSelect",
    "entity_category": "config",
    "entity_registry_enabled_default": false,
    "key": "time_format",
@@ -6052,15 +6659,6 @@
  "motion": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "light",
    "entity_registry_enabled_default": true,
    "key": "is_light",
@@ -6125,15 +6723,6 @@
   }
  ],
  "permanent_outdoor_light": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -6287,13 +6876,13 @@
  ],
  "plug_mini_eu": [
   {
-   "class": "DescribedBinarySensor",
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "DescribedSelect",
@@ -6354,15 +6943,6 @@
  ],
  "plug_mini_jp": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "power",
    "entity_registry_enabled_default": true,
@@ -6409,15 +6989,6 @@
   }
  ],
  "plug_mini_us": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "power",
@@ -6476,21 +7047,12 @@
   },
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "light",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
    "key": "led_state",
    "platform": "binary_sensor",
-   "translation_key": "led_state",
+   "translation_key": "led_enabled",
    "unique_id": "aabbccddeeff-led_state"
   },
   {
@@ -6552,15 +7114,6 @@
  ],
  "relay_switch_1": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -6585,15 +7138,6 @@
   }
  ],
  "relay_switch_1pm": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "power",
@@ -6629,24 +7173,6 @@
   }
  ],
  "relay_switch_2pm": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused-1"
-  },
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused-2"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "power",
@@ -6698,15 +7224,6 @@
  ],
  "remote": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -6731,15 +7248,6 @@
   }
  ],
  "rgb_neon_rope_light": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -6867,15 +7375,6 @@
   }
  ],
  "rgbic_neon_rope_light": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -7016,15 +7515,6 @@
   }
  ],
  "rgbic_neon_wire_rope_light": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -7241,15 +7731,6 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
    "key": "timer_running",
    "platform": "binary_sensor",
@@ -7390,15 +7871,6 @@
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
    "key": "timer_running",
    "platform": "binary_sensor",
@@ -7536,15 +8008,6 @@
   }
  ],
  "rgbicww_strip_light": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -7904,15 +8367,6 @@
  ],
  "s10_vacuum": [
   {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -7944,15 +8398,6 @@
   }
  ],
  "s20_vacuum": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "battery",
@@ -7987,15 +8432,6 @@
  "smart_thermostat_radiator": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "window",
    "entity_registry_enabled_default": true,
    "key": "door_open",
@@ -8015,6 +8451,16 @@
   },
   {
    "class": "DescribedBinarySensor",
+   "device_class": "update",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "mcu_updating",
+   "platform": "binary_sensor",
+   "translation_key": "mcu_updating",
+   "unique_id": "aabbccddeeff-mcu_updating"
+  },
+  {
+   "class": "DescribedBinarySensor",
    "device_class": "problem",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -8031,6 +8477,15 @@
    "platform": "binary_sensor",
    "translation_key": "valve_open",
    "unique_id": "aabbccddeeff-valve_open"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
    "class": "SwitchBotClimateEntity",
@@ -8135,6 +8590,26 @@
    "unique_id": "aabbccddeeff-battery"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "fast_heat_remaining",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "fast_heat_remaining",
+   "unique_id": "aabbccddeeff-fast_heat_remaining"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "mcu_version",
+   "platform": "sensor",
+   "translation_key": "mcu_version",
+   "unique_id": "aabbccddeeff-mcu_version"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -8196,19 +8671,10 @@
  "standing_fan": [
   {
    "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "battery_charging",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "charging",
+   "key": "battery_charging",
    "platform": "binary_sensor",
    "unique_id": "aabbccddeeff-charging"
   },
@@ -8220,7 +8686,7 @@
    "unique_id": "aabbccddeeff"
   },
   {
-   "class": "DescribedNumber",
+   "class": "AssumedNumber",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "horizontal_oscillation_angle",
@@ -8232,7 +8698,7 @@
    "unique_id": "aabbccddeeff_horizontal_oscillation_angle"
   },
   {
-   "class": "DescribedNumber",
+   "class": "AssumedNumber",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "vertical_oscillation_angle",
@@ -8322,7 +8788,7 @@
    "entity_registry_enabled_default": true,
    "key": "sound",
    "platform": "switch",
-   "translation_key": "sound",
+   "translation_key": "sound_enabled",
    "unique_id": "aabbccddeeff-sound"
   },
   {
@@ -8336,15 +8802,6 @@
   }
  ],
  "strip_light_3": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedBinarySensor",
    "entity_category": "diagnostic",
@@ -8474,12 +8931,12 @@
  "universal_remote": [
   {
    "class": "DescribedBinarySensor",
+   "device_class": "battery_charging",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
+   "key": "battery_charging",
    "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
+   "unique_id": "aabbccddeeff-battery_charging"
   },
   {
    "class": "DescribedSensor",
@@ -8506,15 +8963,6 @@
   }
  ],
  "weather_station": [
-  {
-   "class": "DescribedBinarySensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
-   "key": "auto_lock_paused",
-   "platform": "binary_sensor",
-   "translation_key": "door_auto_lock_paused",
-   "unique_id": "aabbccddeeff-auto_lock_paused"
-  },
   {
    "class": "DescribedSensor",
    "device_class": "battery",

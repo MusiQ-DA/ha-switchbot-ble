@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "Vollst\u00e4ndig verriegeln"
             },
-            "light_sensor": {
-                "name": "Lichtsensor"
-            },
             "reset_filter_usage": {
                 "name": "Filterverbrauch zur\u00fccksetzen"
             },
@@ -427,23 +424,14 @@
         "device_not_found_error": {
             "message": "Switchbot {sensor_type} mit Adresse {address} konnte nicht gefunden werden: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "Die Ger\u00e4te-ID {device_id} ist keinem Konfigurationseintrag zugeordnet."
-        },
         "half_lock_from_full_lock": {
             "message": "Das Schloss ist vollst\u00e4ndig verriegelt. Entriegle es zuerst und nutze dann \u201eTeilverriegeln\u201c."
-        },
-        "model_not_determined_error": {
-            "message": "Das Modell des Switchbot {sensor_type} mit der Adresse {address} konnte anhand seiner Bluetooth-Advertisements nicht ermittelt werden; m\u00f6glicherweise ist ein aktiv scannender Bluetooth-Adapter oder -Proxy in Reichweite erforderlich: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "Dieser Dienst wird nur f\u00fcr SwitchBot Keypad-Vision-Ger\u00e4te unterst\u00fctzt."
         },
         "operation_error": {
             "message": "Beim Ausf\u00fchren der Aktion ist ein Fehler aufgetreten: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Befehl konnte nicht an den Ventilator gesendet werden."
         },
         "value_error": {
             "message": "Die Initialisierung des Switchbot-Ger\u00e4ts ist aufgrund falscher Konfigurationsparameter fehlgeschlagen: {error}"

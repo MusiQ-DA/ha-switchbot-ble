@@ -2,7 +2,7 @@
 
 Settings are read with ``570f4f <sub>`` and written with ``570f4e <sub> …``
 (the same sub-command and layout). Calibration steps follow the app; see
-docs/lockpro-calibration.md and docs/lock2-calibration.md.
+docs/locks.md.
 History: lock_history.py (records) and core/history.py (reading).
 """
 
@@ -13,6 +13,7 @@ import logging
 from typing import Any, ClassVar
 
 from ...core import history
+from ...core.device import code_of
 from ...core.errors import OperationError
 from . import lock_history
 from .lock_base import READ, WRITE, CalibratedLock
@@ -30,13 +31,6 @@ TIMERS = {"auto_lock": "0402", "force_auto_lock": "0403",
 
 type Parser = Callable[[bytes], dict[str, Any]]
 type Reader = tuple[str, int, Parser]  # sub-command, minimum reply length, parser
-
-
-def code_of(mapping: dict[int, str], value: str) -> int:
-    for code, name in mapping.items():
-        if name == value:
-            return code
-    raise ValueError(f"unknown option {value!r}")
 
 
 def timer(prefix: str) -> Parser:
@@ -80,15 +74,20 @@ class ExtendedLock(CalibratedLock):
     # --- settings ------------------------------------------------------------------------
 
     async def update_settings(self) -> dict[str, Any]:
-        """Read every setting; a read the firmware rejects is skipped."""
+        """Read every setting; a read the firmware rejects is skipped.
+
+        Each read is merged at once, so a later BLE error keeps what was read.
+        """
         settings: dict[str, Any] = {}
         for sub, min_length, parse in self.readers:
             try:
                 reply = await self.command(f"{READ}{sub}", f"reading {sub}", min_length=min_length)
-                settings |= parse(reply)
+                parsed = parse(reply)
             except (OperationError, IndexError, KeyError, ValueError) as err:
                 _LOGGER.debug("%s: %s", self.name, err)
-        self.merge(settings)
+                continue
+            self.merge(parsed)
+            settings |= parsed
         return settings
 
     async def write_setting(self, payload: str, updates: dict[str, Any]) -> None:

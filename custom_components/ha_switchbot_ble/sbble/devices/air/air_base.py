@@ -2,7 +2,8 @@
 
 * A changed ``sequence_number`` in the advertisement means the device did
   something: read the full state in the background (also once at startup).
-* After an operation the state is read again, as the app does.
+* An operation must be answered with 01, else it raises; afterwards the state
+  is read again, as the app does.
 * Settings commands accept the statuses 01 / 06 / 0e.
 
 ``Operated`` is a mixin for a ``Device`` / ``EncryptedDevice`` subclass.
@@ -10,15 +11,19 @@
 
 from __future__ import annotations
 
+from enum import Enum
 import logging
 from typing import Any
 
-from ...core.device import OK, as_bytes
+from ...core.device import OK
 from ...core.errors import OperationError
 
 _LOGGER = logging.getLogger(__name__)
 
-FAILED_READS = (b"\x07", b"\x00")  # the whole reply of a rejected read
+
+def mode_names(modes: type[Enum]) -> list[str]:
+    """The mode names of a mode enum, lower case, in its order."""
+    return [mode.name.lower() for mode in modes]
 
 
 class Operated:
@@ -26,29 +31,12 @@ class Operated:
 
     refresh_on_sequence = True
 
-    # --- state reads -----------------------------------------------------------------
-
-    async def _update_quietly(self) -> None:
-        """The state read after an operation; a failure is only logged."""
-        try:
-            await self.update()  # type: ignore[attr-defined]
-        except Exception as err:  # the operation itself succeeded
-            _LOGGER.debug("%s: state read failed: %r", self.name, err)  # type: ignore[attr-defined]
-
-    async def read(self, command: bytes | str, what: str, min_length: int = 1) -> bytes:
-        """A read; only a bare 07 / 00 reply (or a short one) is a failure."""
-        reply = await self.request(command)  # type: ignore[attr-defined]
-        if reply in FAILED_READS or len(reply) < min_length:
-            raise OperationError(f"{self.name}: {what} failed ({reply.hex() or 'empty'})")  # type: ignore[attr-defined]
-        return reply
-
     # --- operations -------------------------------------------------------------------------
 
-    async def operate(self, command: bytes | str, what: str) -> bool:
-        """Send an operation, read the state again; True when the device answered 01."""
-        reply = await self.command(as_bytes(command), what, ok=range(256))  # type: ignore[attr-defined]
-        await self._update_quietly()
-        return reply[0] == 0x01
+    async def operate(self, command: bytes | str, what: str) -> None:
+        """Send an operation (answered with 01), then read the state again."""
+        await self.command(command, what, ok=OK)  # type: ignore[attr-defined]
+        await self.update_quietly()  # type: ignore[attr-defined]
 
     async def setting(self, command: bytes | str, what: str, updates: dict[str, Any] | None = None
                       ) -> bytes:

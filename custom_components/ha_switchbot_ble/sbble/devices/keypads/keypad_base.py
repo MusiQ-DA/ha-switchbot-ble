@@ -25,13 +25,12 @@ import time
 from typing import Any
 
 from ...core import history
-from ...core.device import EncryptedDevice
+from ...core.device import SET_UTC, EncryptedDevice, code_of
 from ...core.errors import OperationError
 from . import keypad_history
 
 _LOGGER = logging.getLogger(__name__)
 
-SET_UTC = "57000501"
 SET_TIMEZONE = "57000502"
 SETTING = "570f5201"
 PASSCODE = "570f5202"
@@ -95,14 +94,10 @@ def _u32(value: float) -> str:
     return f"{int(value) & 0xFFFFFFFF:08x}"
 
 
-def _digits(code: str) -> bytes:
+def passcode_digits(code: str) -> bytes:
     if not PASSCODE_RE.fullmatch(code):
         raise ValueError("passcode must be 6-12 digits")
     return bytes(int(ch) for ch in code)
-
-
-def _code(mapping: dict[int, str], value: str) -> int:
-    return next(k for k, v in mapping.items() if v == value)
 
 
 class KeypadBase(EncryptedDevice):
@@ -135,15 +130,10 @@ class KeypadBase(EncryptedDevice):
         reply = await self.command("5702", "reading settings", min_length=5)
         return self.parse_basic_info(reply)
 
-    async def get_settings(self) -> dict[str, Any]:
-        info = await self.read_basic_info()
-        self.merge(info)
-        return info
-
     # --- settings ------------------------------------------------------------------------
 
     async def set_lock_button(self, mode: str, seconds: int | None = None) -> None:
-        payload = f"{_code(LOCK_BUTTON_MODES, mode):02x}"
+        payload = f"{code_of(LOCK_BUTTON_MODES, mode):02x}"
         updates: dict[str, Any] = {"lock_button_mode": mode}
         if mode == "timed":
             seconds = int(seconds if seconds is not None
@@ -176,7 +166,7 @@ class KeypadBase(EncryptedDevice):
                      else BACKLIGHT_LEVEL_DEFAULT[mode])
         sound = self.data.get("sound_enabled", True) if sound is None else sound
         await self.command(
-            f"{SETTING}04{_code(BACKLIGHT_MODES, mode):02x}{int(level) & 0xFF:02x}"
+            f"{SETTING}04{code_of(BACKLIGHT_MODES, mode):02x}{int(level) & 0xFF:02x}"
             f"{2 if sound else 1:02x}",
             "setting backlight and sound",
         )
@@ -219,13 +209,15 @@ class KeypadBase(EncryptedDevice):
         """
         if kind == "periodic":
             raise ValueError("use add_periodic_passcode for periodic codes")
-        digits = _digits(code)
+        digits = passcode_digits(code)
         start = int(time.time()) - 60 if start is None else int(start)
         end = NO_END if end is None else int(end)
         if end <= start:
             raise ValueError("end must be after start")
         head = bytes((0xFF if index is None else index, PASSCODE_TYPES[kind], len(digits)))
-        reply = await self.commands(packets(f"{PASSCODE}02", head + digits), "adding a passcode")
+        # not retried: a resent packet would start a second code on a new connection
+        reply = await self.commands(packets(f"{PASSCODE}02", head + digits), "adding a passcode",
+                                    retry=0)
         slot = index if index is not None else (reply[2] if len(reply) > 2 else None)
         if slot is None:
             raise OperationError(f"{self.name}: the keypad returned no slot")
@@ -241,7 +233,7 @@ class KeypadBase(EncryptedDevice):
                                     end: int | None = None) -> int:
         """Valid on ``weekdays`` (0 = Monday) between two times of day (keypad time,
         minutes after midnight; an end before the begin wraps past midnight)."""
-        digits = _digits(code)
+        digits = passcode_digits(code)
         if not (mask := weekday_mask(weekdays)):
             raise ValueError("select at least one weekday")
         if not (0 <= begin_minute < 1440 and 0 <= end_minute < 1440):
@@ -254,7 +246,8 @@ class KeypadBase(EncryptedDevice):
             + start.to_bytes(4, "big") + end.to_bytes(4, "big")
             + bytes((mask, begin_minute // 60, begin_minute % 60)) + duration.to_bytes(2, "big")
         )
-        reply = await self.commands(packets(f"{PASSCODE}01", payload), "adding a periodic passcode")
+        reply = await self.commands(packets(f"{PASSCODE}01", payload), "adding a periodic passcode",
+                                    retry=0)
         if len(reply) < 3:
             raise OperationError(f"{self.name}: the keypad returned no slot")
         return reply[2]
@@ -265,7 +258,7 @@ class KeypadBase(EncryptedDevice):
     async def nfc_start_enroll(self, kind: str = "permanent") -> int:
         """Enrollment mode; returns the temporary card slot."""
         reply = await self.command(f"{NFC}01{NFC_TYPES[kind]:02x}0201", "starting NFC enrollment",
-                                   min_length=2)
+                                   min_length=2, retry=0)
         return reply[1]
 
     async def nfc_enroll_status(self) -> str:

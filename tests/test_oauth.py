@@ -144,15 +144,34 @@ def _token(access: str | None = "tok") -> dict[str, Any]:
     return {"token": {"access_token": access, "expires_in": 3600}}
 
 
-def test_flow_signed_in_lists_devices_without_storing_the_token() -> None:
+def test_flow_signed_in_checks_the_token_without_storing_it() -> None:
     flow = _flow()
     flow._oauth_next = "select_device"
     with (patch.object(config_flow, "async_get_clientsession"),
-          patch.object(Account, "devices", AsyncMock(return_value={})) as fetch,
+          patch.object(Account, "check", AsyncMock()) as fetch,
           patch.object(flow, "async_step_select_device", AsyncMock(return_value="next"))):
         assert asyncio.run(flow.async_oauth_create_entry(_token())) == "next"
     fetch.assert_awaited_once()
     assert flow._token == "tok"
+
+
+@pytest.mark.parametrize(("status", "body", "error"), [
+    (200, {"statusCode": 190, "message": "wrong password"}, AuthenticationError),
+    (401, {}, AuthenticationError),
+    (200, {"statusCode": 100, "body": {}}, AuthenticationError),  # no token
+    (503, {}, AccountConnectionError),
+    (200, TimeoutError(), AccountConnectionError),
+])
+def test_login_errors(status: int, body: Any, error: type[Exception]) -> None:
+    """Only a refused login is an authentication error, not an outage."""
+    with pytest.raises(error):
+        asyncio.run(Account.login(_session(status, body), "user", "pass"))
+
+
+def test_login_returns_a_signed_in_account() -> None:
+    session = _session(200, {"statusCode": 100, "body": {"access_token": "tok"}})
+    account = asyncio.run(Account.login(session, "user", "pass"))
+    assert account._headers == {"authorization": "tok"}
 
 
 def test_flow_signed_in_fetches_the_encryption_key() -> None:
@@ -181,7 +200,7 @@ def test_flow_rejected_token_aborts() -> None:
     flow = _flow()
     flow._oauth_next = "select_device"
     with (patch.object(config_flow, "async_get_clientsession"),
-          patch.object(Account, "devices", AsyncMock(side_effect=AuthenticationError("no")))):
+          patch.object(Account, "check", AsyncMock(side_effect=AuthenticationError("no")))):
         result = asyncio.run(flow.async_oauth_create_entry(_token()))
     assert result["type"] == "abort" and result["reason"] == "oauth_unauthorized"
 
@@ -228,18 +247,11 @@ def test_curtain_track_4_is_added_like_a_lock() -> None:
 
 
 def test_candle_warmer_lamp_cloud_import_creates_an_entry() -> None:
-    """W1123000 in the account list is the Candle; the key fetched from the
-    account is confirmed with the status read and the entry is created."""
+    """The key fetched from the account is confirmed with the status read and
+    the entry is created."""
     from custom_components.ha_switchbot_ble.sbble.devices.lights.candle_warmer_lamp import (
         CandleWarmerLamp,
     )
-
-    account = Account(MagicMock(), "tok")
-    items = {"Items": [{"device_mac": "AABBCCDDEEFF",
-                        "device_detail": {"device_type": "W1123000"}}]}
-    with (patch.object(Account, "_region_host", AsyncMock(return_value="host")),
-          patch.object(Account, "_call", AsyncMock(return_value=items))):
-        assert asyncio.run(account.devices()) == {"AA:BB:CC:DD:EE:FF": Model.CANDLE_WARMER_LAMP}
 
     flow = _flow()
     flow._adv = Advertisement(BLE.address, Model.CANDLE_WARMER_LAMP, "Candle Warmer Lamp", {},

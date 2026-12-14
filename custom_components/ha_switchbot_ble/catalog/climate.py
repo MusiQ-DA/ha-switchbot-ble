@@ -8,8 +8,7 @@ from homeassistant.const import Platform, UnitOfTemperature, UnitOfTime
 from homeassistant.util import dt as dt_util
 
 from ..climate import SwitchBotClimateEntity
-from ..entity import ButtonDesc, NumberDesc, SelectDesc
-from ..number import PolledNumber
+from ..entity import ButtonDesc, NumberDesc
 from ..sbble import Model as M
 from ..sbble.devices.climate.radiator_thermostat import (
     CALIBRATION_RANGE,
@@ -20,7 +19,6 @@ from ..sbble.devices.climate.radiator_thermostat import (
 )
 from ..sbble.devices.sensors.meter_pro_base import MAX_TIME_OFFSET, MeterProBase
 from ..sbble.devices.sensors.meter_pro_co2 import MeterProCO2
-from ..select import PolledSelect
 from .base import (
     CONFIG,
     ModelSpec,
@@ -31,6 +29,7 @@ from .base import (
     main,
     problem,
     setting_number,
+    setting_select,
     setting_switch,
 )
 
@@ -51,28 +50,20 @@ SYNC_CLOCK = ButtonDesc(key="sync_datetime", translation_key="sync_datetime", ui
                         entity_category=CONFIG, add="always", press_fn=_sync_clock)
 
 
-async def _read_offset_minutes(device: MeterProCO2) -> int:
-    return round(await device.get_time_offset() / 60)
-
-
-async def _read_time_format(device: MeterProCO2) -> str:
-    return "12h" if (await device.get_datetime())["12h_mode"] else "24h"
+async def _read_display(device: MeterProCO2, _first: bool) -> None:
+    await device.read_display_settings()
 
 
 CO2_DISPLAY = (
-    NumberDesc(
-        key="display_time_offset", translation_key="display_time_offset",
-        uid="_display_time_offset", entity_category=CONFIG, add="always", cls=PolledNumber,
-        device_class=NumberDeviceClass.DURATION, native_unit_of_measurement=UnitOfTime.MINUTES,
-        native_min_value=-(MAX_TIME_OFFSET // 60), native_max_value=MAX_TIME_OFFSET // 60,
-        native_step=1.0, poll_fn=_read_offset_minutes,
-        set_fn=lambda d, v: d.set_time_offset(round(v) * 60),
+    setting_number(
+        "display_time_offset", -(MAX_TIME_OFFSET // 60), MAX_TIME_OFFSET // 60,
+        lambda d, v: d.set_time_offset(round(v) * 60), unit=UnitOfTime.MINUTES,
+        uid="_display_time_offset", entity_registry_enabled_default=False,
+        value_fn=lambda _d, v: None if v is None else round(v / 60),  # stored in seconds
     ),
-    SelectDesc(
-        key="time_format", translation_key="time_format", uid="_time_format",
-        entity_category=CONFIG, add="always", cls=PolledSelect, options=["12h", "24h"],
-        poll_fn=_read_time_format, set_fn=lambda d, v: d.set_time_display_format(v == "12h"),
-    ),
+    setting_select("time_format", ("12h", "24h"),
+                   lambda d, v: d.set_time_display_format(v == "12h"),
+                   uid="_time_format", entity_registry_enabled_default=False),
 )
 
 # --- Smart Radiator Thermostat (docs/radiator-thermostat.md) -----------------------
@@ -125,7 +116,8 @@ SPECS = (
     ModelSpec("indoor_outdoor_thermo_hygrometer", M.INDOOR_OUTDOOR_THERMO_HYGROMETER,
               connectable=False, passive=True),
     ModelSpec("meter_pro", M.METER_PRO, (SYNC_CLOCK,), connectable=False, passive=True),
-    ModelSpec("meter_pro_co2", M.METER_PRO_CO2, (SYNC_CLOCK, *CO2_DISPLAY), passive=True),
+    ModelSpec("meter_pro_co2", M.METER_PRO_CO2, (SYNC_CLOCK, *CO2_DISPLAY), passive=True,
+              refresh=_read_display),
     ModelSpec("hub2", M.HUB2),
     ModelSpec("hub3", M.HUB3, connectable=False, passive=True),
     ModelSpec("hubmini_matter", M.HUBMINI_MATTER, connectable=False, passive=True),

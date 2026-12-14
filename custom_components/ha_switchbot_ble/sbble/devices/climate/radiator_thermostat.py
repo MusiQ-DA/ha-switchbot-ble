@@ -12,7 +12,7 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import EncryptedDevice
+from ...core.device import OK, EncryptedDevice
 from ...core.errors import OperationError
 from ..air.air_base import Operated
 
@@ -133,12 +133,11 @@ def parse_basic_info(d: bytes) -> dict[str, Any]:
         "window_detection": bool(d[12] & 0x40),
         # the advertisement's key, so the read refreshes it (note 6)
         "target_temperature": target,
-        # the window bit is b15 bit 0; b14 is the target's low byte (note 1)
-        "door_open": bool(d[15] & 0x01) if len(d) > 15 else None,
+        "mode": mode,
     }
-    if mode is not None:
-        info["mode"] = mode
     if len(d) > 15:
+        # the window bit is b15 bit 0; b14 is the target's low byte (note 1)
+        info["door_open"] = bool(d[15] & 0x01)
         info["restarted"] = bool(d[15] & 0x02)
         info["mcu_updating"] = bool(d[15] & 0x04)
         info["mcu_version"] = d[15] >> 3
@@ -225,17 +224,18 @@ class RadiatorThermostat(Operated, EncryptedDevice):
 
     # --- operations -------------------------------------------------------------------------------
 
-    async def turn_on(self) -> bool:
-        return await self.operate("570101", "turning on")
+    async def turn_on(self) -> None:
+        await self.operate("570101", "turning on")
 
-    async def turn_off(self) -> bool:
-        return await self.operate("570100", "turning off")
+    async def turn_off(self) -> None:
+        await self.operate("570100", "turning off")
 
-    async def set_hvac_mode(self, hvac_mode: ClimateMode) -> bool:
+    async def set_hvac_mode(self, hvac_mode: ClimateMode) -> None:
         if hvac_mode == ClimateMode.OFF:
-            return await self.turn_off()
+            await self.turn_off()
+            return
         if self.is_on() is False:
-            await self.request("570101")
+            await self.command("570101", "turning on", ok=OK)
         # like the app: resume the previous mode (comfort when unknown)
         mode = self.preset_mode
         if mode not in ACTIVE_MODES:  # off (knob "OF") or unknown
@@ -243,18 +243,18 @@ class RadiatorThermostat(Operated, EncryptedDevice):
             mode = last if last in ACTIVE_MODES else "comfort"
         elif self._off_by_target():
             mode = "comfort"
-        return await self.operate(SET_MODE[mode], "setting the mode")
+        await self.operate(SET_MODE[mode], "setting the mode")
 
-    async def set_preset_mode(self, preset_mode: str) -> bool:
-        return await self.operate(SET_MODE[preset_mode], "setting the preset")
+    async def set_preset_mode(self, preset_mode: str) -> None:
+        await self.operate(SET_MODE[preset_mode], "setting the preset")
 
-    async def set_target_temperature(self, temperature: float) -> bool:
+    async def set_target_temperature(self, temperature: float) -> None:
         if self.preset_mode == "off":
             raise OperationError("Cannot set temperature when mode is OFF.")
         if self.preset_mode == "boost":
             raise OperationError("Boost mode defaults to max temperature.")
-        command = SET_TEMPERATURE[self.preset_mode].format(temp=int(temperature * 10))
-        return await self.operate(command, "setting the temperature")
+        command = SET_TEMPERATURE[self.preset_mode].format(temp=round(temperature * 10))
+        await self.operate(command, "setting the temperature")
 
     # --- settings -------------------------------------------------------------------------------------
 

@@ -260,28 +260,14 @@ The stored open and closed positions are kept; only the zero reference is re-lea
 6. Whether anything (e.g. a CCCD) must be written for notifications. The app's pages do not use them.
 7. The maximum timer count (3-bit field, ≤ 7; not limited explicitly by the app).
 
-## 8. Gap vs. our sbble code
+## 8. What ha_switchbot_ble does
 
-Files: `sbble/devices/covers/roller_shade.py`, `sbble/devices/covers/cover_base.py`, integration `cover.py`.
+As of 2026-11-25 (tested on mocks only):
 
-- **Move frames.** `roller_shade.py` sends two frames per move: `570F4701 0100 01 {pos}` (a `570F470101` variant the app never sends) and `570F4701 0500 {mode} {pos}`. The app sends only `570F4701 05 {src} {mode} {pos}`, with `src = 1`; our second frame uses `src = 0`. Suggest sending only `05 01 {mode} {pos}`.
-- **Stop.** Ours: `570F4701 000001` (resembles `570F470100` "forced stop"). App: `570F47010A01` (chain stop). Suggest switching to the app frame.
-- **State read.** `read_basic_info()` parses `5702` (`[4]` motion/calibrated, `[5]` position), which the app never uses for this model. The app reads `570F480411 00`: `[3]` battery, `[4]` direction + charging state, `[5]` motion + stop reason, `[6]` bit 7 calibrated + position. Our `5702` offsets are unproven.
-- **Advertisement.** `parse_roller_shade()` matches the app for motion (`mfr[7]` bits 1-2), calibrated (`mfr[8]` bit 7), position, light level and sequence. Missing:
-  - battery from `mfr[11]` (we use `sd[2]` only);
-  - chain length (`mfr[9]` low nibble);
-  - crash reason and motor stop reason (`mfr[10]`), so no **stuck** detection (stopped + reason 2/3, or `mfr[12]` bit 3);
-  - charging state and solar-panel presence (`mfr[12]` bits 5-7);
-  - the "connection allowed" flag (`mfr[7]` bit 0).
+Move `570F4701 05 01 {mode} {pos}`, stop `570F47010A01`, toggle `570F470106 01 01`, locate `570F47010C`; advertisement as in section 1 (motion from mfr[7], battery mfr[11], chain, crash / stop reason, stuck, charge, solar, "connection allowed"); state read `570F480411 00`, polled every 1 s after a move (max 5 min); clock sync once per connection; motor mode kept by Home Assistant (restored after restart); calibration 4A and route correction 4B steps in the library and panel backend (abort: exit, or stop for the route correction), wizard in the panel tab "Calibration" (also in demo mode).
 
-  We also infer opening/closing from position changes (`cover_base.py::_track`) instead of reading `mfr[7]` (1 = opening, 2 = closing).
-- **Motion polling.** After a move the app polls `570F480411 00` every 1 s until stopped (at most 5 min); we rely on advertisements plus one `update()`.
-- **Time sync.** The app sends `57000501 {UTC s}` on every control-page open; we never do, so device timers and light automations (UTC-based) may drift if we add them.
-- **Not implemented:** toggle (`570F470106`), locate (`570F47010C`), firmware/hardware and battery/solar reads (`570F480405`/`06`), timers, delay, light automations, logs, grouping (we treat each shade alone and ignore chain members other than idx 0), calibration wizard (4A), route correction (4B).
-- **Conventions match:** app 0 = open / 100 = closed, reversed for Home Assistant (`reverse = True` in `cover_base.py`); mode 0 performance / 1 quiet (`const.py`).
-- **No encryption needed**, consistent with our unencrypted `Device` base.
+## 9. Not implemented
 
-### Status 2026-11-25 (what ha_switchbot_ble does now)
+Chain members other than idx 0, timers, delay, light automations, logs, fabric cutting (dangerous).
 
-Done: move `570F4701 05 01 {mode} {pos}`, stop `570F47010A01`, toggle `570F470106 01 01`, locate `570F47010C`; advertisement as in section 1 (motion from mfr[7], battery mfr[11], chain, crash / stop reason, stuck, charge, solar, "connection allowed"); state read `570F480411 00`, polled every 1 s after a move (max 5 min); clock sync once per connection; motor mode kept by Home Assistant (restored after restart); calibration 4A and route correction 4B steps in the library and panel backend (abort: exit, or stop for the route correction), wizard in the panel tab "Calibration" (also in demo mode).
-Not done: chain members other than idx 0, timers, delay, light automations, logs, fabric cutting (dangerous). Still unproven **(?)**: toggle with source 1, the direction bit of `570F480406`.
+Still unproven **(?)**: toggle with source 1, the direction bit of `570F480406`.

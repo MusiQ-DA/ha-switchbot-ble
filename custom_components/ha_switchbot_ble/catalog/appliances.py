@@ -23,6 +23,7 @@ from ..light import (
     SwitchbotAirPurifierLightEntity,
     SwitchbotCirculatorFanProLightEntity,
 )
+from ..number import AssumedNumber
 from ..sbble import Model as M
 from ..sbble.devices.air.air_purifier_base import INDICATOR_MODES, OFF_TIMER_MAX_MINUTES
 from ..sbble.devices.air.evaporative_humidifier import PROTECTION_THRESHOLD_RANGE
@@ -60,6 +61,10 @@ def _set(method: str, *args, **kwargs):
     return lambda d, v: getattr(d, method)(*args, v, **kwargs)
 
 
+# the same setting on several models: one entity description, one name
+CHILD_LOCK_SETTING = setting_switch("child_lock", _set("set_child_lock"))
+KEY_TONE = setting_switch("beep_enabled", _set("set_beep"), translation_key="sound_enabled")
+
 # --- air purifiers ----------------------------------------------------------------
 
 CHILD_LOCK = _toggle("child_lock", lambda d: d.is_child_lock_on(),
@@ -69,12 +74,10 @@ PURIFIER = (
     main(Platform.FAN, SwitchBotAirPurifierEntity),
     main(Platform.LIGHT, SwitchbotAirPurifierLightEntity),
     CHILD_LOCK,
-    ButtonDesc(key="light_sensor", translation_key="light_sensor", uid="_light_sensor",
-               add="always", press_fn=lambda d: d.open_light_sensitive_switch()),
     ButtonDesc(key="reset_filter_usage", translation_key="reset_filter_usage",
                uid="_reset_filter_usage", entity_category=CONFIG, add="always",
                press_fn=lambda d: d.reset_filter_usage()),
-    setting_switch("beep_enabled", _set("set_beep")),
+    KEY_TONE,
     setting_select("indicator_mode", INDICATOR_MODES.values(), _set("set_indicator_mode")),
     setting_number("off_timer", 0, OFF_TIMER_MAX_MINUTES, lambda d, v: d.set_off_timer(int(v)),
                    unit=UnitOfTime.MINUTES, entity_category=None),
@@ -84,7 +87,6 @@ PURIFIER = (
         problem("pm25_sensor_fault"),
         problem("fan_fault"),
         binary("dnd_active", on=False),
-        duration("off_timer_remaining", UnitOfTime.SECONDS),
     ),
 )
 TABLE = _toggle("wireless_charging", lambda d: d.is_wireless_charging_on(),
@@ -104,7 +106,7 @@ NIGHT_LIGHT = SelectDesc(
     value_fn=lambda d, _: NIGHT_LIGHT_FROM_STATE.get(d.get_night_light_state()),
     set_fn=lambda d, v: d.set_night_light(NIGHT_LIGHT_TO_STATE[v]),
 )
-FAN_CHARGING = dynamic(charging("charging"))
+FAN_CHARGING = dynamic(charging(uid="-charging"))  # released as "charging"
 
 
 def _oscillation(axis: str) -> SwitchDesc:
@@ -118,7 +120,7 @@ def _oscillation_angle(axis: str) -> NumberDesc:
     """The fan does not report the angle: the last set value is kept."""
     return NumberDesc(key=f"{axis}_oscillation_angle", translation_key=f"{axis}_oscillation_angle",
                       uid="_{key}", entity_category=CONFIG, add="always", assumed=True,
-                      native_min_value=30, native_max_value=90, native_step=30,
+                      native_min_value=30, native_max_value=90, native_step=30, cls=AssumedNumber,
                       set_fn=lambda d, v: getattr(d, f"set_{axis}_oscillation_angle")(int(v)))
 
 STANDING_FAN = (
@@ -127,9 +129,9 @@ STANDING_FAN = (
     *FAN_CHARGING,
     *(_oscillation(axis) for axis in ("horizontal", "vertical")),
     *(_oscillation_angle(axis) for axis in ("horizontal", "vertical")),
-    setting_switch("child_lock", _set("set_child_lock")),
+    CHILD_LOCK_SETTING,
     setting_switch("display", _set("set_display")),
-    setting_switch("sound", _set("set_sound")),
+    setting_switch("sound", _set("set_sound"), translation_key="sound_enabled"),
     setting_switch("auto_recenter", _set("set_auto_recenter")),
 )
 
@@ -139,9 +141,9 @@ FAN_PRO = (
     *FAN_CHARGING,
     _toggle("vertical_oscillation", lambda d: d.get_vertical_oscillating_state(),
             lambda d: d.set_vertical_oscillation(True), lambda d: d.set_vertical_oscillation(False)),
-    setting_switch("child_lock", _set("set_child_lock")),
-    setting_switch("beep_enabled", _set("set_beep")),
-    setting_switch("indicator_light", _set("set_indicator_light")),
+    CHILD_LOCK_SETTING,
+    KEY_TONE,
+    setting_switch("indicator_light", _set("set_indicator_light"), translation_key="led_enabled"),
     setting_switch("horizontal_recenter", lambda d, v: d.set_power_off_recenter(horizontal=v)),
     setting_switch("vertical_recenter", lambda d, v: d.set_power_off_recenter(vertical=v)),
     *dynamic(*(
@@ -164,10 +166,10 @@ def _dnd(edge: str) -> TimeDesc:
 
 EVAPORATIVE_HUMIDIFIER = (
     main(Platform.HUMIDIFIER, SwitchBotEvaporativeHumidifier),
-    setting_switch("child_lock", _set("set_child_lock")),
+    CHILD_LOCK_SETTING,
     setting_switch("over_humidify_protection",
                    lambda d, v: d.set_over_humidify_protection(enabled=v)),
-    setting_switch("prompt_sound", _set("set_prompt_sound")),
+    setting_switch("prompt_sound", _set("set_prompt_sound"), translation_key="sound_enabled"),
     setting_switch("alarm_sound", _set("set_alarm_sound")),
     setting_switch("dnd_enabled", lambda d, v: d.set_dnd(enabled=v)),
     setting_number("over_humidify_threshold", *PROTECTION_THRESHOLD_RANGE,

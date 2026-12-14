@@ -12,7 +12,6 @@ export const pl: Strings = {
     add: "Dodaj",
     reset: "Wyzeruj",
     read: "Odczytaj",
-    load: "Wczytaj",
     reload: "Odśwież",
     yes: "tak",
     no: "nie",

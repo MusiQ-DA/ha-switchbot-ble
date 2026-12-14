@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, ClassVar
 
-from ...core.device import EncryptedDevice
+from ...core.device import EncryptedDevice, code_of
 from ...core.errors import OperationError
 from .air_base import Operated
 
@@ -23,10 +23,6 @@ class AirPurifierMode(Enum):
     AUTO = 4
     SLEEP = 5
     PET = 6
-
-    @classmethod
-    def get_modes(cls) -> list[str]:
-        return [mode.name.lower() for mode in cls]
 
 
 class AirQualityLevel(Enum):
@@ -139,9 +135,9 @@ class AirPurifierBase(Operated, EncryptedDevice):
         return self._rgb
 
     async def read_basic_info(self) -> dict[str, Any]:
-        replies = [await self.command(c, f"reading {c}", ok={1})
-                   for c in (READ_STATUS, READ_LED_SETTINGS, READ_LED_STATUS)]
-        data, led, led_status = replies
+        data = await self.command(READ_STATUS, "reading the status", ok={1}, min_length=16)
+        led = await self.command(READ_LED_SETTINGS, "reading the light", ok={1}, min_length=6)
+        led_status = await self.command(READ_LED_STATUS, "reading the indicator", ok={1})
         self._rgb = (led[2], led[3], led[4])
         speed = data[6] & 0x7F
         info: dict[str, Any] = {
@@ -152,14 +148,12 @@ class AirPurifierBase(Operated, EncryptedDevice):
             "speed": speed,
             "firmware": data[15] / 10.0,
             "brightness": led[5],
+            **faults(data[5]),
+            "dnd_active": bool(data[5] & 0x10),
+            "off_timer_remaining": int.from_bytes(data[9:12], "big") & 0x1FFFFF,
         }
         if self.wireless_charging:
             info["wireless_charging"] = bool(data[2] & 0x40)
-        if len(data) > 5:
-            info |= faults(data[5])
-            info["dnd_active"] = bool(data[5] & 0x10)
-        if len(data) > 11:
-            info["off_timer_remaining"] = int.from_bytes(data[9:12], "big") & 0x1FFFFF
         if len(led_status) > 1:
             info["indicator_mode"] = INDICATOR_MODES.get(led_status[1] & 0x03)
         if self.pm25:
@@ -168,88 +162,73 @@ class AirPurifierBase(Operated, EncryptedDevice):
 
     # --- operations ------------------------------------------------------------------
 
-    async def turn_on(self) -> bool:
-        return await self.operate(f"{HEAD}010100", "turning on")
+    async def turn_on(self) -> None:
+        await self.operate(f"{HEAD}010100", "turning on")
 
-    async def turn_off(self) -> bool:
-        return await self.operate(f"{HEAD}010000", "turning off")
+    async def turn_off(self) -> None:
+        await self.operate(f"{HEAD}010000", "turning off")
 
-    async def set_preset_mode(self, preset_mode: str) -> bool:
-        return await self.operate(SET_MODE[preset_mode], "setting the mode")
+    async def set_preset_mode(self, preset_mode: str) -> None:
+        await self.operate(SET_MODE[preset_mode], "setting the mode")
 
-    async def set_percentage(self, percentage: int) -> bool:
+    async def set_percentage(self, percentage: int) -> None:
         if not 0 <= percentage <= 100:
             raise ValueError("Percentage must be between 0 and 100")
         if self.get_current_mode() not in LEVEL_MODES:
             raise ValueError("Percentage can only be set in LEVEL modes.")
-        return await self.operate(f"{HEAD}02{percentage:02x}", "setting the speed")
+        await self.operate(f"{HEAD}02{percentage:02x}", "setting the speed")
 
-    async def open_child_lock(self) -> bool:
-        return await self.operate(f"{HEAD}0301", "child lock on")
+    async def open_child_lock(self) -> None:
+        await self.operate(f"{HEAD}0301", "child lock on")
 
-    async def close_child_lock(self) -> bool:
-        return await self.operate(f"{HEAD}0300", "child lock off")
+    async def close_child_lock(self) -> None:
+        await self.operate(f"{HEAD}0300", "child lock off")
 
-    async def open_wireless_charging(self) -> bool:
-        self._require_table()
-        return await self.operate(f"{HEAD}0d01", "wireless charging on")
+    async def open_wireless_charging(self) -> None:
+        await self.operate(f"{HEAD}0d01", "wireless charging on")
 
-    async def close_wireless_charging(self) -> bool:
-        self._require_table()
-        return await self.operate(f"{HEAD}0d00", "wireless charging off")
-
-    def _require_table(self) -> None:
-        if not self.wireless_charging:
-            raise OperationError(
-                f"Wireless charging is only available on table versions (current model={self.model})"
-            )
+    async def close_wireless_charging(self) -> None:
+        await self.operate(f"{HEAD}0d00", "wireless charging off")
 
     # --- light ---------------------------------------------------------------------------
 
-    async def set_brightness(self, brightness: int) -> bool:
+    async def set_brightness(self, brightness: int) -> None:
         _check_brightness(brightness)
         r, g, b = self._rgb or (0, 0, 0)
-        return await self.operate(f"{HEAD}0501{r:02X}{g:02X}{b:02X}{brightness:02X}",
-                                  "setting the brightness")
+        await self.operate(f"{HEAD}0501{r:02X}{g:02X}{b:02X}{brightness:02X}",
+                           "setting the brightness")
 
-    async def set_rgb(self, brightness: int, r: int, g: int, b: int) -> bool:
+    async def set_rgb(self, brightness: int, r: int, g: int, b: int) -> None:
         """Note the order: RGB, then brightness."""
         _check_brightness(brightness)
         for name, value in (("r", r), ("g", g), ("b", b)):
             if not 0 <= value <= 255:
                 raise ValueError(f"{name} must be between 0 and 255")
-        return await self.operate(f"{HEAD}0501{r:02X}{g:02X}{b:02X}{brightness:02X}",
-                                  "setting the colour")
+        await self.operate(f"{HEAD}0501{r:02X}{g:02X}{b:02X}{brightness:02X}",
+                           "setting the colour")
 
-    async def turn_led_on(self) -> bool:
-        return await self.operate(f"{HEAD}0701", "light on")
+    async def turn_led_on(self) -> None:
+        await self.operate(f"{HEAD}0701", "light on")
+        self.merge({"indicator_mode": "on"})
 
-    async def turn_led_off(self) -> bool:
-        return await self.operate(f"{HEAD}0700", "light off")
+    async def turn_led_off(self) -> None:
+        await self.operate(f"{HEAD}0700", "light off")
+        self.merge({"indicator_mode": "off"})
 
-    async def open_light_sensitive_switch(self) -> bool:
+    async def open_light_sensitive_switch(self) -> None:
         """The light follows the ambient light sensor."""
-        return await self.operate(f"{HEAD}0702", "light sensor on")
+        await self.operate(f"{HEAD}0702", "light sensor on")
 
     # --- filter and settings ----------------------------------------------------------------
 
-    async def reset_filter_usage(self) -> bool:
-        """Reset the filter hours (sent once, no retry); True only after reading back zero."""
-        reply = await self.request(RESET_FILTER_USAGE, retry=0)
-        if not reply or reply[0] != 0x01:
-            raise OperationError("Filter usage reset was rejected")
-        reply = await self.request(READ_FILTER_USAGE)
-        if len(reply) < 3:
-            raise OperationError("Reset was sent, but filter usage could not be verified. "
-                                 "Check the device before retrying")
-        if reply[0] != 0x01:
-            raise OperationError("Filter usage read was rejected")
-        hours = int.from_bytes(reply[1:3], "big")
-        if hours:
-            raise OperationError(f"Reset was sent, but the device still reports {hours} used "
-                                 "hours. Check the device before retrying")
+    async def reset_filter_usage(self) -> None:
+        """Reset the filter hours, then read them back: they must be zero."""
+        await self.command(RESET_FILTER_USAGE, "resetting the filter usage", ok={1})
+        reply = await self.command(READ_FILTER_USAGE, "reading the filter usage", ok={1},
+                                   min_length=3)
+        if hours := int.from_bytes(reply[1:3], "big"):
+            raise OperationError(f"{self.name}: the filter still reports {hours} used hours")
         self.merge({"filter element working time": 0})
-        return True
 
     async def get_extra_settings(self) -> dict[str, Any]:
         """Beep and off-timer."""
@@ -274,7 +253,7 @@ class AirPurifierBase(Operated, EncryptedDevice):
 
     async def set_indicator_mode(self, mode: str) -> None:
         """Indicator light: off, on or auto (ambient light sensor)."""
-        code = next(k for k, v in INDICATOR_MODES.items() if v == mode)
+        code = code_of(INDICATOR_MODES, mode)
         await self.setting(f"{SET_INDICATOR}{code:02x}", "setting the indicator light",
                            {"indicator_mode": mode})
 

@@ -11,6 +11,7 @@ from homeassistant.components.number import NumberDeviceClass, NumberMode
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 from homeassistant.const import EntityCategory, Platform, UnitOfRatio, UnitOfTime
 
+from ..button import refresh_button
 from ..entity import (
     BinaryDesc,
     CatalogItem,
@@ -41,16 +42,30 @@ class ModelSpec:
     passive: bool = False  # also usable from passive advertisements
     refresh: RefreshFn | None = None  # settings read after startup and every 6 h
     refresh_delay: int = 60
+    # unique_id suffix of the "Refresh settings" button every model with ``refresh`` gets
+    refresh_uid: str = "-refresh_settings"
     channels: int = 1
     options: tuple[str, ...] = ()  # extra options in the options flow
+    panel_kind: str | None = None  # the panel's device group, when not derived
     _items: dict[Platform, list[CatalogItem]] = field(
         default_factory=dict, init=False, compare=False, repr=False
     )
 
     def bind(self, common: Iterable[CatalogItem]) -> None:
-        """Merge the common entities with the model's own (the model's win)."""
-        merged: dict[tuple[Platform, str], CatalogItem] = {}
-        for item in (*common, *self.entities):
+        """Merge the common entities with the model's own.
+
+        A model's own entity replaces the common one with the same key on any
+        platform: a setting the model writes is not also shown read-only.
+        """
+        own = list(self.entities)
+        if self.refresh is not None:
+            refresh = self.refresh
+            own.append(refresh_button(self.refresh_uid, lambda dev: refresh(dev, False)))
+        own_keys = {item.key for item in own}
+        merged: dict[tuple[Platform, str], CatalogItem] = {
+            (item.platform, item.key): item for item in common if item.key not in own_keys
+        }
+        for item in own:
             merged[(item.platform, item.key)] = item
         for (platform, _), item in merged.items():
             self._items.setdefault(platform, []).append(item)
@@ -144,8 +159,8 @@ def problem(key: str, *, cat: EntityCategory | None = DIAG, on: bool = True) -> 
     return binary(key, BinarySensorDeviceClass.PROBLEM, cat=cat, on=on)
 
 
-def charging(key: str = "battery_charging") -> BinaryDesc:
-    return binary(key, BinarySensorDeviceClass.BATTERY_CHARGING, tk=None)
+def charging(key: str = "battery_charging", **kw: Any) -> BinaryDesc:
+    return binary(key, BinarySensorDeviceClass.BATTERY_CHARGING, tk=None, **kw)
 
 
 # --- settings written over Bluetooth (created when the device reports them) -----
@@ -157,13 +172,15 @@ def _bool(_device: Any, value: Any) -> bool | None:
 
 def setting_switch(key: str, set_fn: SetFn, **kw: Any) -> SwitchDesc:
     kw.setdefault("entity_category", CONFIG)
-    return SwitchDesc(key=key, translation_key=key, add="dynamic",
+    kw.setdefault("translation_key", key)
+    return SwitchDesc(key=key, add="dynamic",
                       value_fn=_bool, set_fn=set_fn, **kw)
 
 
 def setting_select(key: str, options: Iterable[str], set_fn: SetFn, **kw: Any) -> SelectDesc:
-    return SelectDesc(key=key, translation_key=key, entity_category=CONFIG,
-                      add="dynamic", options=list(options), set_fn=set_fn, **kw)
+    kw.setdefault("entity_category", CONFIG)
+    kw.setdefault("translation_key", key)
+    return SelectDesc(key=key, add="dynamic", options=list(options), set_fn=set_fn, **kw)
 
 
 def setting_number(key: str, lo: float, hi: float, set_fn: SetFn, *,
@@ -172,7 +189,8 @@ def setting_number(key: str, lo: float, hi: float, set_fn: SetFn, *,
                    step: float = 1, mode: NumberMode = NumberMode.BOX,
                    **kw: Any) -> NumberDesc:
     kw.setdefault("entity_category", CONFIG)
-    return NumberDesc(key=key, translation_key=key, add="dynamic",
+    kw.setdefault("translation_key", key)
+    return NumberDesc(key=key, add="dynamic",
                       native_min_value=lo, native_max_value=hi, native_step=step,
                       native_unit_of_measurement=unit, device_class=device_class,
                       mode=mode, set_fn=set_fn, **kw)

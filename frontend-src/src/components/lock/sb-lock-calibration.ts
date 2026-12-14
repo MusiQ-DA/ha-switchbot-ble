@@ -1,5 +1,5 @@
 import { css, html, nothing } from "lit";
-import { property, state } from "lit/decorators.js";
+import { state } from "lit/decorators.js";
 import {
   mdiAlertOutline,
   mdiAutoFix,
@@ -10,11 +10,12 @@ import {
   mdiRotateRight,
 } from "@mdi/js";
 
-import { lockAction, subscribeLockStatus, unsubscribeLater } from "../../api";
-import { SbElement, errorMessage, safeElement } from "../../base";
+import { lockAction, subscribeLockStatus } from "../../api";
+import { errorMessage, safeElement } from "../../base";
 import { localizeList, type StringKey } from "../../localize";
 import { sharedStyles } from "../../styles";
 import type { LockStatus, SwitchbotDevice, Unsubscribe } from "../../types";
+import { SbCalibrationBase } from "../calibration-base";
 import "../sb-icon";
 import { artStyles, blockArt, dialArt, doorArt, latchTypeArt, lockSceneArt, resultArt } from "./lock-art";
 import {
@@ -30,7 +31,6 @@ import {
   type CalibrationHost,
   type Choice,
   type Flow,
-  type LockDemoAction,
   type LockKind,
   type Mode,
   type StepDef,
@@ -49,10 +49,6 @@ const MODE_ICONS: Record<Mode, string> = {
 const START_RETRY_MS = 3000; // app: enter calibration again every 3 s until it succeeds
 const START_TRIES = 10;
 
-interface Waiter {
-  check(st?: LockStatus): void;
-}
-
 class BlockedError extends Error {
   blocked = true;
 }
@@ -61,14 +57,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** "Calibration" section of a lock: live status, mode choice and the step wizard. */
 @safeElement("sb-lock-calibration")
-export class SbLockCalibration extends SbElement implements CalibrationHost {
-  @property({ attribute: false }) device!: SwitchbotDevice;
+export class SbLockCalibration extends SbCalibrationBase<LockStatus> implements CalibrationHost {
+  protected readonly demoKind = "lock";
 
-  @state() status?: LockStatus;
   @state() private _mode?: Mode;
   @state() private _step?: string;
   @state() private _busy?: string;
-  @state() private _error?: string;
   @state() private _blocked = false;
   @state() private _checked = false;
   /** shown on the home screen after "Check the installation" */
@@ -76,44 +70,32 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
 
   ctx: CalibrationContext = { askLatch: false, nightLatch: false };
   started = false;
-  private _waiters: Waiter[] = [];
-  private _sub?: Promise<Unsubscribe>;
   private _flows?: Record<Mode, Flow>;
 
+  /** the lock model; render() shows nothing for a device that is not a calibratable lock */
   get model(): LockKind {
-    return lockKind(this.device.model);
+    return lockKind(this.device.type)!;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    if (this.hass && !this._sub) this._subscribe();
+  protected subscribeStatus(cb: (status: LockStatus) => void): Promise<Unsubscribe> {
+    return subscribeLockStatus(this.hass, this.device.entry_id, (msg) => cb(msg.status));
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    // leaving mid-calibration: tell the lock now; the backend does it as well when the
-    // last watcher goes (recover restores the previous calibration, half_lock_complete ends half-lock)
-    if (this.started) {
-      this.started = false;
-      lockAction(this.hass, this.device.entry_id, "leave").catch(() => undefined);
-    }
-    unsubscribeLater(this._sub);
-    this._sub = undefined;
-    this._waiters = [];
+  /**
+   * Leaving mid-calibration: tell the lock now; the backend does it as well when the
+   * last watcher goes (recover restores the previous calibration, half_lock_complete ends half-lock).
+   */
+  protected override leaveDevice(device: SwitchbotDevice): void {
+    if (!this.started) return;
+    this.started = false;
+    lockAction(this.hass, device.entry_id, "leave").catch(() => undefined);
   }
 
-  protected override firstUpdated(): void {
-    if (!this._sub) this._subscribe();
-  }
-
-  private _subscribe() {
-    this._sub = subscribeLockStatus(this.hass, this.device.entry_id, (msg) => this._onStatus(msg.status));
-    this._sub.catch((err) => (this._error = errorMessage(err)));
-  }
-
-  private _onStatus(status: LockStatus) {
-    this.status = status;
-    for (const w of [...this._waiters]) w.check(status);
+  protected resetWizard(): void {
+    this._home_();
+    this._notice = undefined;
+    this._flows = undefined;
+    this.ctx = { askLatch: false, nightLatch: false };
   }
 
   /* ---------------- CalibrationHost */
@@ -124,7 +106,7 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
 
   async act(action: string, extra: Record<string, unknown> = {}): Promise<void> {
     const res = await lockAction(this.hass, this.device.entry_id, action, extra);
-    if (res?.status) this._onStatus(res.status);
+    if (res?.status) this.onStatus(res.status);
     if (!res?.success) throw new Error(this.t("lock.err_command"));
   }
 
@@ -151,37 +133,18 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
     timeoutMs: number,
     { blockedEnds = false, resolveOnTimeout = false } = {},
   ): Promise<LockStatus> {
-    return new Promise((resolve, reject) => {
-      const done = () => {
-        clearTimeout(timer);
-        this._waiters = this._waiters.filter((w) => w !== waiter);
-      };
-      // a jam the lock still reports from before the wait does not count
-      let armed = false;
-      const waiter: Waiter = {
-        check: (st) => {
-          if (!st) return;
-          const blocked = st.lock_state !== null && BLOCKED.has(st.lock_state);
-          if (!blocked) armed = true;
-          if (blocked && !blockedEnds) {
-            if (armed) {
-              done();
-              reject(new BlockedError(this.t("lock.err_blocked")));
-            }
-          } else if (predicate(st)) {
-            done();
-            resolve(st);
-          }
-        },
-      };
-      const timer = setTimeout(() => {
-        done();
-        if (resolveOnTimeout) resolve(this.status!);
-        else reject(new Error(this.t("lock.err_timeout")));
-      }, timeoutMs);
-      this._waiters.push(waiter);
-      waiter.check(this.status);
-    });
+    // a jam the lock still reports from before the wait does not count
+    let armed = false;
+    return this.waitStatus(
+      (st) => {
+        const blocked = st.lock_state !== null && BLOCKED.has(st.lock_state);
+        if (!blocked) armed = true;
+        if (blocked && !blockedEnds) return armed ? new BlockedError(this.t("lock.err_blocked")) : undefined;
+        return predicate(st) ? st : undefined;
+      },
+      timeoutMs,
+      () => (resolveOnTimeout ? this.status! : new Error(this.t("lock.err_timeout"))),
+    );
   }
 
   /** A move into ``state``: the state the lock is in when the wait starts does not count. */
@@ -302,7 +265,7 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
   }
 
   private async _leave() {
-    this._waiters = [];
+    this.dropWaiters();
     if (!this.started) return;
     this.busy("lock.cancelling");
     this.started = false;
@@ -324,7 +287,7 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
     const mode = this._mode!;
     if (this.flows[mode].recalibrateCommits && this.started) {
       this.busy("lock.saving");
-      this._waiters = [];
+      this.dropWaiters();
       this.started = false;
       await this.act("notify_off").catch(() => undefined);
       await this.act("complete").catch(() => undefined);
@@ -349,6 +312,7 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
   /* ---------------- rendering */
 
   protected override render() {
+    if (!lockKind(this.device.type)) return nothing;
     return html`${this._live()} ${this._mode ? this._wizard() : this._home()}
       ${!this._mode && this._error ? html`<div class="alert error"><div class="text">${this._error}</div></div>` : nothing}`;
   }
@@ -458,7 +422,7 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
         ${this.status?.self_adjusting
           ? html`<div class="alert warning"><sb-icon .path=${mdiAlertOutline}></sb-icon><div class="text">${this.t(this.model === "lock_lite" ? "lock.emergency_power" : "lock.self_adjusting")}</div></div>`
           : nothing}
-        ${demo.length && (this.hass as any)?.sbDemoLockEvent && !this._busy ? this._demoActions(demo) : nothing}
+        ${demo.length && this.demoMode && !this._busy ? this.demoActions(demo) : nothing}
         ${this._busy ? html`<div class="busy"><span class="spinner"></span>${this._busy}</div>` : nothing}
         ${this._error
           ? html`<div class="alert error"><sb-icon .path=${mdiAlertOutline}></sb-icon><div class="text">${this._error}</div></div>`
@@ -496,16 +460,6 @@ export class SbLockCalibration extends SbElement implements CalibrationHost {
         <button class="btn filled" data-act="recalibrate" @click=${() => this._recalibrate()}>${this.t("lock.recalibrate")}</button>
       </div>
     </section>`;
-  }
-
-  private _demoActions(actions: LockDemoAction[]) {
-    return html`<div class="demo-acts">
-      <span>${this.t("lock.demo_hint")}</span>
-      ${actions.map(
-        (a) => html`<button class="btn outlined" data-demo-step=${a}
-          @click=${() => (this.hass as any).sbDemoLockEvent(this.device.entry_id, a)}>${this.t(`demo.lock.${a}` as StringKey)}</button>`,
-      )}
-    </div>`;
   }
 
   private _stepLabel() {

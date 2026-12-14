@@ -10,7 +10,6 @@ export const en = {
     add: "Add",
     reset: "Reset",
     read: "Read",
-    load: "Load",
     reload: "Reload",
     yes: "yes",
     no: "no",

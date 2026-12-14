@@ -1,6 +1,6 @@
 """Lock Lite: the first-generation lock without door sensor.
 
-Calibration: docs/lock-calibration.md.
+Calibration: docs/locks.md.
 """
 
 from __future__ import annotations

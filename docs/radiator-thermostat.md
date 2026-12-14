@@ -14,7 +14,7 @@ Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10. Nothing w
 |---|---|
 | Cloud type | `W1128000` (`WoTRV`) |
 | BLE adv id (mfr 2409) | `00 11 36 40` (= 1128000) and `01 11 36 40` in sbble. The app's own device-type table only has `00113640`. What the leading `01` means is not known (pairing mode?) **(?)** |
-| sbble | `RadiatorThermostat`; cloud type `W1128000` is in `CLOUD_MODELS` |
+| sbble | `RadiatorThermostat` |
 | Transport | All commands are sent encrypted. When the phone does not see the TRV over BLE, the app sends the same commands via the cloud (through a hub). |
 | Firmware gates | The app compares the raw `5702` b2 (BLE version, integer): **≥ 4** temperature-source menu; **≥ 12** valve bit; **≥ 13** 0.5 °C steps and response time; **≥ 18** new schedule format (`7810`/`7911`) and Hub 2 / Hub 3 as temperature source. OTA: b2 < 10 uses one firmware package; b2 ≥ 10 picks one of two packages by MCU version parity. |
 

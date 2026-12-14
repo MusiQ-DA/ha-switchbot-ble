@@ -44,14 +44,14 @@ BASIC = bytes.fromhex("01 5a 45 32 00 00 00 00 03 11 0a 00 01")
 def test_bot_basic_info(reply: bytes) -> None:
     bot = Bot(BLE)
     bot.request = AsyncMock(return_value=reply)
-    check(asyncio.run(bot.read_basic_info()))
+    check(_run_async(bot.read_basic_info()))
 
 
 @pytest.mark.parametrize("reply", [BASIC, b"\x07"])
 def test_universal_remote_basic_info(reply: bytes) -> None:
     remote = UniversalRemote(BLE)
     remote.request = AsyncMock(return_value=reply)
-    check(asyncio.run(remote.read_basic_info()))
+    check(_run_async(remote.read_basic_info()))
 
 
 @pytest.mark.parametrize("method", ["press", "turn_on", "turn_off"])
@@ -61,6 +61,7 @@ def test_bot_commands(method: str, reply: bytes) -> None:
     bot.request = AsyncMock(return_value=reply)
     bot.update = AsyncMock()
     result = _run_async(getattr(bot, method)())
+    assert all(call.kwargs == {"retry": 0} for call in bot.request.call_args_list)
     check({"result": result, "sent": sent(bot.request), "updates": bot.update.await_count})
     if result[0] == "ok" and method != "press":
         assert bot.is_on() is (method == "turn_on")

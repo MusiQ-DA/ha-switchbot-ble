@@ -43,7 +43,7 @@ def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "entry_id": entry.entry_id,
         "name": coordinator.device_name,
         "model": coordinator.model.value,
-        "available": bool(getattr(coordinator, "available", True)),
+        "available": coordinator.available,
         "state": {k: data[k] for k in PUBLIC_KEYS if k in data},
         "passcodes": store.section(entry.entry_id, "passcodes"),
         "cards": store.section(entry.entry_id, "cards"),

@@ -7,7 +7,6 @@ Status ``570f4481`` (the advertisement carries bytes 1-10 of it), commands
 from __future__ import annotations
 
 from enum import Enum
-import logging
 from typing import Any
 
 from ...core.advertisement import device
@@ -15,8 +14,6 @@ from ...core.const import Model
 from ...core.device import EncryptedDevice
 from ...core.errors import OperationError
 from .air_base import Operated
-
-_LOGGER = logging.getLogger(__name__)
 
 
 class HumidifierMode(Enum):
@@ -28,10 +25,6 @@ class HumidifierMode(Enum):
     SLEEP = 6
     AUTO = 7
     DRYING_FILTER = 8
-
-    @classmethod
-    def get_modes(cls) -> list[str]:
-        return [mode.name.lower() for mode in cls]
 
 
 class HumidifierWaterLevel(Enum):
@@ -187,22 +180,22 @@ class EvaporativeHumidifier(Operated, EncryptedDevice):
 
     # --- operations --------------------------------------------------------------------------
 
-    async def turn_on(self) -> bool:
-        return await self.operate(TURN_ON, "turning on")
+    async def turn_on(self) -> None:
+        await self.operate(TURN_ON, "turning on")
 
-    async def turn_off(self) -> bool:
-        return await self.operate(TURN_OFF, "turning off")
+    async def turn_off(self) -> None:
+        await self.operate(TURN_OFF, "turning off")
 
-    async def set_target_humidity(self, target_humidity: int) -> bool:
+    async def set_target_humidity(self, target_humidity: int) -> None:
         self._check_water()
         if self.get_mode() not in TARGET_HUMIDITY_MODES:
             raise OperationError("Target humidity can only be set in target humidity mode or sleep mode")
-        return await self.operate(
+        await self.operate(
             f"{SET_MODE}{MODE_COMMANDS[self.get_mode()]}{target_humidity:02x}",
             "setting the target humidity",
         )
 
-    async def set_mode(self, mode: HumidifierMode) -> bool:
+    async def set_mode(self, mode: HumidifierMode) -> None:
         self._check_water()
         if not self.is_meter_binded() and mode in (HumidifierMode.TARGET_HUMIDITY,
                                                     HumidifierMode.AUTO):
@@ -216,14 +209,14 @@ class EvaporativeHumidifier(Operated, EncryptedDevice):
                 raise OperationError("Target humidity must be set before switching to "
                                      "target humidity mode or sleep mode")
             command += f"{target:02x}"
-        return await self.operate(command, "setting the mode")
+        await self.operate(command, "setting the mode")
 
     def _check_water(self) -> None:
         if self.get_water_level() == HumidifierWaterLevel.EMPTY.name.lower():
             raise OperationError("Cannot perform operation when water tank is empty")
 
-    async def set_child_lock(self, enabled: bool) -> bool:
-        return await self.operate(f"{CHILD_LOCK}{'01' if enabled else '00'}", "child lock")
+    async def set_child_lock(self, enabled: bool) -> None:
+        await self.operate(f"{CHILD_LOCK}{'01' if enabled else '00'}", "child lock")
 
     # --- settings ------------------------------------------------------------------------------
 

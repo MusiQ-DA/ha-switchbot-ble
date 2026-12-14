@@ -125,9 +125,6 @@
             "full_lock": {
                 "name": "U\u017erakinti iki galo"
             },
-            "light_sensor": {
-                "name": "\u0160viesos jutiklis"
-            },
             "reset_filter_usage": {
                 "name": "I\u0161 naujo nustatyti filtro naudojim\u0105"
             },
@@ -427,23 +424,14 @@
         "device_not_found_error": {
             "message": "Nepavyko rasti Switchbot {sensor_type} su adresu {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "\u012erenginio ID {device_id} n\u0117ra susietas su konfig\u016bracijos \u012fra\u0161u."
-        },
         "half_lock_from_full_lock": {
             "message": "Spyna visi\u0161kai u\u017erakinta. Pirmiausia j\u0105 atrakinkite, tada naudokite \u201ePus\u0117 u\u017erakto\u201c."
-        },
-        "model_not_determined_error": {
-            "message": "Nepavyko nustatyti Switchbot modelio {sensor_type} su adresu {address} i\u0161 Bluetooth reklam\u0173; gali reik\u0117ti aktyviai nuskaitan\u010dio Bluetooth adapterio arba tarpinio serverio, esan\u010dio diapazone: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "\u0160i paslauga palaikoma tik SwitchBot Keypad Vision \u012frenginiuose."
         },
         "operation_error": {
             "message": "Atliekant veiksm\u0105 \u012fvyko klaida: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Nepavyko i\u0161si\u0173sti komandos ventiliatoriui."
         },
         "value_error": {
             "message": "Switchbot \u012frenginio inicijavimas nepavyko d\u0117l neteising\u0173 konfig\u016bracijos parametr\u0173: {error}"

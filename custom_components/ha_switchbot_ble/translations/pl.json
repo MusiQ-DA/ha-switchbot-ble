@@ -182,9 +182,6 @@
             "fingerprint_locked_out": {
                 "name": "Blokada odcisk\u00f3w"
             },
-            "tamper_alarm": {
-                "name": "Alarm zdj\u0119cia z mocowania"
-            },
             "left_pack_inserted": {
                 "name": "Lewy pakiet baterii"
             },
@@ -242,9 +239,6 @@
             "led_enabled": {
                 "name": "Lampka wska\u017anika"
             },
-            "led_state": {
-                "name": "Lampka wska\u017anika"
-            },
             "adaptive_state": {
                 "name": "Autokalibracja wykonana"
             },
@@ -285,9 +279,6 @@
             },
             "full_lock": {
                 "name": "Zamknij do ko\u0144ca"
-            },
-            "light_sensor": {
-                "name": "Czujnik \u015bwiat\u0142a"
             },
             "reset_filter_usage": {
                 "name": "Zeruj zu\u017cycie filtra"
@@ -982,9 +973,6 @@
             "power_supply_mode": {
                 "name": "Tryb zasilania"
             },
-            "off_timer_remaining": {
-                "name": "Pozosta\u0142y czas do wy\u0142\u0105czenia"
-            },
             "horizontal_swing_angle": {
                 "name": "K\u0105t obrotu w poziomie"
             },
@@ -1155,7 +1143,7 @@
                 "name": "Cz\u0119\u015bciowe zamkni\u0119cie w\u0142\u0105czone"
             },
             "led_enabled": {
-                "name": "Dioda LED"
+                "name": "Lampka wska\u017anika"
             },
             "sound_enabled": {
                 "name": "D\u017awi\u0119k"
@@ -1187,20 +1175,11 @@
             "tamper_alarm_enabled": {
                 "name": "Alarm zdj\u0119cia z mocowania"
             },
-            "beep_enabled": {
-                "name": "D\u017awi\u0119k"
-            },
             "display": {
                 "name": "Wy\u015bwietlacz"
             },
-            "sound": {
-                "name": "D\u017awi\u0119k przycisk\u00f3w"
-            },
             "auto_recenter": {
                 "name": "Powr\u00f3t do \u015brodka"
-            },
-            "indicator_light": {
-                "name": "Lampka wska\u017anika"
             },
             "horizontal_recenter": {
                 "name": "Powr\u00f3t do \u015brodka w poziomie po wy\u0142\u0105czeniu"
@@ -1210,9 +1189,6 @@
             },
             "over_humidify_protection": {
                 "name": "Ochrona przed przewil\u017ceniem"
-            },
-            "prompt_sound": {
-                "name": "D\u017awi\u0119k powiadomie\u0144"
             },
             "alarm_sound": {
                 "name": "D\u017awi\u0119k alarmu"
@@ -1258,23 +1234,14 @@
         "device_not_found_error": {
             "message": "Nie znaleziono urz\u0105dzenia Switchbot {sensor_type} o adresie {address}: {reason}"
         },
-        "device_without_config_entry": {
-            "message": "Urz\u0105dzenie {device_id} nie jest powi\u0105zane z \u017cadnym wpisem konfiguracji."
-        },
         "half_lock_from_full_lock": {
             "message": "Zamek jest ca\u0142kowicie zamkni\u0119ty. Najpierw go otw\u00f3rz, a potem u\u017cyj \u201eZamknij cz\u0119\u015bciowo\u201d."
-        },
-        "model_not_determined_error": {
-            "message": "Nie uda\u0142o si\u0119 ustali\u0107 modelu urz\u0105dzenia Switchbot {sensor_type} o adresie {address} na podstawie rozg\u0142osze\u0144 Bluetooth; mo\u017ce by\u0107 potrzebny aktywnie skanuj\u0105cy adapter lub proxy Bluetooth w zasi\u0119gu: {reason}"
         },
         "not_keypad_vision_device": {
             "message": "Ta us\u0142uga dzia\u0142a tylko z urz\u0105dzeniami SwitchBot Keypad Vision."
         },
         "operation_error": {
             "message": "Podczas wykonywania akcji wyst\u0105pi\u0142 b\u0142\u0105d: {error}"
-        },
-        "set_fan_state_failed": {
-            "message": "Nie uda\u0142o si\u0119 wys\u0142a\u0107 polecenia do wentylatora."
         },
         "value_error": {
             "message": "Inicjalizacja urz\u0105dzenia Switchbot nie powiod\u0142a si\u0119 z powodu nieprawid\u0142owych parametr\u00f3w konfiguracji: {error}"

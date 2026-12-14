@@ -24,15 +24,17 @@ async def _read_plug_settings(device: PlugMiniEU, _first: bool) -> None:
 BOT = main(Platform.SWITCH, BotSwitch)
 
 POWER = (
-    _one("bot", M.BOT, Platform.SWITCH, BotSwitch),
     *(
         _one(type_, model, Platform.SWITCH, BotSwitch)
         for type_, model in (
-            ("plug_mini_us", M.PLUG_MINI_US),
-            ("plug_mini_jp", M.PLUG_MINI_JP),
+            ("bot", M.BOT),
             ("relay_switch_1", M.RELAY_SWITCH_1),
             ("relay_switch_1pm", M.RELAY_SWITCH_1PM),
         )
+    ),
+    *(
+        _one(type_, model, Platform.SWITCH, BotSwitch, panel_kind="plug")
+        for type_, model in (("plug_mini_us", M.PLUG_MINI_US), ("plug_mini_jp", M.PLUG_MINI_JP))
     ),
     ModelSpec(
         "plug_mini_eu",
@@ -44,6 +46,7 @@ POWER = (
                            lambda d, v: d.set_power_on_state(v)),
         ),
         refresh=_read_plug_settings,
+        panel_kind="plug",
     ),
     ModelSpec(
         "relay_switch_2pm",

@@ -56,14 +56,14 @@ export class SbLightCard extends SbElement {
       (!key || e.translation_key === key || e.entity_id.endsWith(`_${key}`)));
   }
 
-  /** The device's light; RGBICWW Ceiling Light: the colour ring. */
+  /** The device's light; with a separate main light (RGBICWW Ceiling Light): the colour ring. */
   private get _light() {
-    return lightVariant(this.device.model) === "ceiling_rgbic" ? this._find("ring") : this._find();
+    return this._find("ring") ?? this._find();
   }
 
-  /** RGBICWW Ceiling Light: the white main light. */
+  /** The white main light next to the colour ring (RGBICWW Ceiling Light). */
   private get _main() {
-    return lightVariant(this.device.model) === "ceiling_rgbic" ? this._find("main_light") : undefined;
+    return this._find("ring") ? this._find("main_light") : undefined;
   }
 
   /** Ceiling Light (Pro): the night light switch. */
@@ -154,7 +154,7 @@ export class SbLightCard extends SbElement {
   }
 
   protected override render() {
-    const variant = lightVariant(this.device.model);
+    const variant = lightVariant(this.device.type);
     const entity = this._light;
     const st = entity?.state;
     if (!variant || !st) return nothing;

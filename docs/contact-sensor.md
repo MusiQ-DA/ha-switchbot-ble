@@ -4,7 +4,7 @@ Product: SwitchBot Contact Sensor (door/window magnet sensor with motion sensor,
 
 Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10. Nothing was tested on a device. **(?)** marks uncertain items.
 
-The app handles this sensor itself (not through a downloadable device plugin). The Contact Sensor shares its device handling with the Motion Sensor and the Presence Sensor.
+The Contact Sensor shares its device handling in the app with the Motion Sensor and the Presence Sensor.
 
 **Our code:**
 - Library: `sbble/devices/sensors/contact_sensor.py` (ids `d` / `D`).

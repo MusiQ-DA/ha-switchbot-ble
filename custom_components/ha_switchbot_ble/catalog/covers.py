@@ -12,7 +12,6 @@ from typing import Any
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass as B
 from homeassistant.const import Platform
 
-from ..button import refresh_button
 from ..const import CONF_CURTAIN_SPEED
 from ..cover import (
     SwitchBotBlindTiltEntity,
@@ -23,6 +22,7 @@ from ..cover import (
 from ..entity import ButtonDesc, SelectDesc
 from ..sbble import Model as M
 from ..sbble.devices.covers import blind_tilt, curtain_3_base, roller_shade
+from ..sbble.devices.covers.cover_base import CHARGE_STATUS
 from ..select import RestoredSelect
 from .base import (
     CONFIG,
@@ -48,10 +48,6 @@ async def _set_roller_mode(device: roller_shade.RollerShade, mode: str) -> None:
     device.set_default_mode(mode)
 
 
-def _refresh() -> ButtonDesc:
-    return refresh_button("_refresh_settings", lambda dev: dev.read_settings())
-
-
 def charge_entities(statuses: dict[int, str]) -> tuple:
     """Charge status, charging, solar panel: created once a read reports them."""
     return dynamic(
@@ -61,17 +57,21 @@ def charge_entities(statuses: dict[int, str]) -> tuple:
     )
 
 
+CHAIN_LENGTH = diag("chain_length", on=False)
+STUCK = problem("stuck", cat=None)
+ALLOW_CONNECT = binary("allow_connect", on=False)
+
+
 # --- Curtain 3 / Curtain Track 4 ----------------------------------------------
 
 CURTAINS = (
-    *charge_entities(curtain_3_base.CHARGE_STATUS),
+    *charge_entities(CHARGE_STATUS),
     setting_select("motion_mode", curtain_3_base.MOTION_MODES.values(),
                    lambda d, v: d.set_motion_mode(v)),
     setting_switch("touch_and_go", lambda d, v: d.set_touch_and_go(v)),
     binary("overheating", B.HEAT),
     enum("mount_type", curtain_3_base.MOUNT_TYPES.values()),
-    diag("chain_length", on=False),
-    _refresh(),
+    CHAIN_LENGTH,
 )
 
 CURTAIN_3 = (*CURTAINS, problem("magnet_alarm"))
@@ -87,39 +87,39 @@ TRACK_4 = (  # no positioning magnet
 # --- Roller Shade ---------------------------------------------------------------
 
 ROLLER = (
-    *charge_entities(roller_shade.CHARGE_STATUS),
+    *charge_entities(CHARGE_STATUS),
     # not stored on the shade: the mode of every move (the app's page switch)
     SelectDesc(key="motor_mode", translation_key="motor_mode", entity_category=CONFIG,
                add="always", options=list(roller_shade.MOTOR_MODES.values()),
                set_fn=_set_roller_mode, cls=RestoredSelect),
-    problem("stuck", cat=None),
+    STUCK,
     enum("motor_stop_reason", roller_shade.STOP_REASONS.values(), on=False),
     enum("crash_reason", roller_shade.CRASH_REASONS.values(), on=False),
     *dynamic(enum("roll_direction", roller_shade.DIRECTIONS.values())),
-    diag("chain_length", on=False),
-    binary("allow_connect", on=False),
+    CHAIN_LENGTH,
+    ALLOW_CONNECT,
     ButtonDesc(key="locate", translation_key="locate", add="always",
                press_fn=lambda dev: dev.locate()),
     ButtonDesc(key="toggle", translation_key="toggle", add="always",
                press_fn=lambda dev: dev.toggle()),
-    _refresh(),
 )
 
 # --- Blind Tilt -----------------------------------------------------------------
 
 BLIND = (
-    *charge_entities(blind_tilt.CHARGE_STATUS),
+    *charge_entities(CHARGE_STATUS),
     setting_select("motor_mode", blind_tilt.MOTOR_MODES.values(),
                    lambda d, v: d.set_motor_mode(v)),
-    problem("stuck", cat=None),
+    STUCK,
     *dynamic(enum("slat_direction", ("horizontal", "vertical"))),
-    diag("chain_length", on=False),
-    binary("allow_connect", on=False),
-    _refresh(),
+    CHAIN_LENGTH,
+    ALLOW_CONNECT,
 )
 
 
 def _cover(type_: str, model: M, cls, extra: tuple = (), **kw) -> ModelSpec:
+    if kw.get("refresh"):
+        kw["refresh_uid"] = "_refresh_settings"  # released with this suffix
     return ModelSpec(type_, model, (main(Platform.COVER, cls), *extra), **kw)
 
 
@@ -132,5 +132,7 @@ SPECS = (
     _cover("roller_shade", M.ROLLER_SHADE, SwitchBotRollerShadeEntity, ROLLER,
            refresh=_read_settings),
     _cover("blind_tilt", M.BLIND_TILT, SwitchBotBlindTiltEntity, BLIND, refresh=_read_settings),
-    _cover("garage_door_opener", M.GARAGE_DOOR_OPENER, SwitchbotGarageDoorOpenerEntity),
+    # a relay with a door sensor: the panel lists it with the switches
+    _cover("garage_door_opener", M.GARAGE_DOOR_OPENER, SwitchbotGarageDoorOpenerEntity,
+           panel_kind="switch"),
 )
