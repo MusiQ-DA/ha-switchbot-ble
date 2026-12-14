@@ -110,6 +110,11 @@ class KeypadBase(EncryptedDevice):
         """Passcode types this unit accepts (the panel offers only these)."""
         return tuple(PASSCODE_TYPES)
 
+    @property
+    def schedule_supported(self) -> bool:
+        """A recognition schedule (Keypad Vision family)."""
+        return False
+
     @staticmethod
     def parse_basic_info(reply: bytes) -> dict[str, Any]:
         info: dict[str, Any] = {

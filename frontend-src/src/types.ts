@@ -53,6 +53,8 @@ export interface DeviceFeatures {
   auto_calibration: boolean;
   keypad: boolean;
   cover_calibration?: boolean;
+  /** Keypad Vision: recognition schedule ("Custom" trigger) */
+  recognition_schedule?: boolean;
   /** Night Latch setting of an EU lock when known (true / false); unknown: the wizard asks */
   night_latch?: boolean | null;
 }
@@ -188,6 +190,7 @@ export interface KeypadState {
   nfc_cards_count?: number;
   high_temperature?: boolean;
   frequent_wakeups?: boolean;
+  detection_trigger?: string;
   [key: string]: unknown;
 }
 
@@ -201,6 +204,14 @@ export interface Credential {
   end_minute?: number;
 }
 
+/** One recognition period: minutes from local midnight; days 0 = Monday, none = once. */
+export interface SchedulePeriod {
+  enabled: boolean;
+  days: number[];
+  start: number;
+  end: number;
+}
+
 export interface KeypadPayload {
   entry_id: string;
   name: string;
@@ -209,6 +220,9 @@ export interface KeypadPayload {
   type: string;
   /** passcode types this keypad accepts (from its firmware) */
   passcode_types: string[];
+  schedule_supported?: boolean;
+  /** recognition schedule in local time; null until read */
+  schedule?: SchedulePeriod[] | null;
   available: boolean;
   state: KeypadState;
   passcodes: Record<string, Credential>;

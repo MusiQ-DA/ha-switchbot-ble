@@ -8,6 +8,7 @@ alarms, passcodes, NFC cards, history). Extra here:
   sensitivity), 0A (trigger), 0B (deactivation interval), 0C (volume), 0D (voice language)
 * ``570f530703`` face module version (``570f530901`` on a radar Vision),
   ``570f530803`` radar version
+* ``57004f`` / ``57004e`` the recognition schedule ("Custom" trigger), in UTC
 
 Register 04 (backlight, key sound) is hidden in the app for both models, so it is
 neither read nor offered here.
@@ -36,6 +37,11 @@ LANGUAGES = {1: "english", 2: "japanese", 4: "german", 6: "italian"}
 # Settings every unit answers; quick unlock (only while bound to a lock (?)) and the
 # module versions are left out quietly when refused.
 REQUIRED_READS = ("08", "0a", "0b", "0c", "0d")
+SCHEDULE_READ = "57004f"
+SCHEDULE_WRITE = "57004e"
+# the period index is one nibble of the frame; (?) the app's own limit is unknown
+MAX_PERIODS = 16
+DAY_MINUTES = 1440
 # Register 04 values of the Keypad's basic info; the app hides them for Vision.
 HIDDEN_BASIC_INFO = ("backlight_mode", "backlight_level", "sound_enabled")
 
@@ -53,6 +59,38 @@ def parse_keypad_vision_common(service: bytes | None, mfr: bytes | None) -> dict
         "doorbell": bool(mfr[12] & 0x08),
         "doorbell_seq": mfr[12] & 0x07,
     }
+
+
+def _period_frame(header: str, index: int) -> str:
+    return f"{header}{index << 4 | 0x02:02x}"
+
+
+def _shift(period: dict[str, Any], start: int) -> dict[str, Any]:
+    """The period moved to ``start`` minutes from its old day: weekdays follow midnight."""
+    days = (start // DAY_MINUTES) % 7
+    return period | {"start": start % DAY_MINUTES,
+                     "days": sorted((d + days) % 7 for d in period["days"])}
+
+
+def schedule_to_local(periods: list[dict[str, Any]], offset: int) -> list[dict[str, Any]]:
+    """Device periods (UTC start + duration) as local start / end; ``offset`` in minutes."""
+    result = []
+    for period in periods:
+        local = _shift(period, period["start"] + offset)
+        end = (local["start"] + local.pop("duration")) % DAY_MINUTES
+        result.append(local | {"end": end})
+    return result
+
+
+def schedule_to_utc(periods: list[dict[str, Any]], offset: int) -> list[dict[str, Any]]:
+    """Local start / end periods as the device keeps them (UTC start, duration)."""
+    result = []
+    for period in periods:
+        duration = (period["end"] - period["start"]) % DAY_MINUTES or DAY_MINUTES
+        utc = _shift({k: period[k] for k in ("enabled", "days", "start")},
+                     period["start"] - offset)
+        result.append(utc | {"duration": duration})
+    return result
 
 
 class KeypadVisionBase(KeypadBase):
@@ -84,6 +122,11 @@ class KeypadVisionBase(KeypadBase):
     @property
     def has_radar(self) -> bool:
         return self.radar_vision
+
+    @property
+    def schedule_supported(self) -> bool:
+        """The "Custom" trigger with its recognition schedule."""
+        return self.firmware_at_least(15)
 
     @property
     def passcode_types(self) -> tuple[str, ...]:
@@ -197,8 +240,14 @@ class KeypadVisionBase(KeypadBase):
 
     async def set_detection_trigger(self, value: str) -> None:
         if value == "schedule":
-            # needs the recognition schedule written first (docs/keypad-vision.md 2.3)
-            raise OperationError(f"{self.name}: set the custom schedule in the SwitchBot app")
+            if not self.schedule_supported:
+                raise OperationError(f"{self.name}: this firmware has no custom schedule")
+            # as the app: only with at least one enabled period on the keypad
+            periods = self.data.get("recognition_schedule")
+            if periods is None:
+                periods = await self.read_schedule()
+            if not any(p["enabled"] for p in periods):
+                raise OperationError(f"{self.name}: add an enabled schedule period first")
         await self._write_register("0a", f"{code_of(TRIGGERS, value):02x}",
                                    {"detection_trigger": value})
 
@@ -206,3 +255,45 @@ class KeypadVisionBase(KeypadBase):
         if seconds not in INTERVALS:
             raise OperationError(f"{self.name}: unsupported interval {seconds}")
         await self._write_register("0b", f"{seconds:02x}", {"deactivation_interval": seconds})
+
+    # --- recognition schedule ------------------------------------------------------------
+
+    async def read_schedule(self) -> list[dict[str, Any]]:
+        """The periods as the keypad keeps them: UTC start and duration in minutes; days
+        0 = Monday … 6 = Sunday, none = once."""
+        reply = await self.command(f"{SCHEDULE_READ}01", "reading the schedule", min_length=2)
+        periods = []
+        for index in range(min(reply[1], MAX_PERIODS)):
+            item = await self.command(_period_frame(SCHEDULE_READ, index),
+                                      "reading a schedule period", min_length=7)
+            periods.append({
+                # (?) written as 0/1 but read from bit 7, as the app does
+                "enabled": bool(item[1] >> 7),
+                "days": [] if item[2] & 0x80 else [d for d in range(7) if item[2] >> (6 - d) & 1],
+                "start": item[3] * 60 + item[4],
+                "duration": int.from_bytes(item[5:7], "big"),
+            })
+        self.merge({"recognition_schedule": periods})
+        return periods
+
+    async def write_schedule(self, periods: list[dict[str, Any]]) -> None:
+        """Replace the periods (device form, see read_schedule): the count, then each one."""
+        if len(periods) > MAX_PERIODS:
+            raise OperationError(f"{self.name}: at most {MAX_PERIODS} periods")
+        frames = []
+        for index, period in enumerate(periods):
+            start, duration = int(period["start"]), int(period["duration"])
+            if not (0 <= start < DAY_MINUTES and 0 < duration <= DAY_MINUTES):
+                raise OperationError(f"{self.name}: invalid schedule period {index + 1}")
+            days = sum(1 << (6 - d) for d in set(period["days"])) if period["days"] else 0x80
+            frames.append(f"{_period_frame(SCHEDULE_WRITE, index)}"
+                          f"{1 if period['enabled'] else 0:02x}{days:02x}"
+                          f"{start // 60:02x}{start % 60:02x}{duration:04x}")
+        if self.data.get("detection_trigger") == "schedule" and not any(
+                p["enabled"] for p in periods):
+            raise OperationError(f"{self.name}: the custom trigger needs an enabled period")
+        await self.command(f"{SCHEDULE_WRITE}01{len(periods):02x}", "writing the schedule")
+        for frame in frames:
+            await self.command(frame, "writing a schedule period")
+        self.merge({"recognition_schedule": [
+            {k: p[k] for k in ("enabled", "days", "start", "duration")} for p in periods]})

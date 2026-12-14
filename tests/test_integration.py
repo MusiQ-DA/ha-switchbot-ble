@@ -547,3 +547,15 @@ def test_multiple_history_records_are_individually_published(tmp_path: Path) -> 
         read.assert_awaited_with(event._device, record_key(newer))
 
     asyncio.run(run())
+
+
+def test_schedule_uses_standard_time() -> None:
+    """The panel converts the schedule like the app: January's offset, no DST shift."""
+    from zoneinfo import ZoneInfo
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+
+    for zone, offset in (("Europe/Warsaw", 60), ("America/New_York", -300), ("Asia/Kolkata", 330)):
+        with patch.object(panel_keypad.dt_util, "get_default_time_zone",
+                          return_value=ZoneInfo(zone)):
+            assert panel_keypad._schedule_offset() == offset

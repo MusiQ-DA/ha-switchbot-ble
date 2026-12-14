@@ -170,10 +170,66 @@ def test_detection_writes() -> None:
     check([device.data, sent(device.request)])
 
 
-def test_schedule_trigger_is_refused() -> None:
+def test_unknown_interval_is_refused() -> None:
     device = _device(Model.KEYPAD_VISION)
-    with pytest.raises(OperationError):
-        asyncio.run(device.set_detection_trigger("schedule"))
     with pytest.raises(OperationError):
         asyncio.run(device.set_deactivation_interval(10))
     device.request.assert_not_called()
+
+
+def test_schedule_local_and_utc() -> None:
+    from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision_base import (
+        schedule_to_local,
+        schedule_to_utc,
+    )
+
+    local = [
+        {"enabled": True, "days": [0, 4], "start": 30, "end": 22 * 60},  # crosses midnight in UTC
+        {"enabled": False, "days": [], "start": 23 * 60, "end": 60},  # once, over midnight
+        {"enabled": True, "days": [6], "start": 23 * 60 + 30, "end": 23 * 60 + 30},  # all day
+    ]
+    utc = schedule_to_utc(local, 60)
+    assert utc[0] == {"enabled": True, "days": [3, 6], "start": 23 * 60 + 30, "duration": 1290}
+    assert utc[1]["days"] == [] and utc[1]["duration"] == 120
+    assert utc[2]["duration"] == 1440
+    assert schedule_to_local(utc, 60)[:2] == local[:2]
+    assert schedule_to_utc(local, -330)[2]["days"] == [0]  # UTC-5:30: Monday 05:00
+    check([utc, schedule_to_local(utc, 120)])
+
+
+def test_schedule_read_and_write() -> None:
+    device = _device(Model.KEYPAD_VISION, firmware=1.5)
+    device.request = AsyncMock(side_effect=[
+        b"\x01\x02", bytes.fromhex("01801e1500003c"), bytes.fromhex("01008117000078"),
+    ])
+    periods = asyncio.run(device.read_schedule())
+    assert sent(device.request) == ["57004f01", "57004f02", "57004f12"]
+    # 0x1e: Wednesday..Saturday (bit 6 = Monday); 0x81: once, the day bits ignored
+    assert periods == [
+        {"enabled": True, "days": [2, 3, 4, 5], "start": 21 * 60, "duration": 60},
+        {"enabled": False, "days": [], "start": 23 * 60, "duration": 120},
+    ]
+    device.request = AsyncMock(return_value=b"\x01")
+    asyncio.run(device.write_schedule([periods[0] | {"days": [0, 6]}]))
+    assert sent(device.request) == ["57004e0101", "57004e020141150000" "3c"]
+    assert device.data["recognition_schedule"][0]["days"] == [0, 6]
+    check([device.data, sent(device.request)])
+
+
+def test_schedule_trigger_needs_an_enabled_period() -> None:
+    device = _device(Model.KEYPAD_VISION, firmware=1.5)
+    device.request = AsyncMock(side_effect=[b"\x01\x01", bytes.fromhex("01001e1500003c")])
+    with pytest.raises(OperationError, match="enabled schedule period"):
+        asyncio.run(device.set_detection_trigger("schedule"))
+    device.data["recognition_schedule"][0]["enabled"] = True
+    device.request = AsyncMock(side_effect=[b"\x01", b"\x01\x03"])
+    asyncio.run(device.set_detection_trigger("schedule"))
+    assert sent(device.request) == ["570f52010a03", "570f53010a"]
+    # the last enabled period cannot go while the keypad uses the schedule
+    with pytest.raises(OperationError):
+        asyncio.run(device.write_schedule([]))
+    old = _device(Model.KEYPAD_VISION, firmware=1.4)
+    with pytest.raises(OperationError, match="no custom schedule"):
+        asyncio.run(old.set_detection_trigger("schedule"))
+    assert _device(Model.KEYPAD_VISION_PRO).schedule_supported
+    check([device.data, sent(device.request)])

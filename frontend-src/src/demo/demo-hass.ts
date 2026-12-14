@@ -25,6 +25,7 @@ import type {
   HomeAssistant,
   HistoryRecord,
   KeypadPayload,
+  SchedulePeriod,
   SensorPayload,
   SwitchbotDevice,
 } from "../types";
@@ -81,7 +82,7 @@ const DEVICES: SwitchbotDevice[] = [
   }, "keypad"),
   device({
     entry_id: "demo_keypad_vision", device_id: "demo-keypad-vision", name: "Keypad Vision (demo)",
-    address: "DE:MO:00:00:00:13", available: true, kind: "keypad", features: { ...FEATURES, keypad: true },
+    address: "DE:MO:00:00:00:13", available: true, kind: "keypad", features: { ...FEATURES, keypad: true, recognition_schedule: true },
   }, "keypad_vision"),
   device({
     entry_id: "demo_plug", device_id: "demo-plug", name: "Plug Mini (demo)",
@@ -625,6 +626,25 @@ const kp = {
         s.nfc_cards_count = (s.nfc_cards_count ?? 0) + 1;
         this.nfc = null;
         return { index: d.index };
+      case "schedule_read":
+        // what the demo keypad holds: weekday mornings and a disabled weekend period
+        this.data.schedule ??= [
+          { enabled: true, days: [0, 1, 2, 3, 4], start: 6 * 60 + 30, end: 9 * 60 },
+          { enabled: false, days: [5, 6], start: 22 * 60, end: 2 * 60 },
+        ];
+        return null;
+      case "schedule_write": {
+        const periods = d.periods as SchedulePeriod[];
+        if (s.detection_trigger === "schedule" && !d.use && !periods.some((p) => p.enabled))
+          throw new Error("demo: the custom trigger needs an enabled period");
+        this.data.schedule = structuredClone(periods);
+        if (d.use) {
+          if (!periods.some((p) => p.enabled)) throw new Error("demo: add an enabled schedule period first");
+          s.detection_trigger = "schedule";
+          setEntity("select.keypad_vision_demo_detection_trigger", "schedule");
+        }
+        return null;
+      }
       case "nfc_delete":
         delete this.data.cards[d.index];
         s.nfc_cards_count = Math.max(0, (s.nfc_cards_count ?? 1) - 1);
@@ -641,12 +661,13 @@ const kpv: typeof kp = {
   data: {
     entry_id: "demo_keypad_vision", name: "Keypad Vision (demo)", model: "Keypad Vision", type: "keypad_vision",
     available: true, passcode_types: ["permanent", "time_limited", "one_time", "emergency"],
+    schedule_supported: true, schedule: null,
     state: {
       battery: 64, battery_charging: true, firmware: 2.8, lockout: false, passcode_locked_out: false,
       nfc_locked_out: false, fingerprint_locked_out: false, tamper_alarm: false, duress_alarm: false,
       keypad_enabled: true, tamper_alarm_enabled: true, lock_button_mode: "always", lock_button_time: 0,
       passcodes_count: 1, nfc_cards_count: 1, supports_fingerprint: true, high_temperature: false,
-      frequent_wakeups: true,
+      frequent_wakeups: true, detection_trigger: "auto",
     },
     passcodes: { 1: { name: "Guests", type: "time_limited", start: iso(Date.now() - 2 * DAY), end: iso(Date.now() + 5 * DAY) } } as Record<string, Credential>,
     cards: { 2: { name: "Badge", type: "permanent", start: iso(Date.now() - 60 * DAY), end: NO_END } } as Record<string, Credential>,

@@ -16,10 +16,12 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from ..entity import ButtonDesc
 from ..sbble.devices.keypads.keypad_base import KeypadBase
+from ..sbble.devices.keypads.keypad_vision_base import schedule_to_local, schedule_to_utc
 from ..storage import entry_store
 from . import WS, entry_command, loaded_entries, notify, subscribe_entries
 
@@ -29,7 +31,7 @@ PUBLIC_KEYS = (
     "keypad_enabled", "tamper_alarm_enabled", "sound_enabled", "backlight_mode",
     "backlight_level", "lock_button_mode", "lock_button_time", "passcodes_count",
     "nfc_cards_count", "supports_fingerprint", "high_temperature", "low_temperature",
-    "frequent_wakeups",
+    "frequent_wakeups", "detection_trigger",
 )
 
 
@@ -37,9 +39,21 @@ def is_keypad(entry: ConfigEntry) -> bool:
     return isinstance(entry.runtime_data.device, KeypadBase)
 
 
+def supports_schedule(entry: ConfigEntry) -> bool:
+    return is_keypad(entry) and entry.runtime_data.device.schedule_supported
+
+
+def _schedule_offset() -> int:
+    """Minutes from UTC of standard time in HA's time zone (January 1st), as the app
+    converts the schedule: no daylight saving shift (?)."""
+    january = datetime(dt_util.now().year, 1, 1, tzinfo=dt_util.get_default_time_zone())
+    return int(january.utcoffset().total_seconds() // 60)
+
+
 def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     coordinator, store = entry.runtime_data, entry_store(hass)
     data = coordinator.device.data
+    schedule = data.get("recognition_schedule")
     return {
         "entry_id": entry.entry_id,
         "name": coordinator.device_name,
@@ -48,6 +62,9 @@ def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "available": coordinator.available,
         "state": {k: data[k] for k in PUBLIC_KEYS if k in data},
         "passcode_types": list(coordinator.device.passcode_types),
+        "schedule_supported": coordinator.device.schedule_supported,
+        # local times; None until read
+        "schedule": None if schedule is None else schedule_to_local(schedule, _schedule_offset()),
         "passcodes": store.section(entry.entry_id, "passcodes"),
         "cards": store.section(entry.entry_id, "cards"),
     }
@@ -140,6 +157,24 @@ async def _rename(hass, entry, dev, data):
     _store(hass, entry, kind, index, item | {"name": str(data.get("name") or "").strip()[:40]})
 
 
+
+
+@op
+async def _schedule_read(hass, entry, dev, data):
+    await dev.read_schedule()
+
+
+@op
+async def _schedule_write(hass, entry, dev, data):
+    """Replace the periods (local start / end); ``use`` also switches the trigger to them."""
+    periods = [
+        {"enabled": bool(p["enabled"]), "days": [int(d) for d in p["days"]],
+         "start": int(p["start"]), "end": int(p["end"])}
+        for p in data["periods"]
+    ]
+    await dev.write_schedule(schedule_to_utc(periods, _schedule_offset()))
+    if data.get("use"):
+        await dev.set_detection_trigger("schedule")
 
 
 @op

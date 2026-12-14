@@ -22,11 +22,11 @@ The Vision family speaks the Keypad / Keypad Touch protocol (`docs/keypad.md`): 
 - **Radar on the standard Vision.** The app treats a Keypad Vision with hardware revision 26 or 27 as a "Vision with radar" (one screen also lists 20 **(?)**). We always decode `mfr[13]` bits 0–1 as a PIR level on the standard Vision.
 - **Charging.** The app takes "charging" from `5702` reply[14] `(b & 0x06) >> 1` on every model; the 3-bit value `(b & 0x0E) >> 1` is a charge *type*. We used mask `0x0E` as "charging" on the Vision Pro; now `0x06` on both.
 - **Basic info.** `5702` has the full Keypad layout on the Vision too (`docs/keypad.md`): [3] hardware revision, [5..7] lock button, [8] keypad disabled, [9] tamper alarm on, [10..12] backlight / level / key sound, [13] penalty, [15] "radar/PIR triggers too often" flag. The old note called [9] and [11] unconfirmed.
-- **Recognition trigger "schedule" (3).** It exists in the app ("Custom") on a standard Vision from firmware 15 and on every Vision Pro. Selecting it there also writes a schedule (section 2.3). We show it read-only and refuse it, which is fine, but on firmware < 15 the value cannot occur.
+- **Recognition trigger "schedule" (3).** It exists in the app ("Custom") on a standard Vision from firmware 15 and on every Vision Pro. Selecting it there also writes a schedule (section 2.3). Done: the panel edits the schedule, the trigger select accepts "Custom" once an enabled period exists.
 
 **Missing**
 - History: the same records and frames as the Keypad / Keypad Touch, with face (6) and palm vein (8) sources (section 2.1).
-- Settings the app shows for Vision and Pro: recognition schedule, doorbell button binding (never sent, section 7). Lock button, keypad enabled, tamper alarm, voice language write and quick unlock are done (section 5).
+- Settings the app shows for Vision and Pro: doorbell button binding (never sent, section 7). Lock button, keypad enabled, tamper alarm, voice language write and quick unlock are done (section 5).
 - Credentials: passcodes and NFC cards as on the Keypad, plus fingerprints, faces (Vision, Pro) and palm vein (Pro): enrollment, validity, delete, existence check.
 - Daylight saving time rule.
 
@@ -110,7 +110,7 @@ Generic schedule frames (shared with other devices). Times are **UTC** on the de
 | `57004E01 N` | set the number of periods (0 deletes all) |
 | `57004E (n<<4 \| 2) EN DAYS HH MM DDDD` | write period n: EN 1/0, DAYS as above (`0x80` = once), UTC start, duration |
 
-Enabled is written as 0/1 but read from bit 7 **(?)**. The app refuses "Custom" without at least one enabled period, writes the periods first and then `570F5201 0A 03`. It remembers the last non-custom choice in the cloud.
+Enabled is written as 0/1 but read from bit 7 **(?)**. Weekday bit 6 is Monday, bit 0 Sunday; period n is read and written with index byte `n<<4 | 2`, n from 0. The app refuses "Custom" without at least one enabled period, writes the periods first and then `570F5201 0A 03`. It remembers the last non-custom choice in the cloud. For both Vision models it converts local times with the phone's standard-time offset (its January 1st offset), not the current one; a new period defaults to 08:00–22:00.
 
 ### 2.4 Credentials
 
@@ -186,13 +186,14 @@ Settings replies: section 2.2. All replies start with status `01`; `06` is also 
 | Lock button, keypad enabled, tamper alarm | `570F5201 01/02/03`, values from `5702` | `lock_button_mode` / `lock_button_time`, `keypad_enabled`, `tamper_alarm_enabled` | as Keypad **(?)** on Vision |
 | Quick unlock | `570F5201 07 01/00` + read-back | `quick_unlock` switch | only when `570F5301 07` answers (keypad bound to a lock) **(?)** |
 | Volume | `570F5201 0C` + read-back | voice / signal-tone selects | fw ≥ 18 per channel; fw < 18 one level (`voice_volume`); tested on Vision V28.48 |
-| Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "Custom" (schedule) refused until the schedule is written |
+| Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "Custom" (schedule) only with an enabled period on the keypad (read first if unknown), Vision fw ≥ 15 and Pro |
+| Recognition schedule | `57004F` / `57004E` (section 2.3) | panel tab *Schedule* | read when the tab opens; saved as the count, then each period; converted with the standard-time offset of HA's time zone (January 1st), as the app does: no daylight saving shift **(?)**; up to 16 periods (the index is one nibble) **(?)**; the last enabled period cannot be removed while the trigger is "Custom" |
 | Voice language | `570F5201 0D` + read-back | select | codes 1/2/4/6; hardware 25: 1 Chinese, 2 English; a language the unit lacks is refused before sending **(?)** write |
 | Vision Pro settings | same frames | the same selects and switches as the Vision | never tested **(?)**; the 1.1.2 read-only sensors are replaced by selects with the same unique id suffix |
 | Diagnostics | `5702` [3], [15]; `570F530703` / `570F530901` / `570F530803` | `hardware_revision`, `face_module_version`, `radar_version` (disabled by default), `frequent_wakeups` | radar read on Pro fw ≥ 11 and radar Vision (hw 26/27) **(?)** version encodings |
 | Advertisement | section 4 | battery, charging, alarms, motion, doorbell | battery from `svc[2]` as in the app |
 
-Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented yet: recognition schedule ("Custom"), daylight saving, biometric credentials. Never sent: section 7.
+Register 04 (backlight, key sound) is hidden in the app for both models and neither read nor shown. Not implemented: daylight saving rule (owner decision 2026-12-14: time base and offset unit unknown). Not implemented yet: biometric credentials. Never sent: section 7.
 
 ## 6. Notes
 

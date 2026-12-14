@@ -30,3 +30,7 @@ class KeypadVisionPro(KeypadVisionBase):
     @property
     def has_radar(self) -> bool:
         return self.firmware_at_least(RADAR_FIRMWARE)
+
+    @property
+    def schedule_supported(self) -> bool:
+        return True

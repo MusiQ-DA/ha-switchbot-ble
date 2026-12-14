@@ -9,8 +9,9 @@ import type { KeypadPayload, SwitchbotDevice, Unsubscribe } from "../../types";
 import "../sb-icon";
 import "./sb-keypad-status";
 import "./sb-keypad-credentials";
+import "./sb-keypad-schedule";
 
-export type KeypadSection = "status" | "passcodes" | "cards";
+export type KeypadSection = "status" | "passcodes" | "cards" | "schedule";
 
 /** Runs one keypad operation; `quiet` ones do not show the busy line. */
 export type KeypadOp = <T = any>(op: string, data?: Record<string, unknown>, opts?: { quiet?: boolean }) => Promise<T>;
@@ -85,6 +86,9 @@ export class SbKeypadView extends SbElement {
       ${this.section === "status"
         ? html`<sb-keypad-status .hass=${common.hass} .keypad=${k} .op=${this._op} .busy=${this._busy}
             @keypad-message=${this._onMessage}></sb-keypad-status>`
+        : this.section === "schedule"
+        ? html`<sb-keypad-schedule .hass=${common.hass} .keypad=${k} .op=${this._op} .busy=${this._busy}
+            @keypad-message=${this._onMessage}></sb-keypad-schedule>`
         : html`<sb-keypad-credentials .hass=${common.hass} .keypad=${k} .op=${this._op} .busy=${this._busy}
             .kind=${this.section} @keypad-message=${this._onMessage}></sb-keypad-credentials>`}
     `;

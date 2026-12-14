@@ -15,7 +15,7 @@ from ..sbble import MODELS as LIBRARY_MODELS
 from ..storage import OFFSET_KEYS
 from . import WS, loaded_entries
 from .covers import is_calibratable_cover
-from .keypad import is_keypad
+from .keypad import is_keypad, supports_schedule
 from .locks import has_auto_calibration, is_calibratable_lock, supports_half_lock
 from .sensors import has_correction, supports_device_calibration
 
@@ -67,6 +67,7 @@ def _device(entry: ConfigEntry, devices: dr.DeviceRegistry) -> dict[str, Any]:
             "half_lock": supports_half_lock(entry),
             "auto_calibration": has_auto_calibration(entry),
             "keypad": kind == "keypad",
+            "recognition_schedule": supports_schedule(entry),
             "cover_calibration": is_calibratable_cover(entry),
         },
     }
