@@ -145,6 +145,7 @@ Ceiling Light / Pro:
 
 RGBICWW Ceiling Light:
 - Encrypted device on the RGBIC strip base. The ring has colour (`…12 … 00FF`), brightness, the 26 RGBIC effects (same keys as the strips), effect speed and effect read-back. The white light uses `09` / `10` / `11`. The parts switch separately with `570F490101 {1 << 7 | ring << 2 | white}`, the whole light with `5701`. State comes from `570F4A01` and the advertisement.
+- A new key is confirmed with the status read `570F4A01`, as on the Candle Warmer Lamp: the light accepts the key ID from the account but answers `5702` with `05` (firmware V0.8, 2026-12-14).
 - Two lights under one device, *Main light* (`<device>-main_light`, 2700–6500 K) and *Colour ring* (`<device>-ring`, RGB + effects), plus the power-on state, effect speed, timer flag (disabled) and *Refresh settings*.
 
 Open **(?)**: whether type `00` leaves the night light; what the advertisement reports as brightness in night mode; the status brightness mask (`& 0x7F`); `5702` as the firmware read; the flag bit in `570F490101` (always 1); accepting 0C and 80–FE on the RGBICWW light; whether brightness commands switch a part on; which parts `5701 01` switches on; the effect list for W1162000.

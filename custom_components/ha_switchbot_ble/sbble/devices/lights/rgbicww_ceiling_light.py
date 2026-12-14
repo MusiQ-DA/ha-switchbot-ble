@@ -75,6 +75,10 @@ class RgbicwwCeilingLight(RgbicLightBase):
     has_music = False
     status_replies = frozenset()
     accepts = staticmethod(accepted)
+    # the light answers 5702 with 05, so a key from the account failed the check;
+    # confirm it with the status read (570F4A01), as the Candle Warmer Lamp does
+    # (firmware V0.8, 2026-12-14)
+    verify_with_status = True
 
     # --- state ------------------------------------------------------------------------
 
