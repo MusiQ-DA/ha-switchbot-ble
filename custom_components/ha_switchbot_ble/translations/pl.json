@@ -271,6 +271,9 @@
             },
             "timer_running": {
                 "name": "Wy\u0142\u0105cznik czasowy dzia\u0142a"
+            },
+            "sound_enabled": {
+                "name": "D\u017awi\u0119k"
             }
         },
         "button": {
@@ -845,6 +848,50 @@
                     "flow": "Przep\u0142yw",
                     "energy": "Energia"
                 }
+            },
+            "detection_sensitivity": {
+                "name": "Czu\u0142o\u015b\u0107 wykrywania",
+                "state": {
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
+            },
+            "detection_trigger": {
+                "name": "Wyzwalanie wykrywania",
+                "state": {
+                    "auto": "Automatyczne",
+                    "manual": "R\u0119czne",
+                    "schedule": "Wed\u0142ug harmonogramu"
+                }
+            },
+            "deactivation_interval": {
+                "name": "Czas dezaktywacji",
+                "state": {
+                    "0": "0 sekund",
+                    "5": "5 sekund",
+                    "15": "15 sekund",
+                    "30": "30 sekund",
+                    "60": "60 sekund"
+                }
+            },
+            "voice_volume": {
+                "name": "G\u0142o\u015bno\u015b\u0107 g\u0142osu",
+                "state": {
+                    "mute": "Wyciszona",
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
+            },
+            "signal_tone_volume": {
+                "name": "G\u0142o\u015bno\u015b\u0107 sygna\u0142\u00f3w",
+                "state": {
+                    "mute": "Wyciszona",
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
             }
         },
         "sensor": {
@@ -1114,6 +1161,63 @@
             },
             "usage_month_energy": {
                 "name": "Energia (miesi\u0105c)"
+            },
+            "backlight_mode": {
+                "name": "Pod\u015bwietlenie",
+                "state": {
+                    "off": "Wy\u0142\u0105czone",
+                    "auto": "Automatyczne",
+                    "on": "Zawsze w\u0142\u0105czone"
+                }
+            },
+            "backlight_level": {
+                "name": "Jasno\u015b\u0107 pod\u015bwietlenia"
+            },
+            "detection_sensitivity": {
+                "name": "Czu\u0142o\u015b\u0107 wykrywania",
+                "state": {
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
+            },
+            "detection_trigger": {
+                "name": "Wyzwalanie wykrywania",
+                "state": {
+                    "auto": "Automatyczne",
+                    "manual": "R\u0119czne",
+                    "schedule": "Wed\u0142ug harmonogramu"
+                }
+            },
+            "deactivation_interval": {
+                "name": "Czas dezaktywacji"
+            },
+            "voice_volume": {
+                "name": "G\u0142o\u015bno\u015b\u0107 g\u0142osu",
+                "state": {
+                    "mute": "Wyciszona",
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
+            },
+            "signal_tone_volume": {
+                "name": "G\u0142o\u015bno\u015b\u0107 sygna\u0142\u00f3w",
+                "state": {
+                    "mute": "Wyciszona",
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
+            },
+            "voice_language": {
+                "name": "J\u0119zyk komunikat\u00f3w",
+                "state": {
+                    "english": "Angielski",
+                    "german": "Niemiecki",
+                    "french": "Francuski",
+                    "italian": "W\u0142oski"
+                }
             }
         },
         "switch": {
