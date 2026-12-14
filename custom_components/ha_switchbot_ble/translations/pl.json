@@ -870,6 +870,14 @@
                     "schedule": "Wed\u0142ug harmonogramu"
                 }
             },
+            "quick_unlock_type": {
+                "name": "Szybkie odblokowanie",
+                "state": {
+                    "off": "Nigdy",
+                    "always": "Zawsze",
+                    "auto": "Automatyczne"
+                }
+            },
             "deactivation_interval": {
                 "name": "Czas dezaktywacji",
                 "state": {

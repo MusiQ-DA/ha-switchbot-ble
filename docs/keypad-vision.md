@@ -87,7 +87,7 @@ The app names a credential by looking up (category, slot, time) in the cloud key
 | `04` | backlight, level, key sound | `MODE LEVEL SOUND` | [1..3] | **hidden** in the app for Vision / Pro **(?)** |
 | `05` | lift lockout | 1 passcode / 2 NFC / 4 fingerprint | | |
 | `06` | cancel duress alarm | `01` | | |
-| `07` | quick unlock | 1 on / 0 off | [1] ≠ 0 | only while bound to a lock |
+| `07` | quick unlock | 1 on / 0 off; from Vision fw 26 / Pro fw 15: 0 never, 1 always, 2 auto | [1] | only while bound to a lock; the three types confirmed in the app on a Vision with fw 28 (2026-12-14) |
 | `08` | recognition sensitivity | 1 low / 2 medium / 3 high | [1] | the Pro uses the same registers for palm vein recognition **(?)** whether they also cover its face reader |
 | `09` | doorbell button binding | see below | | Vision fw ≥ 13, Pro |
 | `0A` | recognition trigger | 1 auto / 2 manual / 3 custom (schedule) | [1] | 3 only fw ≥ 15 / Pro |
@@ -188,7 +188,7 @@ Settings replies: section 2.2. All replies start with status `01`; `06` is also 
 | Alarms | `570F5201 05/06/03` | lockout / duress / tamper buttons, panel actions | fingerprint lockout `05 04` from the panel |
 | Settings read | `5702`, `570F5301` 07, 08, 0A, 0B, 0C, 0D, module versions | switches / selects / diagnostics | after start-up, every 6 h and with the refresh button; a register that fails keeps its value, the others are read; a refused 07 (no lock bound) or module version read is not an error |
 | Lock button, keypad enabled, tamper alarm | `570F5201 01/02/03`, values from `5702` | `lock_button_mode` / `lock_button_time`, `keypad_enabled`, `tamper_alarm_enabled` | as Keypad **(?)** on Vision |
-| Quick unlock | `570F5201 07 01/00` + read-back | `quick_unlock` switch | only when `570F5301 07` answers (keypad bound to a lock) **(?)** |
+| Quick unlock | `570F5201 07 00/01(/02)` + read-back | `quick_unlock` switch, or the `quick_unlock_type` select (never / always / auto) from Vision fw 26 / Pro fw 15 | only when `570F5301 07` answers (keypad bound to a lock) **(?)** |
 | Volume | `570F5201 0C` + read-back | voice / signal-tone selects | fw ≥ 18 per channel; fw < 18 one level (`voice_volume`); tested on Vision V28.48 |
 | Recognition | `570F5201 08/0A/0B` + read-back | sensitivity / trigger / interval selects | "Custom" (schedule) only with an enabled period on the keypad (read first if unknown), Vision fw ≥ 15 and Pro |
 | Recognition schedule | `57004F` / `57004E` (section 2.3) | panel tab *Schedule* | read when the tab opens; saved as the count, then each period; converted with the standard-time offset of HA's time zone (January 1st), as the app does: no daylight saving shift **(?)**; up to 16 periods (the index is one nibble) **(?)**; the last enabled period cannot be removed while the trigger is "Custom" |

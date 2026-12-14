@@ -15,6 +15,7 @@ from ..sbble.devices.keypads.keypad_base import BACKLIGHT_MODES, LOCK_BUTTON_MOD
 from ..sbble.devices.keypads.keypad_history import KEYPAD_EVENT_TYPES
 from ..sbble.devices.keypads.keypad_vision_base import (
     INTERVALS,
+    QUICK_UNLOCK_TYPES,
     SENSITIVITIES,
     TRIGGERS,
     VOLUME_LEVELS,
@@ -129,8 +130,11 @@ VISION_ENTITIES = (
     # released in 1.1.2 as "lockout_alarm"; same data key as the other keypads now
     replace(problem("lockout", cat=None), uid="-lockout_alarm", translation_key="lockout_alarm"),
     *LOCK_BUTTON_AND_GUARD,
-    # only reported when the keypad is bound to a lock
+    # only reported when the keypad is bound to a lock; on / off on older firmware,
+    # never / always / auto on newer (one of the two keys is reported)
     setting_switch("quick_unlock", lambda d, v: d.set_quick_unlock(v)),
+    setting_select("quick_unlock_type", QUICK_UNLOCK_TYPES.values(),
+                   lambda d, v: d.set_quick_unlock_type(v)),
     # firmware 18+ on the standard Vision; one volume (voice_volume) below
     setting_select("signal_tone_volume", VOLUME_OPTIONS,
                    lambda d, v: d.set_volume("signal_tone_volume", v)),

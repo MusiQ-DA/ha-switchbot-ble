@@ -4,7 +4,8 @@ The Vision family speaks the Keypad protocol (``keypad_base``: basic info, clock
 alarms, passcodes, NFC cards, history). Extra here:
 
 * the advertisement: high / low temperature, doorbell, motion sensor (per model)
-* ``570f5301 <reg>`` / ``570f5201 <reg> …``  registers 07 (quick unlock), 08 (recognition
+* ``570f5301 <reg>`` / ``570f5201 <reg> …``  registers 07 (quick unlock: on / off, or
+  never / always / auto on newer firmware), 08 (recognition
   sensitivity), 0A (trigger), 0B (deactivation interval), 0C (volume), 0D (voice language)
 * ``570f530703`` face module version (``570f530901`` on a radar Vision),
   ``570f530803`` radar version
@@ -43,6 +44,9 @@ SENSITIVITIES = {1: "low", 2: "medium", 3: "high"}
 TRIGGERS = {1: "auto", 2: "manual", 3: "schedule"}
 INTERVALS = (0, 5, 15, 30, 60)
 LANGUAGES = {1: "english", 2: "japanese", 4: "german", 6: "italian"}
+# quick unlock on newer firmware: the app offers never / always / smart ("auto") instead of
+# on / off (confirmed in the app on a Vision with firmware 28, 2026-12-14)
+QUICK_UNLOCK_TYPES = {0: "off", 1: "always", 2: "auto"}
 # Settings every unit answers; quick unlock (only while bound to a lock (?)) and the
 # module versions are left out quietly when refused.
 REQUIRED_READS = ("08", "0a", "0b", "0c", "0d")
@@ -136,6 +140,16 @@ class KeypadVisionBase(KeypadBase):
         return 30
 
     @property
+    def quick_unlock_type_firmware(self) -> int:
+        """Firmware from which quick unlock has the Smart ("auto") type."""
+        return 26
+
+    @property
+    def quick_unlock_types(self) -> bool:
+        """Quick unlock is Never / Always / Auto (else on / off)."""
+        return self.firmware_at_least(self.quick_unlock_type_firmware)
+
+    @property
     def radar_vision(self) -> bool:
         """A standard Vision with the radar module (its face module answers another frame)."""
         return False
@@ -180,6 +194,8 @@ class KeypadVisionBase(KeypadBase):
     def _decode(self, register: str, reply: bytes) -> dict[str, Any]:
         value = reply[1]
         match register:
+            case "07" if self.quick_unlock_types:
+                return {"quick_unlock_type": QUICK_UNLOCK_TYPES.get(value)}
             case "07":
                 return {"quick_unlock": value != 0}
             case "08":
@@ -259,6 +275,13 @@ class KeypadVisionBase(KeypadBase):
 
     async def set_quick_unlock(self, enabled: bool) -> None:
         await self._write_register("07", "01" if enabled else "00", {"quick_unlock": enabled})
+
+    async def set_quick_unlock_type(self, value: str) -> None:
+        """Never / always / auto, on firmware that has the smart type."""
+        if not self.quick_unlock_types:
+            raise OperationError(f"{self.name}: this firmware has quick unlock on / off only")
+        await self._write_register("07", f"{code_of(QUICK_UNLOCK_TYPES, value):02x}",
+                                   {"quick_unlock_type": value})
 
     async def set_voice_language(self, language: str) -> None:
         await self._write_register("0d", f"{code_of(self.languages, language):02x}",

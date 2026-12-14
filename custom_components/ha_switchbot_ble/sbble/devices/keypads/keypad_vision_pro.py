@@ -32,6 +32,10 @@ class KeypadVisionPro(KeypadVisionBase):
         return self.firmware_at_least(RADAR_FIRMWARE)
 
     @property
+    def quick_unlock_type_firmware(self) -> int:
+        return 15
+
+    @property
     def schedule_supported(self) -> bool:
         return True
 

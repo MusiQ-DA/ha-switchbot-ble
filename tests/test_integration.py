@@ -454,6 +454,8 @@ def test_vision_catalog_extends_the_keypad() -> None:
         "voice_language": "always", "voice_volume": "always", "detection_sensitivity": "always",
         "detection_trigger": "always", "deactivation_interval": "always",
         "lock_button_mode": "dynamic", "signal_tone_volume": "dynamic",
+        # on / off switch on older firmware, this select on newer: whichever is reported
+        "quick_unlock_type": "dynamic",
     }
     for spec in (standard, pro):
         refresh = next(item for item in spec.items(Platform.BUTTON)

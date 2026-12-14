@@ -142,6 +142,23 @@ def test_quick_unlock_and_language_writes() -> None:
     check([device.data, sent(device.request)])
 
 
+@pytest.mark.parametrize(("model", "firmware"), [(Model.KEYPAD_VISION, 2.6),
+                                               (Model.KEYPAD_VISION_PRO, 1.5)], ids=str)
+def test_quick_unlock_types(model: Model, firmware: float) -> None:
+    """From Vision fw 26 / Pro fw 15 quick unlock is never / always / auto, not on / off."""
+    device = _device(model, firmware=firmware)
+    device.request = AsyncMock(side_effect=[b"\x01\x02", b"\x01", b"\x01\x00"])
+    assert asyncio.run(device._read_register("07")) == {"quick_unlock_type": "auto"}
+    asyncio.run(device.set_quick_unlock_type("off"))
+    assert sent(device.request) == ["570f530107", "570f52010700", "570f530107"]
+    assert device.data["quick_unlock_type"] == "off"
+    older = _device(model, firmware=round(firmware - 0.1, 1))
+    older.request = AsyncMock(return_value=b"\x01\x02")
+    assert asyncio.run(older._read_register("07")) == {"quick_unlock": True}
+    with pytest.raises(OperationError):
+        asyncio.run(older.set_quick_unlock_type("auto"))
+
+
 def test_volume_write_reads_back() -> None:
     device = _device(Model.KEYPAD_VISION, firmware=2.8, detection_sensitivity="high")
     device.request = AsyncMock(side_effect=[b"\x01", bytes.fromhex("010403")])

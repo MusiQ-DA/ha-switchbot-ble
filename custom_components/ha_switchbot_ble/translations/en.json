@@ -870,6 +870,14 @@
                     "schedule": "Schedule"
                 }
             },
+            "quick_unlock_type": {
+                "name": "Quick unlock",
+                "state": {
+                    "off": "Never",
+                    "always": "Always",
+                    "auto": "Auto"
+                }
+            },
             "deactivation_interval": {
                 "name": "Deactivation interval",
                 "state": {

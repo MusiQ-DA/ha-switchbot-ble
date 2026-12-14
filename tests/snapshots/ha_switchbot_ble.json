@@ -3586,6 +3586,20 @@
    "class": "DescribedSelect",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
+   "key": "quick_unlock_type",
+   "options": [
+    "always",
+    "auto",
+    "off"
+   ],
+   "platform": "select",
+   "translation_key": "quick_unlock_type",
+   "unique_id": "aabbccddeeff-quick_unlock_type"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
    "key": "signal_tone_volume",
    "options": [
     "high",
@@ -3993,6 +4007,20 @@
    "platform": "select",
    "translation_key": "lock_button_mode",
    "unique_id": "aabbccddeeff-lock_button_mode"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "quick_unlock_type",
+   "options": [
+    "always",
+    "auto",
+    "off"
+   ],
+   "platform": "select",
+   "translation_key": "quick_unlock_type",
+   "unique_id": "aabbccddeeff-quick_unlock_type"
   },
   {
    "class": "DescribedSelect",
