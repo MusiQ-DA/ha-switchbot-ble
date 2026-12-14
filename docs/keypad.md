@@ -48,7 +48,7 @@ The model byte is service data byte 0 & 0x7F:
 | `570f520102 1/2` | keypad enabled / disabled |
 | `570f520103 1/2/3` | tamper alarm off / on / clear the active alarm |
 | `570f520104 MODE LEVEL SOUND` | backlight 1 off / 2 auto / 3 on, then level, then sound 1 off / 2 on |
-| `570f520105 1/2/3` | lift the lockout for passcodes / NFC / fingerprints |
+| `570f520105 1/2/4` | lift the lockout for passcodes / NFC / fingerprints (bits, as the app sends them) |
 | `570f52010601` | cancel the duress alarm |
 
 ### Passcodes

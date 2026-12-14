@@ -664,7 +664,7 @@ def test_periodic_passcode() -> None:
 
 
 def test_settings_and_actions() -> None:
-    kp = _keypad([b"\x01"] * 8)
+    kp = _keypad([b"\x01"] * 9)
 
     async def actions() -> None:
         await kp.set_keypad_enabled(False)
@@ -673,6 +673,7 @@ def test_settings_and_actions() -> None:
         await kp.set_backlight_and_sound(mode="on", sound=False)
         await kp.set_lock_button("timed", 30)
         await kp.cancel_lockout("nfc")
+        await kp.cancel_lockout("fingerprint")
         await kp.cancel_duress_alarm()
         await kp.delete_passcode(5)
 
@@ -684,6 +685,7 @@ def test_settings_and_actions() -> None:
         "570f520104030501",
         "570f520101" + "03" + "001e",
         "570f52010502",
+        "570f52010504",  # the app lifts a fingerprint lockout with bit 4, not 3
         "570f52010601",
         "570f52020505",
     ]

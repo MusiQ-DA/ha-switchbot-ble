@@ -48,7 +48,7 @@ NFC_TYPES = {"permanent": 0, "time_limited": 1, "emergency": 2}
 LOCK_BUTTON_MODES = {1: "off", 2: "always", 3: "timed"}
 BACKLIGHT_MODES = {1: "off", 2: "auto", 3: "on"}
 BACKLIGHT_LEVEL_DEFAULT = {"off": 0, "auto": 1, "on": 5}
-LOCKOUT_TARGETS = {"passcode": 1, "nfc": 2, "fingerprint": 3}
+LOCKOUT_TARGETS = {"passcode": 1, "nfc": 2, "fingerprint": 4}  # bits, as the app sends them
 ENROLL_STATUSES = {0: "idle", 1: "success", 2: "failed", 3: "already_exists", 4: "timeout",
                    5: "not_dedicated_card"}
 COUNT_KEYS = ("passcodes", "nfc_cards", "fingerprints", "duress_passcodes",
