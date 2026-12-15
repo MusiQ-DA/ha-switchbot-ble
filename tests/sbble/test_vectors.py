@@ -2303,6 +2303,16 @@ def test_rgbicww_ceiling_status() -> None:
     assert dev.color_temp is None and dev.main_color_temp == 4000
 
 
+def test_rgbicww_ceiling_key_check_reads_the_status() -> None:
+    # the light answers 5702 with 05; a key is confirmed with 570F4A01
+    dev = make(RgbicwwCeilingLight, [CL2_STATUS])
+    run(dev.verify_key())
+    assert sent(dev) == ["570f4a01"]
+    dev = make(RgbicwwCeilingLight, [b"\x05"])
+    with pytest.raises(OperationError):
+        run(dev.verify_key())
+
+
 def test_rgbicww_ceiling_frames() -> None:
     cases = [
         # separate on / off: flag 1 << 7 | ring << 2 | white (0 keep, 1 on, 2 off)
@@ -2356,6 +2366,10 @@ def test_rgbicww_ceiling_effects_and_settings() -> None:
     dev = _cl2([b"\x01"] * 3 + [CL2_STATUS[:10] + b"\x07"], {"brightness": 40})
     run(dev.set_effect("romance"))
     assert sent(dev) == ["570f490d01350100ff10ee", "570f490d0364", "570f4a01"]
+    # with the effect speed known, an effect keeps it instead of the preset's 250
+    dev = _cl2([b"\x01"] * 3 + [CL2_STATUS[:10] + b"\x07"], {"effect_speed": 3})
+    run(dev.set_effect("dream"))
+    assert sent(dev)[-2:] == ["570f490d0303", "570f4a01"]
     # settings: firmware, power-loss, effect speed (no music, no timer)
     dev = _cl2([bytes.fromhex("01 00 0b"), bytes.fromhex("01 01"),
                 bytes.fromhex("01 0035 80 01")])
