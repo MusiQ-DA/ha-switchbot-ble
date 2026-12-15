@@ -283,6 +283,29 @@ def test_fingerprint_enrollment() -> None:
     check([statuses, sent(device.request)])
 
 
+def test_keypad_touch_fingerprints() -> None:
+    """The Keypad Touch enrolls fingerprints with the same frames (shared app use cases);
+    no faces or palms, and the plain Keypad has no biometrics."""
+    device = _device(Model.KEYPAD_TOUCH)
+    assert device.biometric_kinds == ("fingerprint",)
+    assert device.biometric_types("fingerprint") == ("permanent", "time_limited", "emergency")
+    assert _device(Model.KEYPAD).biometric_kinds == ()
+    device.request = AsyncMock(side_effect=[
+        b"\x01\x02", bytes.fromhex("0100004100000000"), b"\x01\x00\x01",  # start, done, confirm
+        b"\x01", b"\x02", b"\x01",  # exists, not, delete
+    ])
+    assert asyncio.run(device.biometric_start("fingerprint", "emergency")) == 2
+    assert asyncio.run(device.biometric_status("fingerprint"))["status"] == "success"
+    asyncio.run(device.biometric_finish("fingerprint", 2, "emergency"))
+    assert asyncio.run(device.biometric_exists("fingerprint", 2)) is True
+    assert asyncio.run(device.biometric_exists("fingerprint", 3)) is False
+    asyncio.run(device.biometric_delete("fingerprint", 2))
+    assert sent(device.request) == ["570f5204010202" "00", "570f530106", "570f52040502",
+                                    "570f53040102", "570f53040103", "570f52040302"]
+    with pytest.raises(OperationError):
+        asyncio.run(device.biometric_start("face"))
+
+
 def test_face_and_palm_enrollment() -> None:
     device = _device(Model.KEYPAD_VISION_PRO)
     device.request = AsyncMock(side_effect=[

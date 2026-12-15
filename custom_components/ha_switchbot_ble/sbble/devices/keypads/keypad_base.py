@@ -1,4 +1,4 @@
-"""What Keypad and Keypad Touch share: settings, alarms, passcodes, NFC cards, history.
+"""What every keypad shares: settings, alarms, passcodes, NFC cards, biometrics, history.
 
 The app talks to the keypad directly, encrypted like a lock with the keypad's
 own key (docs/keypad.md). Commands before encryption:
@@ -10,6 +10,10 @@ own key (docs/keypad.md). Commands before encryption:
 * ``570f5202 01/02/03/05``          passcodes: periodic add, add, validity, delete
 * ``570f5203 01/03/04/07``          NFC cards: enroll, validity, delete, confirm
 * ``570f5301 00/06``                credential counts / enrollment status
+* ``570f5302 01`` / ``570f5303 01``  does a passcode / card slot exist
+* ``570f5204`` / ``05`` / ``06``      fingerprints (Keypad Touch, Vision family), faces
+  (Vision family), palm veins (Vision Pro): enroll, validity, delete, confirm, leave;
+  ``570f53xx 01`` does the slot exist
 * history, see keypad_history.py
 
 Advertisement, manufacturer data:
@@ -53,6 +57,19 @@ ENROLL_STATUSES = {0: "idle", 1: "success", 2: "failed", 3: "already_exists", 4:
                    5: "not_dedicated_card"}
 COUNT_KEYS = ("passcodes", "nfc_cards", "fingerprints", "duress_passcodes",
               "duress_fingerprints")
+
+# biometric credentials: the register of each kind in 570f52xx / 570f53xx
+BIOMETRIC_REGISTERS = {"fingerprint": "04", "face": "05", "palm_vein": "06"}
+BIOMETRIC_TYPES = {"permanent": 0, "time_limited": 1, "emergency": 2}  # emergency: fingerprint
+FINGERPRINT_PRESSES = 4
+# enrollment status [6] while a face / palm is being read: what the user should do
+FACE_HINTS = {1: "no_face", 6: "closer", 17: "closer", 7: "further", 10: "uncover_face",
+              18: "clean_camera", 19: "clean_camera", 20: "turn_right", 21: "turn_left",
+              22: "turn_down", 23: "turn_up"}
+PALM_HINTS = {**dict.fromkeys((42, 43, 47, 53, 54, 60), "dry_palm"),
+              **dict.fromkeys((46, 52), "show_whole_palm"), 50: "avoid_bright_light",
+              51: "more_light", 56: "palm_back", 57: "palm_forward", 58: "real_palm",
+              **dict.fromkeys(range(61, 69), "center_palm_or_back")}
 
 
 def parse_keypad(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
@@ -117,8 +134,14 @@ class KeypadBase(EncryptedDevice):
 
     @property
     def biometric_kinds(self) -> tuple[str, ...]:
-        """Biometric credentials enrolled from Home Assistant (Keypad Vision family)."""
+        """Biometric credentials enrolled from Home Assistant: fingerprints on the Keypad
+        Touch, faces too on the Vision family, palm veins on the Vision Pro."""
         return ()
+
+    @staticmethod
+    def biometric_types(kind: str) -> tuple[str, ...]:
+        """Credential types of a kind: only a fingerprint can be a duress ("emergency") one."""
+        return tuple(BIOMETRIC_TYPES) if kind == "fingerprint" else ("permanent", "time_limited")
 
     @staticmethod
     def parse_basic_info(reply: bytes) -> dict[str, Any]:
@@ -299,6 +322,65 @@ class KeypadBase(EncryptedDevice):
 
     async def nfc_exists(self, index: int) -> bool:
         reply = await self.command(f"570f530301{index:02x}", "checking a card slot", ok=(1, 2))
+        return reply[0] == 1
+
+    # --- fingerprints, faces, palm veins ---------------------------------------------------
+    # Enrolled at the keypad: start, poll the status once a second while the user presents
+    # the finger / face / palm, then (time-limited) the validity and the confirmation.
+    # Names and the list live in Home Assistant; the keypad answers only "slot N exists".
+
+    def _register(self, kind: str) -> str:
+        if kind not in self.biometric_kinds:
+            raise OperationError(f"{self.name}: no {kind} credentials on this model")
+        return BIOMETRIC_REGISTERS[kind]
+
+    async def biometric_start(self, kind: str, kind_type: str = "permanent") -> int:
+        """Enrollment mode; returns the slot of the new credential."""
+        if kind_type not in self.biometric_types(kind):
+            raise OperationError(f"{self.name}: no {kind_type} {kind} credentials")
+        frame = f"570f52{self._register(kind)}01{BIOMETRIC_TYPES[kind_type]:02x}02"
+        if kind == "fingerprint":
+            frame += "00"  # 01 would add a sample to an existing fingerprint (not offered)
+        reply = await self.command(frame, f"starting {kind} enrollment", min_length=2, retry=0)
+        return reply[1]
+
+    async def biometric_status(self, kind: str) -> dict[str, Any]:
+        """``status`` (idle while in progress, success, failed, already_exists, timeout);
+        fingerprint: ``step`` (presses done) and ``step_error``; face / palm: ``hint``."""
+        self._register(kind)
+        if kind == "fingerprint":
+            reply = await self.command(ENROLL_STATUS, "reading the enrollment status", min_length=5)
+            step = reply[3] >> 4
+            quality = reply[4] >> (2 * step) & 3 if step < FINGERPRINT_PRESSES else 0
+            return {"status": ENROLL_STATUSES.get(reply[3] & 0x0F, "unknown"), "step": step,
+                    "step_error": quality == 3}
+        reply = await self.command(ENROLL_STATUS, "reading the enrollment status", min_length=7)
+        hints = PALM_HINTS if kind == "palm_vein" else FACE_HINTS
+        return {"status": ENROLL_STATUSES.get(reply[5], "unknown"), "hint": hints.get(reply[6])}
+
+    async def biometric_finish(self, kind: str, index: int, kind_type: str = "permanent",
+                               start: int | None = None, end: int | None = None) -> None:
+        """After a successful read: the validity (time-limited), then the confirmation."""
+        register = self._register(kind)
+        if kind_type == "time_limited":
+            if not end:
+                raise OperationError(f"{self.name}: a time-limited {kind} needs an end time")
+            await self.command(f"570f52{register}02{index:02x}{u32(start or 0)}{u32(end)}",
+                               f"setting {kind} validity")
+        reply = await self.command(f"570f52{register}05{index:02x}", f"confirming the {kind}")
+        if len(reply) > 2 and reply[2] == 2:
+            raise OperationError(f"{self.name}: confirming the {kind} timed out")
+
+    async def biometric_cancel(self, kind: str) -> None:
+        """Leave enrollment mode; the app ignores the reply."""
+        await self.request(f"570f52{self._register(kind)}06", retry=0)
+
+    async def biometric_delete(self, kind: str, index: int) -> None:
+        await self.command(f"570f52{self._register(kind)}03{index:02x}", f"deleting a {kind}")
+
+    async def biometric_exists(self, kind: str, index: int) -> bool:
+        reply = await self.command(f"570f53{self._register(kind)}01{index:02x}",
+                                   f"checking a {kind} slot", ok=(1, 2))
         return reply[0] == 1
 
     async def get_log_records(self, after_key: int | None = None,
