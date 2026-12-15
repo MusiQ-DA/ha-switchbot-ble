@@ -103,6 +103,8 @@ The end of the log is a reply of all zeros, or `FF FF FF`.
 - Advertisement values (battery, charging, lockout, tamper and duress alarms) as binary sensors; buttons to lift a lockout and cancel the duress alarm.
 - The history as an event entity; a new event counter starts a history read.
 - Passcodes (all types) and NFC cards are added, given a validity and deleted from the panel.
+- Where credentials are managed is chosen once per keypad (store section `panel`, `credentials_manager`): until *Home Assistant* is chosen, the *Passcodes*, *NFC cards* and *Biometrics* tabs show only the explanation (the keypad keeps slot numbers, the app its own list in the cloud, neither sees the other's changes) and the panel refuses every credential operation. A keypad with names stored before 1.1.3 counts as managed in Home Assistant.
+- *Check keypad* (passcodes, cards) reads the counts (`570f530100`), then checks slots from 0 with `570f530201 idx 00` / `570f530301 idx` until the count is reached (without a count: slots 0–99). When every checked slot answers "in use" (seen for faces on a Vision) nothing is changed and the panel warns. Slots the keypad holds are listed (unnamed when added in the app), names of slots it no longer holds are dropped. A slot not listed yet can be named only after the same check says the keypad holds it.
 
 ## 5. Not implemented
 
@@ -110,4 +112,4 @@ The end of the log is a reply of all zeros, or `FF FF FF`.
 
 **Reading the passcode list from the device.** The app reads the list only from the cloud. The firmware has `570F5302 00/02..06` for this, but their layout is unknown.
 
-**Names.** The keypad stores only numbers. Home Assistant keeps the names locally (`.storage/ha_switchbot_ble.entries`, sections `passcodes` and `cards`) and never stores the codes themselves.
+**Names, types and validity.** The keypad stores only numbers; a slot found by *Check keypad* has an unknown type and validity. Home Assistant keeps the names locally (`.storage/ha_switchbot_ble.entries`, sections `passcodes` and `cards`) and never stores the codes themselves.

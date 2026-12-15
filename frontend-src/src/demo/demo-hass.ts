@@ -571,6 +571,7 @@ type KeypadCb = (msg: { keypads: KeypadPayload[]; full?: boolean }) => void;
 const kp = {
   data: {
     entry_id: "demo_keypad", name: "Keypad (demo)", model: "WoKeypad", type: "keypad", available: true,
+    credentials_manager: "ha" as "ha" | "app" | null,
     passcode_types: ["permanent", "time_limited", "one_time", "emergency", "periodic"],
     state: {
       battery: 76, firmware: 1.2, lockout: false, passcode_locked_out: false, nfc_locked_out: false,
@@ -641,6 +642,9 @@ const kp = {
         delete this.data.passcodes[d.index];
         s.passcodes_count = Math.max(0, (s.passcodes_count ?? 1) - 1);
         return null;
+      case "set_manager":
+        this.data.credentials_manager = d.manager;
+        return null;
       case "rename": {
         const list = this.data[d.kind as "passcodes" | "cards"];
         (list[d.index] ??= { name: "", type: "unknown" }).name = d.name;
@@ -687,6 +691,13 @@ const kp = {
         if (d.kind === "fingerprint") items[3] ??= { name: "", type: "unknown" };
         return { found: Object.keys(items).map(Number) };
       }
+      case "passcode_scan":
+      case "nfc_scan": {
+        // the demo keypad also holds a passcode #4 added in the SwitchBot app
+        const list = this.data[op === "nfc_scan" ? "cards" : "passcodes"];
+        if (op === "passcode_scan") list[4] ??= { name: "", type: "unknown" };
+        return { found: Object.keys(list).map(Number), count: Object.keys(list).length };
+      }
       case "schedule_read":
         // what the demo keypad holds: weekday mornings and a disabled weekend period
         this.data.schedule ??= [
@@ -722,6 +733,7 @@ const kpv: typeof kp = {
   data: {
     entry_id: "demo_keypad_vision", name: "Keypad Vision (demo)", model: "Keypad Vision", type: "keypad_vision",
     available: true, passcode_types: ["permanent", "time_limited", "one_time", "emergency"],
+    credentials_manager: null,  // not chosen yet: the tabs ask first
     schedule_supported: true, schedule: null,
     biometrics: {
       fingerprint: {
@@ -763,6 +775,7 @@ const kpvp: typeof kp = {
   data: {
     entry_id: "demo_keypad_vision_pro", name: "Keypad Vision Pro (demo)", model: "Keypad Vision Pro", type: "keypad_vision_pro",
     available: true, passcode_types: ["permanent", "time_limited", "one_time", "emergency", "periodic"],
+    credentials_manager: "ha",
     schedule_supported: true,
     schedule: [
       { enabled: true, days: [0, 1, 2, 3, 4, 5, 6], start: 7 * 60, end: 23 * 60 },

@@ -519,6 +519,28 @@ async def main(out: Path, only: list[str] | None = None) -> int:
                   f"{theme}: frequent wake-ups row ({text!r})", failures)
             await shot(page, f"50_{theme}_vision_overview")
             await tab(page, "passcodes")
+            gate = page.locator('#p sb-keypad-view section.gate[data-manager="none"]')
+            check(await gate.count() == 1 and await page.locator("#p sb-keypad-credentials").count() == 0,
+                  f"{theme}: passcodes ask where credentials are managed first", failures)
+            await shot(page, f"50b_{theme}_vision_manager_choice")
+            await gate.locator('[data-act="manager-app"]').click()
+            await page.locator('#p section.gate[data-manager="app"]').wait_for(timeout=5000)
+            await tab(page, "biometrics")
+            check(await page.locator('#p section.gate[data-manager="app"]').count() == 1
+                  and await page.locator("#p sb-keypad-biometrics").count() == 0,
+                  f"{theme}: managed in the app hides biometrics too", failures)
+            await page.locator('#p section.gate [data-act="manager-ha"]').click()
+            await page.locator("#p sb-keypad-biometrics").wait_for(timeout=5000)
+            await tab(page, "passcodes")
+            C = "#p sb-keypad-credentials"
+            before = await page.locator(f"{C} .item").count()
+            await page.locator(f'{C} [data-act="scan"]').click()
+            await page.locator("#p sb-keypad-view .alert.success").wait_for(timeout=5000)
+            found = page.locator(f'{C} .item[data-index="4"] .supporting')
+            text = (await found.inner_text()).lower() if await found.count() else ""
+            check(await page.locator(f"{C} .item").count() == before + 1
+                  and "always" not in text and "zawsze" not in text and text,
+                  f"{theme}: check keypad lists the app's passcode, validity unknown ({text!r})", failures)
             await page.locator('#p [data-act="new"]').click()
             options = await page.locator('#p [data-f="type"] option').evaluate_all("o => o.map(x => x.value)")
             check("periodic" not in options and "time_limited" in options,

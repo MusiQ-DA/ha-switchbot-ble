@@ -101,7 +101,7 @@ A **SwitchBot** item in the sidebar, visible to administrators. Pick a device, t
 | **Settings** | all devices | the configuration entities in one place; changes are written to the device |
 | **Calibration** | thermo-hygrometers | an offset in Home Assistant or a calibration stored in the sensor |
 | **Calibration** | locks, curtains, shades, Blind Tilt | a wizard with pictures of the given model, with the same steps and checks as the app |
-| **Passcodes** / **NFC cards** | keypads | codes and cards are stored in the keypad; Home Assistant keeps only their names |
+| **Passcodes** / **NFC cards** | keypads | codes and cards are stored in the keypad; Home Assistant keeps only their names; choose once whether you manage them in Home Assistant or in the SwitchBot app, *Check keypad* lists slots added in the app |
 | **History** | locks, keypads | who opened or locked, with what and when |
 
 The **Demo** switch shows simulated devices of every kind, wizards included. Nothing is sent to real devices then, so a wizard can be walked through safely before a real calibration.

@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from ..entity import ButtonDesc
+from ..sbble.core.errors import OperationError
 from ..sbble.devices.keypads.keypad_base import KeypadBase
 from ..sbble.devices.keypads.keypad_vision_base import schedule_to_local, schedule_to_utc
 from ..storage import entry_store
@@ -45,9 +46,30 @@ def has_biometrics(entry: ConfigEntry) -> bool:
     return is_keypad(entry) and bool(entry.runtime_data.device.biometric_kinds)
 
 
+SCAN_SLOTS = 100  # app limit for passcodes and cards (?)
+SCAN_COUNTS = {"passcodes": ("passcodes", "duress_passcodes"), "cards": ("nfc_cards",)}
+
+
 def _section(kind: str) -> str:
     """Store section of a biometric kind ("fingerprint" -> "fingerprints")."""
     return f"{kind}s"
+
+
+MANAGERS = ("ha", "app")
+CREDENTIAL_SECTIONS = ("passcodes", "cards", "fingerprints", "faces", "palm_veins")
+
+
+def _manager(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+    """Where the credentials are managed: "ha", "app" or None (not chosen yet). The keypad
+    keeps only slot numbers and the app its own list in the cloud, so the panel manages
+    them only after "ha" is chosen. A keypad with names stored before the choice existed
+    counts as "ha"."""
+    store = entry_store(hass)
+    if chosen := store.section(entry.entry_id, "panel").get("credentials_manager"):
+        return chosen
+    if any(store.section(entry.entry_id, name) for name in CREDENTIAL_SECTIONS):
+        return "ha"
+    return None
 
 
 def supports_schedule(entry: ConfigEntry) -> bool:
@@ -73,6 +95,7 @@ def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         "available": coordinator.available,
         "state": {k: data[k] for k in PUBLIC_KEYS if k in data},
         "passcode_types": list(coordinator.device.passcode_types),
+        "credentials_manager": _manager(hass, entry),
         "schedule_supported": coordinator.device.schedule_supported,
         # local times; None until read
         "schedule": None if schedule is None else schedule_to_local(schedule, _schedule_offset()),
@@ -112,7 +135,11 @@ def _button(entry: ConfigEntry, key: str) -> ButtonDesc:
 
 type Op = Callable[[HomeAssistant, ConfigEntry, KeypadBase, dict], Awaitable[Any]]
 OPS: dict[str, Op] = {}
-LOCAL_OPS = {"rename"}  # store only, no Bluetooth
+LOCAL_OPS = {"rename", "set_manager"}  # store only (rename: Bluetooth to check a new slot)
+# credential operations, refused until "ha" is chosen as the place to manage them
+CREDENTIAL_OPS = {"add_passcode", "delete_passcode", "rename", "bio_start", "bio_status",
+                  "bio_finish", "bio_cancel", "bio_delete", "bio_scan", "passcode_scan",
+                  "nfc_scan", "nfc_start", "nfc_status", "nfc_finish", "nfc_delete"}
 
 
 def op(func: Op) -> Op:
@@ -130,6 +157,13 @@ def _meta(data: dict, kind: str, start: int | None, end: int | None) -> dict[str
     return item | {k: data[k] for k in ("weekdays", "begin_minute", "end_minute") if k in data}
 
 
+
+
+@op
+async def _set_manager(hass, entry, dev, data):
+    if data.get("manager") not in MANAGERS:
+        raise ValueError("manager must be ha or app")
+    _store(hass, entry, "panel", "credentials_manager", data["manager"])
 
 
 @op
@@ -171,7 +205,11 @@ async def _rename(hass, entry, dev, data):
     kind, index = data["kind"], int(data["index"])
     if kind not in ("passcodes", "cards", *map(_section, dev.biometric_kinds)):
         raise ValueError(f"unknown credential kind {kind}")
-    item = entry_store(hass).section(entry.entry_id, kind).get(str(index)) or {"type": "unknown"}
+    item = entry_store(hass).section(entry.entry_id, kind).get(str(index))
+    if item is None:  # not listed yet: name only a slot the keypad really holds
+        if not await _exists(dev, kind, index):
+            raise ValueError(f"the keypad has no {kind[:-1].replace('_', ' ')} #{index}")
+        item = {"type": "unknown"}
     _store(hass, entry, kind, index, item | {"name": str(data.get("name") or "").strip()[:40]})
 
 
@@ -231,19 +269,57 @@ async def _bio_delete(hass, entry, dev, data):
 
 @op
 async def _bio_scan(hass, entry, dev, data):
+    return await _scan(hass, entry, dev, _section(data["kind"]), min(int(data.get("slots", 20)), 100))
+
+
+@op
+async def _passcode_scan(hass, entry, dev, data):
+    return await _scan(hass, entry, dev, "passcodes", SCAN_SLOTS)
+
+
+@op
+async def _nfc_scan(hass, entry, dev, data):
+    return await _scan(hass, entry, dev, "cards", SCAN_SLOTS)
+
+
+async def _exists(dev: KeypadBase, section: str, index: int) -> bool:
+    if section == "passcodes":
+        return await dev.passcode_exists(index)
+    if section == "cards":
+        return await dev.nfc_exists(index)
+    return await dev.biometric_exists(section[:-1], index)
+
+
+async def _scan(hass, entry, dev, section: str, slots: int) -> dict[str, Any]:
     """Ask the keypad which slots hold a credential: slots it has are listed (unnamed when
-    added in the app), names of slots it no longer has are dropped."""
-    kind, slots = data["kind"], min(int(data.get("slots", 20)), 100)
-    known = entry_store(hass).section(entry.entry_id, _section(kind))
-    found = []
+    added in the app), names of slots it no longer has are dropped. Passcodes and cards
+    stop once the keypad's own count is reached (the slots after that are all empty).
+    When every slot answers "in use" the result is not trusted and nothing changes."""
+    known = entry_store(hass).section(entry.entry_id, section)
+    total = None
+    if section in SCAN_COUNTS:
+        try:
+            counts = await dev.get_credential_counts()
+            total = sum(counts.get(key, 0) for key in SCAN_COUNTS[section])
+        except OperationError:
+            total = None  # scan every slot
+    found: list[int] = []
     for index in range(slots):
-        if await dev.biometric_exists(kind, index):
+        if total is not None and len(found) >= total:
+            break  # the slots after the count are all empty
+        if await _exists(dev, section, index):
             found.append(index)
-            if str(index) not in known:
-                _store(hass, entry, _section(kind), index, {"name": "", "type": "unknown"})
-        elif str(index) in known:
-            _store(hass, entry, _section(kind), index, None)
-    return {"found": found}
+    if total is None and slots > 1 and len(found) == slots:
+        # every slot "in use": seen on a Keypad Vision for faces, where the app never scans
+        # (it checks one slot from its cloud list); change nothing (?)
+        return {"found": found, "count": None, "unreliable": True}
+    for index in found:
+        if str(index) not in known:
+            _store(hass, entry, section, index, {"name": "", "type": "unknown"})
+    for index in known:
+        if int(index) not in found:
+            _store(hass, entry, section, int(index), None)
+    return {"found": found, "count": total}
 
 
 @op
@@ -295,6 +371,9 @@ def ws_subscribe(hass: HomeAssistant, connection, msg: dict) -> None:
     vol.Optional("data", default={}): dict,
 }, is_keypad)
 async def ws_op(hass: HomeAssistant, entry: ConfigEntry, msg: dict) -> dict:
+    if msg["op"] in CREDENTIAL_OPS and _manager(hass, entry) != "ha":
+        raise ValueError("credentials of this keypad are managed in the SwitchBot app; "
+                         "choose Home Assistant in the panel first")
     result = await OPS[msg["op"]](hass, entry, entry.runtime_data.device, msg["data"])
     if msg["op"] in LOCAL_OPS:
         notify(entry)  # push the new names to the subscribers

@@ -139,8 +139,9 @@ export class SbKeypadBiometrics extends KeypadPart {
 
   private _scan(kind: string) {
     this.run(async () => {
-      const res = await this.op<{ found: number[] }>("bio_scan", { kind });
-      this.message(this.t("keypad.bio.scan_done", { n: res.found.length }));
+      const res = await this.op<{ found: number[]; unreliable?: boolean }>("bio_scan", { kind });
+      if (res.unreliable) this.warn(this.t("keypad.bio.scan_unreliable", { n: res.found.length }));
+      else this.message(this.t("keypad.bio.scan_done", { n: res.found.length }));
     });
   }
 

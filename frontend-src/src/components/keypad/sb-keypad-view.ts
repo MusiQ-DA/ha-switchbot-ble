@@ -78,10 +78,16 @@ export class SbKeypadView extends SbElement {
     this._msg = ev.detail;
   };
 
+  private _onWarning = (ev: CustomEvent<string>) => {
+    this._error = ev.detail;
+  };
+
   protected override render() {
     const k = this._keypad;
     if (!k) return html`<div class="card"><div class="card-content busy"><span class="spinner"></span>${this.t("common.loading")}</div></div>`;
     const common = { hass: this.hass, keypad: k, op: this._op, busy: this._busy };
+    if (["passcodes", "cards", "biometrics"].includes(this.section) && k.credentials_manager !== "ha")
+      return html`${this._feedback()} ${this._managerGate(k.credentials_manager)}`;
     return html`
       ${this._feedback()}
       ${this.section === "status"
@@ -89,13 +95,49 @@ export class SbKeypadView extends SbElement {
             @keypad-message=${this._onMessage}></sb-keypad-status>`
         : this.section === "biometrics"
         ? html`<sb-keypad-biometrics .hass=${common.hass} .keypad=${k} .op=${this._op} .busy=${this._busy}
-            @keypad-message=${this._onMessage}></sb-keypad-biometrics>`
+            @keypad-message=${this._onMessage} @keypad-warning=${this._onWarning}></sb-keypad-biometrics>`
         : this.section === "schedule"
         ? html`<sb-keypad-schedule .hass=${common.hass} .keypad=${k} .op=${this._op} .busy=${this._busy}
             @keypad-message=${this._onMessage}></sb-keypad-schedule>`
         : html`<sb-keypad-credentials .hass=${common.hass} .keypad=${k} .op=${this._op} .busy=${this._busy}
-            .kind=${this.section} @keypad-message=${this._onMessage}></sb-keypad-credentials>`}
+            .kind=${this.section} @keypad-message=${this._onMessage} @keypad-warning=${this._onWarning}></sb-keypad-credentials>`}
+      ${["passcodes", "cards", "biometrics"].includes(this.section)
+        ? html`<div class="manager-switch"><button class="link" data-act="manager-app" ?disabled=${this._busy}
+            @click=${() => this._setManager("app")}>${this.t("keypad.manager.switch_app")}</button></div>`
+        : nothing}
     `;
+  }
+
+  /** Credentials live in one place: the keypad has only slot numbers, the app its cloud list. */
+  private _managerGate(manager?: string | null) {
+    const app = manager === "app";
+    return html`<section class="card gate" data-manager=${manager ?? "none"}>
+      <div class="card-content">
+        <div class="title">${this.t("keypad.manager.title")}</div>
+        <p>${this.t("keypad.manager.explain")}</p>
+        ${app ? html`<p class="secondary">${this.t("keypad.manager.app_chosen")}</p>` : nothing}
+      </div>
+      <div class="card-actions">
+        ${app
+          ? nothing
+          : html`<button class="btn outlined" data-act="manager-app" ?disabled=${this._busy}
+              @click=${() => this._setManager("app")}>${this.t("keypad.manager.use_app")}</button>`}
+        <button class="btn filled" data-act="manager-ha" ?disabled=${this._busy}
+          @click=${() => this._setManager("ha")}>${this.t(app ? "keypad.manager.switch_ha" : "keypad.manager.use_ha")}</button>
+      </div>
+    </section>`;
+  }
+
+  private async _setManager(manager: "ha" | "app") {
+    const chosen = this._keypad?.credentials_manager;
+    // leaving HA hides the lists; choosing HA means managing only here from now on
+    if (manager === "ha" && !confirm(this.t("keypad.manager.confirm_ha"))) return;
+    if (manager === "app" && chosen === "ha" && !confirm(this.t("keypad.manager.confirm_app"))) return;
+    try {
+      await this._op("set_manager", { manager });
+    } catch {
+      /* shown in the feedback line */
+    }
   }
 
   private _feedback() {
@@ -114,6 +156,29 @@ export class SbKeypadView extends SbElement {
         display: flex;
         flex-direction: column;
         gap: 16px;
+      }
+      .gate .title {
+        font-size: 1.15em;
+        font-weight: 500;
+        margin-bottom: 8px;
+      }
+      .gate p {
+        margin: 8px 0 0;
+        line-height: 1.5;
+      }
+      .manager-switch {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .link {
+        background: none;
+        border: none;
+        padding: 4px 0;
+        font: inherit;
+        font-size: 0.9em;
+        color: var(--secondary-text-color);
+        text-decoration: underline;
+        cursor: pointer;
       }
       .busy {
         display: flex;

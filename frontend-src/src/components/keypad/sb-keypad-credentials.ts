@@ -1,6 +1,6 @@
 import { css, html, nothing, svg } from "lit";
 import { property, state } from "lit/decorators.js";
-import { mdiDeleteOutline, mdiDiceMultipleOutline, mdiPencilOutline, mdiPlus } from "@mdi/js";
+import { mdiDeleteOutline, mdiDiceMultipleOutline, mdiMagnify, mdiPencilOutline, mdiPlus } from "@mdi/js";
 import { safeElement } from "../../base";
 
 import { formatDateTime, localizeList } from "../../localize";
@@ -68,6 +68,8 @@ export class SbKeypadCredentials extends KeypadPart {
       const names = localizeList(this.hass, "keypad.weekdays");
       return `${(item.weekdays || []).map((d) => names[d]).join(" ")} · ${hhmm(item.begin_minute ?? 0)}–${hhmm(item.end_minute ?? 0)}`;
     }
+    // named or found by "Check keypad": the keypad tells only that the slot exists
+    if (item.type === "unknown") return this.t("keypad.bio.from_app");
     if (!item.end || item.end.startsWith("2100")) return this.t("keypad.always");
     return `${formatDateTime(this.hass, item.start)} – ${formatDateTime(this.hass, item.end)}`;
   }
@@ -134,6 +136,14 @@ export class SbKeypadCredentials extends KeypadPart {
     });
   }
 
+  private _scan() {
+    this.run(async () => {
+      const res = await this.op<{ found: number[]; unreliable?: boolean }>(this._isCards ? "nfc_scan" : "passcode_scan");
+      if (res.unreliable) this.warn(this.t("keypad.bio.scan_unreliable", { n: res.found.length }));
+      else this.message(this.t("keypad.bio.scan_done", { n: res.found.length }));
+    });
+  }
+
   /** NFC: start enrolment, poll once a second until a card is read or time runs out. */
   private _startCard() {
     const f = this._form!;
@@ -191,6 +201,8 @@ export class SbKeypadCredentials extends KeypadPart {
               <button class="btn filled" data-act="new" @click=${this._newForm}>
                 <sb-icon .path=${mdiPlus} .size=${18}></sb-icon>${this.t(this._isCards ? "keypad.add_card" : "keypad.add_code")}
               </button>
+              <button class="btn" data-act="scan" ?disabled=${this.busy} title=${this.t("keypad.bio.scan_tip")}
+                @click=${this._scan}><sb-icon .path=${mdiMagnify} .size=${18}></sb-icon>${this.t("keypad.bio.scan")}</button>
             </div>`
           : nothing}
       </section>

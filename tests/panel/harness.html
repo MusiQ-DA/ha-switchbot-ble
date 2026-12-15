@@ -87,7 +87,7 @@
   add("switch.gniazdko_biuro_led", "d-p1", "LED", "unavailable", {}, "config");
 
   const keypad = {
-    entry_id: "k1", name: "Keypad wejście", model: "WoKeypad", available: true,
+    entry_id: "k1", name: "Keypad wejście", model: "WoKeypad", available: true, credentials_manager: "ha",
     state: { battery: 76, firmware: "1.2", passcodes_count: 2, nfc_cards_count: 0, lockout: true, passcode_locked_out: true,
              tamper_alarm: false, keypad_enabled: true, tamper_alarm_enabled: true, sound_enabled: false,
              backlight_mode: "auto", lock_button_mode: "timed", lock_button_time: 30 },

@@ -3,7 +3,7 @@
 ``{entry_id: {section: {key: value}}}`` in one store; sections in use:
 "offsets" (sensor corrections), "passcodes", "cards", "fingerprints", "faces" and
 "palm_veins" (keypad credential names and metadata — the keypad itself only knows
-their index).
+their index), "panel" (keypad: ``credentials_manager`` "ha" / "app").
 """
 
 from __future__ import annotations

@@ -701,6 +701,19 @@ def test_settings_and_actions() -> None:
     assert kp.data["backlight_mode"] == "on"
 
 
+def test_passcode_and_card_slot_checks() -> None:
+    """570f530201 idx 00: [3] != 0 = exists; 570f530301 idx: status 1 yes / 2 no."""
+    kp = _keypad([b"\x01\x00\x00\x01", b"\x01\x00\x00\x00", b"\x02", b"\x01", b"\x02"])
+
+    async def checks():
+        return [await kp.passcode_exists(3), await kp.passcode_exists(4),
+                await kp.passcode_exists(5), await kp.nfc_exists(1), await kp.nfc_exists(2)]
+
+    assert run(checks()) == [True, False, False, True, False]
+    assert sent(kp) == ["570f53020103" + "00", "570f5302010400", "570f5302010500",
+                        "570f53030101", "570f53030102"]
+
+
 def test_basic_info() -> None:
     raw = bytes([1, 90, 12, 1, 0, 3, 0, 20, 1, 2, 2, 1, 2, 0, 0x02])
     info = KeypadBase.parse_basic_info(raw)

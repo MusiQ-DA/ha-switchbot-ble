@@ -271,6 +271,13 @@ class KeypadBase(EncryptedDevice):
     async def delete_passcode(self, index: int) -> None:
         await self.command(f"{PASSCODE}05{index:02x}", "deleting a passcode")
 
+    async def passcode_exists(self, index: int) -> bool:
+        """The app reads [3] != 0; a status 2 (as the card / biometric checks) is taken as
+        "no" (?)."""
+        reply = await self.command(f"570f530201{index:02x}00", "checking a passcode slot",
+                                   ok=(1, 2))
+        return reply[0] == 1 and len(reply) > 3 and reply[3] != 0
+
     async def nfc_start_enroll(self, kind: str = "permanent") -> int:
         """Enrollment mode; returns the temporary card slot."""
         reply = await self.command(f"{NFC}01{NFC_TYPES[kind]:02x}0201", "starting NFC enrollment",
@@ -289,6 +296,10 @@ class KeypadBase(EncryptedDevice):
 
     async def nfc_delete(self, index: int) -> None:
         await self.command(f"{NFC}04{index:02x}", "deleting a card")
+
+    async def nfc_exists(self, index: int) -> bool:
+        reply = await self.command(f"570f530301{index:02x}", "checking a card slot", ok=(1, 2))
+        return reply[0] == 1
 
     async def get_log_records(self, after_key: int | None = None,
                               max_records: int = 20) -> list[history.Record]:

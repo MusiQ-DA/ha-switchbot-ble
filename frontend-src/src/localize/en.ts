@@ -393,6 +393,17 @@ export const en = {
     } as Record<string, string>,
   },
   keypad: {
+    manager: {
+      title: "Where do you manage passcodes, cards and biometrics?",
+      explain: "The keypad stores only slot numbers. The SwitchBot app keeps its own list (names, types, validity) in the SwitchBot cloud, and Home Assistant keeps its own. A credential added or deleted in one doesn't show up in the other, so manage them in one place only.",
+      app_chosen: "Credentials of this keypad are managed in the SwitchBot app, so Home Assistant doesn't show or change them.",
+      use_ha: "Manage in Home Assistant",
+      use_app: "Manage in the SwitchBot app",
+      switch_ha: "Manage in Home Assistant instead",
+      switch_app: "Manage in the SwitchBot app instead",
+      confirm_ha: "From now on, add and delete passcodes, cards and biometrics only in Home Assistant. Changes made here won't appear in the SwitchBot app, and the other way round. Continue?",
+      confirm_app: "Hide passcodes, cards and biometrics in Home Assistant? Names already stored are kept.",
+    },
     bio: {
       kinds: { fingerprint: "Fingerprints", face: "Faces", palm_vein: "Palm veins" } as Record<string, string>,
       types: { permanent: "Permanent", time_limited: "Time-limited", emergency: "Duress (alarm)" } as Record<string, string>,
@@ -400,6 +411,7 @@ export const en = {
       scan: "Check keypad",
       scan_tip: "Ask the keypad which slots hold a credential (also ones added in the SwitchBot app)",
       scan_done: "The keypad holds {n}.",
+      scan_unreliable: "The keypad reports all {n} checked slots as in use, so it cannot tell which ones hold a credential. Nothing was changed.",
       from_app: "added outside Home Assistant",
       note: "The keypad keeps only the credentials, not their names: names are stored in Home Assistant. Credentials added in the SwitchBot app appear after \u201cCheck keypad\u201d.",
       before: {

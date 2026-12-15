@@ -579,7 +579,7 @@ def test_biometric_scan_and_rename() -> None:
     with patch.object(panel_keypad, "entry_store", return_value=store):
         result = asyncio.run(panel_keypad.OPS["bio_scan"](None, entry, dev, {"kind": "fingerprint",
                                                                             "slots": 8}))
-        assert result == {"found": [1, 5]}
+        assert result == {"found": [1, 5], "count": None}
         assert store.section("e", "fingerprints") == {
             "1": {"name": "", "type": "unknown"}, "5": {"name": "Kept", "type": "permanent"}}
         asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "fingerprints",
@@ -588,3 +588,70 @@ def test_biometric_scan_and_rename() -> None:
         with pytest.raises(ValueError):  # only credential sections
             asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "offsets",
                                                                       "index": 1, "name": "x"}))
+        dev.biometric_exists = AsyncMock(return_value=True)  # every slot "in use"
+        result = asyncio.run(panel_keypad.OPS["bio_scan"](None, entry, dev, {"kind": "fingerprint",
+                                                                            "slots": 8}))
+        assert result["unreliable"] is True
+        assert set(store.section("e", "fingerprints")) == {"1", "5"}  # nothing changed
+        dev.biometric_exists = AsyncMock(side_effect=lambda kind, index: index in (1, 5))
+        with pytest.raises(ValueError):  # an unlisted slot the keypad does not hold
+            asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "faces",
+                                                                      "index": 3, "name": "x"}))
+        asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "faces",
+                                                                  "index": 5, "name": "Bo"}))
+        assert store.section("e", "faces") == {"5": {"name": "Bo", "type": "unknown"}}
+
+
+def test_passcode_and_card_scan() -> None:
+    """Passcodes / cards: slot checks stop at the keypad's count; gone names are dropped."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+    from custom_components.ha_switchbot_ble.sbble.core.errors import OperationError
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.async_set("e", "passcodes", 0, {"name": "Gone", "type": "permanent"})
+    store.async_set("e", "passcodes", 12, {"name": "HA", "type": "time_limited"})
+    store.async_set("e", "cards", 40, {"name": "Old card", "type": "permanent"})
+    entry = SimpleNamespace(entry_id="e")
+    dev = MagicMock(biometric_kinds=())
+    dev.get_credential_counts = AsyncMock(return_value={"passcodes": 3, "duress_passcodes": 0,
+                                                        "nfc_cards": 1})
+    dev.passcode_exists = AsyncMock(side_effect=lambda index: index in (1, 2, 12))
+    dev.nfc_exists = AsyncMock(side_effect=lambda index: index == 1)
+    with patch.object(panel_keypad, "entry_store", return_value=store):
+        result = asyncio.run(panel_keypad.OPS["passcode_scan"](None, entry, dev, {}))
+        assert result == {"found": [1, 2, 12], "count": 3}
+        assert dev.passcode_exists.await_count == 13  # slots 0..12, then the count is reached
+        assert store.section("e", "passcodes") == {
+            "1": {"name": "", "type": "unknown"}, "2": {"name": "", "type": "unknown"},
+            "12": {"name": "HA", "type": "time_limited"}}
+        assert asyncio.run(panel_keypad.OPS["nfc_scan"](None, entry, dev, {}))["found"] == [1]
+        assert set(store.section("e", "cards")) == {"1"}  # #40 dropped past the count
+        dev.get_credential_counts = AsyncMock(side_effect=OperationError("no counts"))
+        dev.passcode_exists.reset_mock()
+        asyncio.run(panel_keypad.OPS["passcode_scan"](None, entry, dev, {}))
+        assert dev.passcode_exists.await_count == panel_keypad.SCAN_SLOTS
+
+
+
+def test_credentials_manager_choice() -> None:
+    """Credential ops need "ha" as the manager; names stored earlier count as "ha"."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+
+    assert set(panel_keypad.OPS) - panel_keypad.CREDENTIAL_OPS == {
+        "action", "schedule_read", "schedule_write", "set_manager"}
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    entry = SimpleNamespace(entry_id="e")
+    with patch.object(panel_keypad, "entry_store", return_value=store):
+        assert panel_keypad._manager(None, entry) is None
+        store.async_set("e", "cards", 1, {"name": "Badge", "type": "permanent"})
+        assert panel_keypad._manager(None, entry) == "ha"
+        asyncio.run(panel_keypad.OPS["set_manager"](None, entry, None, {"manager": "app"}))
+        assert panel_keypad._manager(None, entry) == "app"
+        with pytest.raises(ValueError):
+            asyncio.run(panel_keypad.OPS["set_manager"](None, entry, None, {"manager": "x"}))

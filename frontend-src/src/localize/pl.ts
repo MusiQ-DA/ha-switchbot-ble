@@ -391,6 +391,17 @@ export const pl: Strings = {
     },
   },
   keypad: {
+    manager: {
+      title: "Gdzie zarządzasz kodami, kartami i biometrią?",
+      explain: "Klawiatura przechowuje tylko numery slotów. Aplikacja SwitchBot trzyma własną listę (nazwy, rodzaje, ważność) w chmurze SwitchBot, a Home Assistant własną. Poświadczenie dodane lub usunięte w jednym miejscu nie pojawia się w drugim, więc zarządzaj nimi tylko w jednym.",
+      app_chosen: "Poświadczeniami tej klawiatury zarządzasz w aplikacji SwitchBot, więc Home Assistant ich nie pokazuje ani nie zmienia.",
+      use_ha: "Zarządzam w Home Assistant",
+      use_app: "Zarządzam w aplikacji SwitchBot",
+      switch_ha: "Przełącz na zarządzanie w Home Assistant",
+      switch_app: "Przełącz na zarządzanie w aplikacji SwitchBot",
+      confirm_ha: "Od teraz dodawaj i usuwaj kody, karty i biometrię tylko w Home Assistant. Zmiany zrobione tutaj nie pojawią się w aplikacji SwitchBot i odwrotnie. Kontynuować?",
+      confirm_app: "Ukryć kody, karty i biometrię w Home Assistant? Zapisane nazwy zostaną zachowane.",
+    },
     bio: {
       kinds: { fingerprint: "Odciski palców", face: "Twarze", palm_vein: "Dłonie" } as Record<string, string>,
       types: { permanent: "Stały", time_limited: "Czasowy", emergency: "Pod przymusem (alarm)" } as Record<string, string>,
@@ -398,6 +409,7 @@ export const pl: Strings = {
       scan: "Sprawdź urządzenie",
       scan_tip: "Zapytaj klawiaturę, które sloty są zajęte (także przez dodane w aplikacji SwitchBot)",
       scan_done: "W klawiaturze: {n}.",
+      scan_unreliable: "Klawiatura zgłasza wszystkie {n} sprawdzone sloty jako zajęte, więc nie da się ustalić, które naprawdę mają poświadczenie. Nic nie zmieniono.",
       from_app: "dodany poza Home Assistant",
       note: "Klawiatura przechowuje tylko same dane biometryczne, bez nazw: nazwy są w Home Assistant. Dodane w aplikacji SwitchBot pojawią się po \u201eSprawdź urządzenie\u201d.",
       before: {

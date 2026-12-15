@@ -222,6 +222,8 @@ export interface KeypadPayload {
   type: string;
   /** passcode types this keypad accepts (from its firmware) */
   passcode_types: string[];
+  /** where credentials are managed: "ha", "app" or null (not chosen yet) */
+  credentials_manager?: "ha" | "app" | null;
   schedule_supported?: boolean;
   /** recognition schedule in local time; null until read */
   schedule?: SchedulePeriod[] | null;
