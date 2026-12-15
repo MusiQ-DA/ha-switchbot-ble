@@ -319,6 +319,11 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             st = await light_state(page, ring)
             check("Aurora" not in st["attributes"]["effect_list"], "and gone from the effect list", failures)
             await tab(page, "overview")
+            await call(page, "light", "turn_on", {"entity_id": ring, "effect": "Evening"})
+            await page.wait_for_timeout(500)
+            art = (await page.locator("#p sb-light-card .art").inner_html()).upper()
+            check("#8B0000" in art, "the ring is drawn in the own effect's colours", failures)
+            await shot(page, f"44_demo_ceilingrgbic_own_effect_art_{theme}")
 
         async def cover_wizards(page, theme):
             # Curtain 3, U rail: Smart (firmware 2.2: pull to start), then Smart Correction

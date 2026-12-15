@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 
+import { lightEffects } from "../../api";
 import { SbElement, errorMessage, safeElement } from "../../base";
 import { entityName, findEntity } from "../../devices";
 import { sharedStyles } from "../../styles";
@@ -49,6 +50,20 @@ export class SbLightCard extends SbElement {
   @property({ attribute: false }) device!: SwitchbotDevice;
   @state() private _busy = false;
   @state() private _error?: string;
+  /** Colours of the light's own effects by name (panel/lights.py); the ring draws them. */
+  @state() private _own: Record<string, string[]> = {};
+  private _ownList?: string;
+
+  protected override willUpdate(): void {
+    // reload when the effect list changes (an own effect added, renamed or deleted)
+    if (!this.device?.features.own_effects) return;
+    const list = ((this._light?.state?.attributes.effect_list as string[] | undefined) ?? []).join("\n");
+    if (list === this._ownList) return;
+    this._ownList = list;
+    lightEffects(this.hass, this.device.entry_id, "list")
+      .then((res) => (this._own = Object.fromEntries(res.effects.map((e) => [e.name, e.colors]))))
+      .catch(() => undefined);
+  }
 
   private _find(key?: string) {
     return findEntity(this.hass, this.device, (e) =>
@@ -96,7 +111,7 @@ export class SbLightCard extends SbElement {
   private _colours(variant: string, st: HassEntityState): string[] {
     const a = st.attributes;
     const effect = a.effect as string | undefined;
-    if (variant === "ceiling_rgbic" && effect) return effectColours(effect) ?? colours(st);
+    if (variant === "ceiling_rgbic" && effect) return effectColours(effect) ?? this._own[effect] ?? colours(st);
     if (variant !== "bulb") return colours(st);
     if (effect === "colorful") return BULB_RAINBOW;
     if (effect) return BULB_PRESET;
