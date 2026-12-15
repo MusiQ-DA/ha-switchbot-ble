@@ -116,6 +116,7 @@ export class SbKeypadView extends SbElement {
         <div class="title">${this.t("keypad.manager.title")}</div>
         <p>${this.t("keypad.manager.explain")}</p>
         ${app ? html`<p class="secondary">${this.t("keypad.manager.app_chosen")}</p>` : nothing}
+        <p class="secondary">${this.t("keypad.manager.import_hint")}</p>
       </div>
       <div class="card-actions">
         ${app

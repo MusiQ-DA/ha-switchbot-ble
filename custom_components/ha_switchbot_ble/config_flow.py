@@ -16,7 +16,12 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
 )
-from homeassistant.config_entries import ConfigEntry, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import (
     CONF_ACCESS_TOKEN,
     CONF_ADDRESS,
@@ -32,6 +37,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import probatio as vol
 
 from .catalog import BY_MODEL, ENCRYPTED_MODELS, MODELS, PASSIVE_MODELS, needs_connection
+from .catalog.keypad import KEYPAD_TYPES
 from .const import (
     CONF_CURTAIN_SPEED,
     CONF_ENCRYPTION_KEY,
@@ -47,6 +53,7 @@ from .const import (
     curtain_speed_option,
 )
 from .migration import CONF_IMPORT_FROM, importable_core_entries
+from .panel.keypad import CONF_IMPORTED_KEYS, async_fetch_keys, async_import_keys, is_keypad
 from .sbble import (
     AccountConnectionError,
     Advertisement,
@@ -141,8 +148,9 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         self._advs: dict[str, Advertisement] = {}
         self._cloud: dict[str, str] | None = None  # credentials for this flow only
         self._token: str | None = None  # OAuth access token for this flow only
-        self._oauth_next: Literal["select_device", "encrypted_key"] = "select_device"
+        self._oauth_next: Literal["select_device", "encrypted_key", "import_keys"] = "select_device"
         self._method_chosen = False
+        self._imported_keys: dict[str, list] | None = None  # a keypad's list from the app
 
     @property
     @override
@@ -169,7 +177,8 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         spec = BY_MODEL[self._adv.model]
         return self.async_create_entry(
             title=name_from_discovery(self._adv),
-            data={**(user_input or {}), CONF_ADDRESS: self._adv.address, CONF_SENSOR_TYPE: spec.type},
+            data={**(user_input or {}), CONF_ADDRESS: self._adv.address, CONF_SENSOR_TYPE: spec.type}
+            | ({CONF_IMPORTED_KEYS: self._imported_keys} if self._imported_keys else {}),
             options={CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
             | {k: OPTION_DEFAULTS[k] for k in spec.options if k == CONF_CURTAIN_SPEED},
         )
@@ -271,11 +280,26 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         assert self._adv is not None
         if not isinstance(account, Account):
             account = await account
-        return await account.encryption_key(self._adv.address)
+        key = await account.encryption_key(self._adv.address)
+        if BY_MODEL[self._adv.model].type in KEYPAD_TYPES:
+            await self._async_fetch_keys(account)
+        return key
+
+    async def _async_fetch_keys(self, account: Account) -> None:
+        """Signed in for a keypad's key: also take the app's credential list (names, types,
+        validity; never the codes). Best effort: the keypad is added without it."""
+        assert self._adv is not None
+        try:
+            self._imported_keys = await async_fetch_keys(account, self._adv.address)
+        except (ApiError, AccountConnectionError, AuthenticationError) as err:
+            _LOGGER.warning("%s: credential list not imported from the SwitchBot app: %s",
+                            name_from_discovery(self._adv), err)
 
     # --- OAuth (application_credentials.py) --------------------------------------------
 
-    async def _async_start_oauth(self, then: Literal["select_device", "encrypted_key"]) -> ConfigFlowResult:
+    async def _async_start_oauth(
+        self, then: Literal["select_device", "encrypted_key", "import_keys"]
+    ) -> ConfigFlowResult:
         self._oauth_next = then
         await async_import_client_credential(
             self.hass, DOMAIN, ClientCredential(OAUTH_CLIENT_ID, "", name="SwitchBot")
@@ -294,6 +318,8 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         self._token = token
         if self._oauth_next == "encrypted_key":
             return await self._async_key_by_token()
+        if self._oauth_next == "import_keys":
+            return await self._async_import_keys(Account(async_get_clientsession(self.hass), token))
         _, errors, _ = await self._async_cloud(
             Account(async_get_clientsession(self.hass), token).check()
         )
@@ -317,6 +343,51 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
             vol.Required(CONF_KEY_ID): str,
             vol.Required(vol.Secret(CONF_ENCRYPTION_KEY)): str,
         }), errors)
+
+    # --- reconfigure: import a keypad's credential list from the SwitchBot account ------
+
+    @override
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Keypads only: copy the names, types and validity the app keeps in the cloud.
+        On demand; the token or password is used for this import only."""
+        entry = self._get_reconfigure_entry()
+        if entry.state is not ConfigEntryState.LOADED or not is_keypad(entry):
+            return self.async_abort(reason="reconfigure_not_supported")
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=["import_keys_oauth", "import_keys_auth"],
+            description_placeholders={"name": entry.title},
+        )
+
+    async def async_step_import_keys_oauth(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._async_start_oauth("import_keys")
+
+    async def async_step_import_keys_auth(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        placeholders: dict[str, str] = {}
+        if user_input is not None:
+            account, errors, placeholders = await self._async_cloud(Account.login(
+                async_get_clientsession(self.hass), user_input[CONF_USERNAME],
+                user_input[CONF_PASSWORD]))
+            if not errors:
+                return await self._async_import_keys(account)
+        return self.async_show_form(
+            step_id="import_keys_auth", errors=errors, description_placeholders=placeholders,
+            data_schema=_credentials_schema((user_input or {}).get(CONF_USERNAME)),
+        )
+
+    async def _async_import_keys(self, account: Account) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        counts, errors, _ = await self._async_cloud(async_import_keys(self.hass, entry, account))
+        if errors:
+            return self.async_abort(reason="oauth_unauthorized")
+        return self.async_abort(reason="keys_imported", description_placeholders={
+            "name": entry.title,
+            "passcodes": str(counts.get("passcodes", 0)),
+            "cards": str(counts.get("cards", 0)),
+            "biometrics": str(sum(n for section, n in counts.items()
+                                  if section not in ("passcodes", "cards"))),
+        })
 
     # --- user: cloud login, pick a device, or import from the core integration ----------
 

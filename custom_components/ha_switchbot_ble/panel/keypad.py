@@ -9,14 +9,15 @@ validity (storage.py, sections "passcodes", "cards", "fingerprints", "faces",
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, datetime
+import logging
 import time
 from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
+from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
@@ -27,6 +28,8 @@ from ..sbble.devices.keypads.keypad_base import KeypadBase
 from ..sbble.devices.keypads.keypad_vision_base import schedule_to_local, schedule_to_utc
 from ..storage import entry_store
 from . import WS, entry_command, loaded_entries, notify, subscribe_entries
+
+_LOGGER = logging.getLogger(__name__)
 
 PUBLIC_KEYS = (
     "battery", "battery_charging", "firmware", "lockout", "passcode_locked_out",
@@ -63,11 +66,12 @@ def _manager(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     """Where the credentials are managed: "ha", "app" or None (not chosen yet). The keypad
     keeps only slot numbers and the app its own list in the cloud, so the panel manages
     them only after "ha" is chosen. A keypad with names stored before the choice existed
-    counts as "ha"."""
+    counts as "ha"; names imported from the app do not decide it."""
     store = entry_store(hass)
     if chosen := store.section(entry.entry_id, "panel").get("credentials_manager"):
         return chosen
-    if any(store.section(entry.entry_id, name) for name in CREDENTIAL_SECTIONS):
+    if any(not item.get("imported") for name in CREDENTIAL_SECTIONS
+           for item in store.section(entry.entry_id, name).values()):
         return "ha"
     return None
 
@@ -353,6 +357,103 @@ async def _nfc_delete(hass, entry, dev, data):
     await dev.nfc_delete(index := int(data["index"]))
     _store(hass, entry, "cards", index, None)
 
+
+
+# --- import from the SwitchBot account (config flow "reconfigure") --------------------
+
+# store section -> the app's key category
+IMPORT_CATEGORIES = {"passcodes": "password", "cards": "nfc", "fingerprints": "fingerprint",
+                     "faces": "face", "palm_veins": "vein"}
+# the app's keyType -> ours
+IMPORT_TYPES = {"permanent": "permanent", "timeLimit": "time_limited", "disposable": "one_time",
+                "urgent": "emergency", "cycle": "periodic"}
+
+
+def _seconds(value: Any) -> int | None:
+    """The app's times: Unix seconds or milliseconds (as its UtcUtils); 0 = none."""
+    if not isinstance(value, (int, float)) or value <= 0:
+        return None
+    return int(value // 1000 if value >= 10**12 else value)
+
+
+def _imported(key: dict[str, Any]) -> dict[str, Any]:
+    kind = IMPORT_TYPES.get(str(key.get("keyType")), "unknown")
+    timed = kind in ("time_limited", "one_time", "periodic")
+    item: dict[str, Any] = {
+        "name": str(key.get("name") or "").strip()[:40], "type": kind,
+        "start": _iso(_seconds(key.get("startTime")) if timed else None),
+        "end": _iso(_seconds(key.get("endTime")) if timed else None),
+        "created": _iso(_seconds(key.get("createTime"))), "imported": True,
+    }
+    if kind == "periodic":
+        mask = int(key.get("repeatWeekdays") or 0)  # bit 0 = Monday, as the keypad's
+        item |= {"weekdays": [d for d in range(7) if mask >> d & 1],
+                 "begin_minute": int(key.get("cycleBeginMinute") or 0),
+                 "end_minute": int(key.get("cycleEndMinute") or 0)}
+    return item
+
+
+CONF_IMPORTED_KEYS = "imported_keys"  # entry data: the app's list, fetched while adding
+
+
+async def async_fetch_keys(account, address: str,
+                           sections: Iterable[str] = tuple(IMPORT_CATEGORIES)) -> dict[str, list]:
+    """The app's credential list per store section, the passcodes already dropped."""
+    return {section: await account.keypad_keys(address, IMPORT_CATEGORIES[section])
+            for section in sections}
+
+
+@callback
+def merge_imported_keys(hass: HomeAssistant, entry: ConfigEntry,
+                        lists: dict[str, list]) -> dict[str, int]:
+    """Copy the app's credential list (slots, names, types, validity) into the store.
+
+    Names given in Home Assistant win; a slot HA added itself keeps its own type and
+    validity; slots not in the app's list are left alone. Returns the count per section.
+    A fingerprint's second sample (``enhancedId``) is a slot of its own on the keypad.
+    """
+    counts: dict[str, int] = {}
+    for section, keys in lists.items():
+        if section not in IMPORT_CATEGORIES or not isinstance(keys, list):
+            continue
+        known = entry_store(hass).section(entry.entry_id, section)
+        items: dict[int, dict[str, Any]] = {}
+        for key in keys:
+            if not isinstance(key, dict) or not isinstance(key.get("id"), int):
+                continue
+            items[key["id"]] = _imported(key)
+            if isinstance(extra := key.get("enhancedId"), int) and extra >= 0:
+                items.setdefault(extra, _imported(key) | {"sample_of": key["id"]})
+        for index, item in items.items():
+            old = known.get(str(index)) or {}
+            if old.get("type", "unknown") != "unknown":  # added in HA: only fill a name
+                item = old | {"name": old.get("name") or item["name"]}
+            elif old.get("name"):
+                item |= {"name": old["name"]}
+            _store(hass, entry, section, index, item)
+        counts[section] = len(items)
+    return counts
+
+
+async def async_import_keys(hass: HomeAssistant, entry: ConfigEntry, account) -> dict[str, int]:
+    """Reconfigure: fetch the app's list for the kinds this keypad has and merge it."""
+    dev: KeypadBase = entry.runtime_data.device
+    sections = ["passcodes", "cards", *map(_section, dev.biometric_kinds)]
+    counts = merge_imported_keys(
+        hass, entry, await async_fetch_keys(account, entry.data[CONF_ADDRESS], sections))
+    notify(entry)
+    return counts
+
+
+@callback
+def async_apply_setup_import(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The list fetched while the keypad was added: into the store, out of the entry."""
+    if (lists := entry.data.get(CONF_IMPORTED_KEYS)) is None:
+        return
+    counts = merge_imported_keys(hass, entry, lists)
+    hass.config_entries.async_update_entry(
+        entry, data={k: v for k, v in entry.data.items() if k != CONF_IMPORTED_KEYS})
+    _LOGGER.info("%s: imported from the SwitchBot app: %s", entry.title, counts)
 
 
 # --- websocket ---------------------------------------------------------------------

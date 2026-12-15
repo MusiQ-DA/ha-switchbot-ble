@@ -15,7 +15,9 @@
             "missing_credentials": "OAuth needs application credentials.",
             "authorize_url_timeout": "Timeout generating the authorize URL.",
             "no_url_available": "No URL available. Set up My Home Assistant or an external URL for this instance.",
-            "user_rejected_authorize": "Sign-in was declined in SwitchBot."
+            "user_rejected_authorize": "Sign-in was declined in SwitchBot.",
+            "keys_imported": "Imported from the SwitchBot app for {name}: {passcodes} passcodes, {cards} cards, {biometrics} biometrics. You'll find them in the SwitchBot panel. If you chose to manage this keypad's credentials in the app, switch to Home Assistant there to see them.",
+            "reconfigure_not_supported": "Only a keypad that is set up and running can import its credentials from the SwitchBot app."
         },
         "error": {
             "auth_failed": "Authentication failed: {error_detail}",
@@ -52,7 +54,7 @@
                 "description": "Please provide your SwitchBot app username and password. This data won't be saved and only used to retrieve your device's encryption key. Usernames and passwords are case-sensitive."
             },
             "encrypted_choose_method": {
-                "description": "{name} encrypts its traffic. Its key can be downloaded from your SwitchBot account (OAuth or e-mail and password; neither the token nor the password is saved) or entered manually.",
+                "description": "{name} encrypts its traffic. Its key can be downloaded from your SwitchBot account (OAuth or e-mail and password; neither the token nor the password is saved) or entered manually. For a keypad, signing in also copies the names, types and validity of its passcodes, cards and biometrics from the SwitchBot app (never the codes); the panel then asks where you manage them.",
                 "menu_options": {
                     "encrypted_auth": "Sign in with e-mail and password",
                     "encrypted_key": "Enter encryption key manually",
@@ -105,6 +107,26 @@
             },
             "pick_implementation": {
                 "title": "Pick authentication method"
+            },
+            "reconfigure": {
+                "title": "Import from the SwitchBot app",
+                "description": "Copies the passcodes, NFC cards and biometrics the SwitchBot app lists for {name} into Home Assistant: their slot numbers, names, types and validity. The codes themselves are never copied. Names given in Home Assistant are kept. Sign in once for this import; neither the token nor the password is saved.",
+                "menu_options": {
+                    "import_keys_oauth": "Sign in with SwitchBot (OAuth, recommended)",
+                    "import_keys_auth": "Sign in with e-mail and password"
+                }
+            },
+            "import_keys_auth": {
+                "title": "Import from the SwitchBot app",
+                "description": "Your SwitchBot account e-mail and password, used only for this import and not saved. They are case-sensitive.",
+                "data": {
+                    "username": "Username",
+                    "password": "Password"
+                },
+                "data_description": {
+                    "username": "The username of your SwitchBot account",
+                    "password": "The password of your SwitchBot account"
+                }
             }
         }
     },

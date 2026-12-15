@@ -396,6 +396,7 @@ export const en = {
     manager: {
       title: "Where do you manage passcodes, cards and biometrics?",
       explain: "The keypad stores only slot numbers. The SwitchBot app keeps its own list (names, types, validity) in the SwitchBot cloud, and Home Assistant keeps its own. A credential added or deleted in one doesn't show up in the other, so manage them in one place only.",
+      import_hint: "Already have credentials in the SwitchBot app? After choosing Home Assistant, copy their names over: Settings → Devices & services → SwitchBot BLE (extended) → this keypad → ⋮ → Reconfigure.",
       app_chosen: "Credentials of this keypad are managed in the SwitchBot app, so Home Assistant doesn't show or change them.",
       use_ha: "Manage in Home Assistant",
       use_app: "Manage in the SwitchBot app",

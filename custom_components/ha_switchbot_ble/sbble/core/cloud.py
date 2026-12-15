@@ -1,4 +1,5 @@
-"""SwitchBot account API: the encryption keys of locks, keypads ….
+"""SwitchBot account API: the encryption keys of locks, keypads …, the keypad
+credential lists the app keeps in the cloud (names only; imported on demand).
 
 Signing in works with the account e-mail and password, or with an OAuth access
 token (``authorization`` header as is). Endpoints and the client id are the
@@ -87,6 +88,34 @@ class Account:
                 or not isinstance(key.get("key"), str):
             raise ApiError("Invalid encryption key response from SwitchBot API")
         return {"key_id": key["keyId"], "encryption_key": key["key"]}
+
+    async def keypad_keys(self, mac: str, category: str) -> list[dict[str, Any]]:
+        """The app's list of one kind of keypad credential (``password``, ``nfc``,
+        ``fingerprint``, ``face``, ``vein``): slot ``id``, ``name``, ``keyType``, times …
+        Each entry also carries the passcode itself (``value``); it is dropped here and
+        never reaches Home Assistant."""
+        body = await self._call(await self._region_host(), "wonder/deviceInfo/v1/keypad/listKey", {
+            "deviceID": mac.replace(":", "").replace("-", "").upper(),
+            "keyCategory": category,
+        })
+        if not isinstance(body, dict):
+            raise ApiError("Invalid keypad key list from SwitchBot API")
+        # field names and list sizes only: entries hold names and the passcodes
+        _LOGGER.debug("Keypad key list %s: %s", category, {
+            k: len(v) if isinstance(v, list) else type(v).__name__ for k, v in body.items()})
+        items = body.get(KEY_LISTS[category])
+        if items is None:
+            return []
+        if not isinstance(items, list):
+            raise ApiError("Invalid keypad key list from SwitchBot API")
+        return [{k: v for k, v in item.items() if k not in SECRET_KEY_FIELDS}
+                for item in items if isinstance(item, dict)]
+
+
+# response list of each credential category (KeypadDeviceKeyListResp)
+KEY_LISTS = {"password": "passwordList", "nfc": "nfcList", "fingerprint": "fingerprintList",
+             "face": "faceList", "vein": "veinList"}
+SECRET_KEY_FIELDS = ("value", "magic")
 
 
 async def _post(

@@ -394,6 +394,7 @@ export const pl: Strings = {
     manager: {
       title: "Gdzie zarządzasz kodami, kartami i biometrią?",
       explain: "Klawiatura przechowuje tylko numery slotów. Aplikacja SwitchBot trzyma własną listę (nazwy, rodzaje, ważność) w chmurze SwitchBot, a Home Assistant własną. Poświadczenie dodane lub usunięte w jednym miejscu nie pojawia się w drugim, więc zarządzaj nimi tylko w jednym.",
+      import_hint: "Masz już poświadczenia w aplikacji SwitchBot? Po wybraniu Home Assistant skopiuj ich nazwy: Ustawienia → Urządzenia oraz usługi → SwitchBot BLE (extended) → ta klawiatura → ⋮ → Rekonfiguracja.",
       app_chosen: "Poświadczeniami tej klawiatury zarządzasz w aplikacji SwitchBot, więc Home Assistant ich nie pokazuje ani nie zmienia.",
       use_ha: "Zarządzam w Home Assistant",
       use_app: "Zarządzam w aplikacji SwitchBot",

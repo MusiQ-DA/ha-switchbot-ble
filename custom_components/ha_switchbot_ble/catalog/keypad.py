@@ -171,3 +171,5 @@ SPECS = (
                              (M.KEYPAD_VISION_PRO, "keypad_vision_pro"))
     ),
 )
+
+KEYPAD_TYPES = frozenset(spec.type for spec in SPECS)

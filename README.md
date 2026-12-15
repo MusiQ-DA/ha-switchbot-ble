@@ -21,7 +21,7 @@ Compared with the built-in SwitchBot integration it adds:
 - **calibration wizards** for locks, curtains, roller shades and Blind Tilt, step by step as in the app,
 - its **own BLE library** (`sbble`), written from scratch from the SwitchBot app's protocol (app versions 10.10 to 10.12), with no external Python requirements.
 
-Everything runs locally. The SwitchBot cloud is used only once, when an encrypted device is added, to fetch its key. The key can also be entered by hand.
+Everything runs locally. The SwitchBot cloud is used only on demand: once when an encrypted device is added, to fetch its key (which can also be entered by hand), and, if you ask for it, to import a keypad's credential list from the app.
 
 > This integration is not affiliated with SwitchBot (Wonderlabs, Inc.). Product names belong to their owners.
 
@@ -57,7 +57,7 @@ The setup wizard offers:
 | **Continue without signing in** | Pick the device from the discovered ones. |
 | **Take over from the built-in SwitchBot integration** | Moves a device set up in the built-in integration (see below). |
 
-The account is used only to fetch the keys of encrypted devices. Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
+The account is used only to fetch the keys of encrypted devices and, on request, to import a keypad's credential names (*Reconfigure* on the keypad's entry; see below). Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
 
 ### Moving from the built-in integration
 
@@ -101,7 +101,7 @@ A **SwitchBot** item in the sidebar, visible to administrators. Pick a device, t
 | **Settings** | all devices | the configuration entities in one place; changes are written to the device |
 | **Calibration** | thermo-hygrometers | an offset in Home Assistant or a calibration stored in the sensor |
 | **Calibration** | locks, curtains, shades, Blind Tilt | a wizard with pictures of the given model, with the same steps and checks as the app |
-| **Passcodes** / **NFC cards** | keypads | codes and cards are stored in the keypad; Home Assistant keeps only their names; choose once whether you manage them in Home Assistant or in the SwitchBot app, *Check keypad* lists slots added in the app |
+| **Passcodes** / **NFC cards** | keypads | codes and cards are stored in the keypad; Home Assistant keeps only their names; choose once whether you manage them in Home Assistant or in the SwitchBot app, *Check keypad* lists slots added in the app, and *Reconfigure* on the keypad's entry imports their names, types and validity from the app (never the codes) |
 | **History** | locks, keypads | who opened or locked, with what and when |
 
 The **Demo** switch shows simulated devices of every kind, wizards included. Nothing is sent to real devices then, so a wizard can be walked through safely before a real calibration.
