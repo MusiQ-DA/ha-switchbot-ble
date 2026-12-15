@@ -1,5 +1,6 @@
 """SwitchBot account API: the encryption keys of locks, keypads …, the keypad
-credential lists the app keeps in the cloud (names only; imported on demand).
+credential lists and the RGBIC lights' effect lists the app keeps in the cloud
+(imported on demand).
 
 Signing in works with the account e-mail and password, or with an OAuth access
 token (``authorization`` header as is). Endpoints and the client id are the
@@ -80,7 +81,7 @@ class Account:
     async def encryption_key(self, mac: str) -> dict[str, str]:
         """``{"key_id": "xx", "encryption_key": "32 hex"}`` of a device."""
         body = await self._call(await self._region_host(), "wonder/keys/v1/communicate", {
-            "device_mac": mac.replace(":", "").replace("-", "").upper(),
+            "device_mac": _mac(mac),
             "keyType": "user",
         })
         key = body.get("communicationKey") if isinstance(body, dict) else None
@@ -95,7 +96,7 @@ class Account:
         Each entry also carries the passcode itself (``value``); it is dropped here and
         never reaches Home Assistant."""
         body = await self._call(await self._region_host(), "wonder/deviceInfo/v1/keypad/listKey", {
-            "deviceID": mac.replace(":", "").replace("-", "").upper(),
+            "deviceID": _mac(mac),
             "keyCategory": category,
         })
         if not isinstance(body, dict):
@@ -110,6 +111,53 @@ class Account:
             raise ApiError("Invalid keypad key list from SwitchBot API")
         return [{k: v for k, v in item.items() if k not in SECRET_KEY_FIELDS}
                 for item in items if isinstance(item, dict)]
+
+
+    async def light_effects(self, mac: str) -> list[dict[str, Any]]:
+        """An RGBIC light's effect list as the app shows it: ``name``, ``mode`` (effect id),
+        ``color`` (0xRRGGBB list), ``type`` and ``index``; the built-in effects first,
+        the user's own after them. The light's ``groupID`` from the device list is sent
+        too when it can be found, as the app sends it."""
+        device_mac = _mac(mac)
+        data: dict[str, Any] = {"deviceMac": device_mac, "action": "getColorfulEffect",
+                                "version": "V1"}
+        if (group := await self._group_id(device_mac)) is not None:
+            data["groupID"] = group
+        body = await self._call(await self._region_host(), "wonder/devicestatus/v1/userExternal", data)
+        items = body.get("result") if isinstance(body, dict) else None
+        if not isinstance(items, list):
+            raise ApiError("Invalid light effect list from SwitchBot API")
+        _LOGGER.debug("Light effect list: %d entries, fields %s", len(items),
+                      sorted({k for item in items if isinstance(item, dict) for k in item}))
+        return [item for item in items if isinstance(item, dict)]
+
+    async def _group_id(self, device_mac: str) -> Any:
+        """The device's ``groupID`` in the account's device list; None when not found."""
+        try:
+            body = await self._call(await self._region_host(), "wonder/device/v3/getdevice",
+                                    {"required_type": "All"})
+        except (ApiError, AccountConnectionError) as err:
+            _LOGGER.debug("Device list not read: %s", err)
+            return None
+        return _find_group(body, device_mac)
+
+
+def _mac(mac: str) -> str:
+    return mac.replace(":", "").replace("-", "").upper()
+
+
+def _find_group(node: Any, device_mac: str) -> Any:
+    """``groupID`` of the entry that names this MAC anywhere in the device list."""
+    if isinstance(node, dict):
+        if "groupID" in node and any(isinstance(v, str) and _mac(v) == device_mac
+                                     for v in node.values()):
+            return node["groupID"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for item in node:
+            if (group := _find_group(item, device_mac)) is not None:
+                return group
+    return None
 
 
 # response list of each credential category (KeypadDeviceKeyListResp)

@@ -10,9 +10,10 @@
  * Effect lists, names and colours come from sbble/devices/lights/presets.py.
  * The Color Bulb (its device is in demo-hass.ts) has the dynamic presets of a bulb
  * as color_bulb.py reads them: the rainbow, two user presets and the loop.
+ * The RGBIC lights have own effects (panel/lights.py), kept here in memory.
  */
 
-import type { SwitchbotDevice } from "../types";
+import type { LightEffect, LightEffectsPayload, SwitchbotDevice } from "../types";
 import type { DemoApi } from "./demo-covers";
 
 type Text = string | [en: string, pl: string];
@@ -137,17 +138,32 @@ const CEILINGS: CeilingSpec[] = [
 
 const FEATURES = { correction: false, device_calibration: false, lock_calibration: false, half_lock: false,
   auto_calibration: false, keypad: false };
+const RGBIC_FEATURES = { ...FEATURES, own_effects: true };
+
+/* ---------------------------------------------------------------- own effects */
+
+/** The own-effect animations (presets.OWN_EFFECT_ANIMATIONS). */
+const ANIMATIONS = [[50, "flow"], [52, "bounce"], [53, "breath"], [55, "overlay"], [57, "stack"], [61, "wave"],
+  [62, "flash"], [63, "comet"]].map(([mode, key]) => ({ mode: mode as number, key: key as string }));
+const OWN: Record<string, LightEffect[]> = {
+  demo_ceilingrgbic: [
+    { key: "custom_1", name: "Evening", mode: 53, colors: ["#FF8C00", "#FF4500", "#8B0000"], speed: 30 },
+    { key: "custom_2", name: "Aurora", mode: 50, colors: ["#00FF9C", "#00B3FF", "#7B2CFF", "#00FF9C"], speed: 55 },
+  ],
+  demo_rgbicwwstrip: [{ key: "custom_1", name: "Pool party", mode: 61, colors: ["#00E5FF", "#FF2E97"], speed: 70 }],
+};
+const own = (entry: string): Effect[] => (OWN[entry] ?? []).map((e) => [e.name, [e.name, e.name], e.colors]);
 
 export const LIGHT_DEVICES: SwitchbotDevice[] = [
   ...LIGHTS.map((l, i): SwitchbotDevice => ({
     entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model, type: l.type,
     model_name: l.name === "Neon Lamp" ? l.model : l.name, address: `DE:MO:00:00:05:${String(i).padStart(2, "0")}`,
-    available: true, kind: "light", features: FEATURES,
+    available: true, kind: "light", features: l.family === "rgbic" ? RGBIC_FEATURES : FEATURES,
   })),
   ...CEILINGS.map((c, i): SwitchbotDevice => ({
     entry_id: `demo_${c.id}`, device_id: `demo-${c.id}`, name: `${c.name} (demo)`, model: c.model, type: c.type,
     model_name: c.name, address: `DE:MO:00:00:06:${String(i).padStart(2, "0")}`, available: true, kind: "light",
-    features: FEATURES,
+    features: c.rgbic ? RGBIC_FEATURES : FEATURES,
   })),
 ];
 
@@ -160,7 +176,7 @@ const MUSIC_COLOURS = ["#FF0040", "#FF8000", "#FFE000", "#00FF60", "#0080FF", "#
 
 const slug = (l: Spec) => `${l.id}_demo`;
 const lightId = (l: Spec) => `light.${slug(l)}`;
-const effects = (l: Spec) => (l.family === "rgbic" ? EFFECTS : l.family === "scenes" ? SCENES : []);
+const effects = (l: Spec) => (l.family === "rgbic" ? [...EFFECTS, ...own(`demo_${l.id}`)] : l.family === "scenes" ? SCENES : []);
 const hex = (rgb: number[]) => `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 
 /** The advertised preview: 6 segments, 2 bits a channel ((c >> 6) + 1) * 64 - 1. */
@@ -254,7 +270,7 @@ function setupCeilingDemo(): void {
       });
       api.entity(`light.${s}_ring`, dev, ["Colour ring", "Pierścień"], "on", {
         brightness: Math.round(60 * 2.55), supported_color_modes: ["rgb"], color_mode: "brightness",
-        effect_list: EFFECTS.map((e) => e[0]), supported_features: 4, effect: "rainbow", rgb_color: null,
+        effect_list: [...EFFECTS, ...own(`demo_${c.id}`)].map((e) => e[0]), supported_features: 4, effect: "rainbow", rgb_color: null,
       });
       api.entity(`select.${s}_power_on_state`, dev, ["Power-on state", "Stan po zaniku prądu"], "last_state",
         { options: ["off", "on", "last_state"] }, "config", ON_STATES);
@@ -409,7 +425,7 @@ export function lightEffectLabel(entityId: string, value: string): Text | undefi
   if (l) return effects(l).find((e) => e[0] === value)?.[1];
   const c = CEILINGS.find((x) => entityId.split(".")[1]?.startsWith(cslug(x)));
   if (!c) return undefined;
-  return c.rgbic ? EFFECTS.find((e) => e[0] === value)?.[1] : CEILING_SCENES.find((e) => e[0] === value)?.[1];
+  return c.rgbic ? [...EFFECTS, ...own(`demo_${c.id}`)].find((e) => e[0] === value)?.[1] : CEILING_SCENES.find((e) => e[0] === value)?.[1];
 }
 
 /** Light services of the demo lights; false: not ours. */
@@ -469,4 +485,64 @@ export function lightService(domain: string, service: string, data: Record<strin
     return true;
   }
   return false;
+}
+
+/** The light that plays the own effects of a demo entry (RGBICWW Ceiling Light: the ring). */
+function effectLight(entry: string): string | undefined {
+  const l = LIGHTS.find((x) => `demo_${x.id}` === entry);
+  if (l) return lightId(l);
+  const c = CEILINGS.find((x) => `demo_${x.id}` === entry && x.rgbic);
+  return c ? `light.${cslug(c)}_ring` : undefined;
+}
+
+/** ``lights/effects`` of the demo RGBIC lights, as panel/lights.py answers it. */
+export function lightEffectsOp(msg: Record<string, any>): LightEffectsPayload & { result: unknown } {
+  const entry = msg.entry_id as string;
+  const list = (OWN[entry] ??= []);
+  const data = (msg.data ?? {}) as Partial<LightEffect>;
+  const light = effectLight(entry);
+  if (!light) throw new Error("Device not found or not loaded");
+  let result: unknown = null;
+  const check = () => {
+    if (!data.colors?.length || data.colors.length > 15) throw new Error("ValueError: an effect has 1-15 colours");
+    if (!ANIMATIONS.some((a) => a.mode === data.mode)) throw new Error(`ValueError: unknown animation ${data.mode}`);
+  };
+  switch (msg.op) {
+    case "save": {
+      check();
+      const name = (data.name ?? "").trim();
+      if (!name) throw new Error("ValueError: the name has 1-40 characters");
+      if (EFFECTS.some((e) => e[0] === name.toLowerCase())) throw new Error(`ValueError: ${name} is a built-in effect`);
+      if (list.some((e) => e.key !== data.key && e.name.toLowerCase() === name.toLowerCase()))
+        throw new Error(`ValueError: an effect named ${name} already exists`);
+      const key = data.key ?? `custom_${Math.max(0, ...list.map((e) => Number(e.key.split("_")[1]))) + 1}`;
+      const effect = { key, name, mode: data.mode!, colors: data.colors!, speed: data.speed ?? 50 };
+      const i = list.findIndex((e) => e.key === key);
+      if (i >= 0) list[i] = effect;
+      else list.push(effect);
+      result = key;
+      break;
+    }
+    case "delete":
+      OWN[entry] = list.filter((e) => e.key !== data.key);
+      break;
+    case "try":
+      check();
+      api.setEntity(light, "on", { effect: null, rgb_color: null, color_mode: "brightness" });
+      break;
+    case "copy": {
+      const running = api.getEntity(light)?.attributes.effect as string | undefined;
+      const mine = (OWN[entry] ?? []).find((e) => e.name === running);
+      result = mine
+        ? { mode: mine.mode, colors: mine.colors, speed: mine.speed, own_animation: true, known: mine.name }
+        : running === "romance" || running === "meditation"
+          ? { mode: 53, colors: EFFECTS.find((e) => e[0] === running)![2], speed: 39, own_animation: true, known: running }
+          : { mode: 22, colors: EFFECTS[15][2], speed: 98, own_animation: false, known: running ?? null };
+      break;
+    }
+  }
+  const st = api.getEntity(light)!;
+  const builtIn = st.attributes.effect_list.filter((e: string) => EFFECTS.some((x) => x[0] === e));
+  api.setEntity(light, st.state, { effect_list: [...builtIn, ...(OWN[entry] ?? []).map((e) => e.name)] });
+  return { result, effects: structuredClone(OWN[entry] ?? []), animations: ANIMATIONS, max_colors: 15 };
 }

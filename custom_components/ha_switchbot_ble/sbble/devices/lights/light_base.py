@@ -259,13 +259,17 @@ class LightBase(Device):
             _validate_brightness(brightness)
         if not (commands := self.effect_frames(effect, brightness)):
             raise OperationError(f"Effect {effect} not supported")
+        await self._play(commands, effect)
+        self.merge({"effect": effect})
+        await self.update_quietly()
+
+    async def _play(self, commands: list[str], effect: str) -> None:
+        """Send an effect's frames: any accepted one counts."""
         accepted = False
         for command in commands:
             accepted |= self._accepted(await self.request(command))
         if not accepted:
             raise OperationError(f"{self.name}: effect {effect} failed")
-        self.merge({"effect": effect})
-        await self.update_quietly()
 
 
 class LightSettings:

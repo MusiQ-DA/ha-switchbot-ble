@@ -3,7 +3,8 @@
 ``{entry_id: {section: {key: value}}}`` in one store; sections in use:
 "offsets" (sensor corrections), "passcodes", "cards", "fingerprints", "faces" and
 "palm_veins" (keypad credential names and metadata — the keypad itself only knows
-their index), "panel" (keypad: ``credentials_manager`` "ha" / "app").
+their index), "panel" (keypad: ``credentials_manager`` "ha" / "app"), "effects"
+(own effects of the RGBIC lights, panel/lights.py).
 """
 
 from __future__ import annotations

@@ -17,7 +17,8 @@
             "no_url_available": "No URL available. Set up My Home Assistant or an external URL for this instance.",
             "user_rejected_authorize": "Sign-in was declined in SwitchBot.",
             "keys_imported": "Imported from the SwitchBot app for {name}: {passcodes} passcodes, {cards} cards, {biometrics} biometrics. You'll find them in the SwitchBot panel. If you chose to manage this keypad's credentials in the app, switch to Home Assistant there to see them.",
-            "reconfigure_not_supported": "Only a keypad that is set up and running can import its credentials from the SwitchBot app."
+            "reconfigure_not_supported": "Only a keypad or an RGBIC light that is set up and running can import from the SwitchBot app.",
+            "effects_imported": "Imported from the SwitchBot app for {name}: {effects} own effects. You'll find them in the SwitchBot panel and in the light's effect list."
         },
         "error": {
             "auth_failed": "Authentication failed: {error_detail}",
@@ -110,7 +111,7 @@
             },
             "reconfigure": {
                 "title": "Import from the SwitchBot app",
-                "description": "Copies the passcodes, NFC cards and biometrics the SwitchBot app lists for {name} into Home Assistant: their slot numbers, names, types and validity. The codes themselves are never copied. Names given in Home Assistant are kept. Sign in once for this import; neither the token nor the password is saved.",
+                "description": "Copies what the SwitchBot app keeps for {name} into Home Assistant: a keypad's passcodes, NFC cards and biometrics (their slot numbers, names, types and validity; the codes themselves are never copied), or a light's own effects (name, animation, colours and speed). Names given in Home Assistant are kept. Sign in once for this import; neither the token nor the password is saved.",
                 "menu_options": {
                     "import_keys_oauth": "Sign in with SwitchBot (OAuth, recommended)",
                     "import_keys_auth": "Sign in with e-mail and password"

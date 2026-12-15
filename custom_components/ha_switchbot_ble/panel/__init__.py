@@ -9,6 +9,7 @@ Commands are ``<WS>/...``; each feature module registers its own:
 * covers.py       curtain / roller shade / blind tilt calibration primitives
 * live.py         live status + polling while a wizard watches a device
 * keypad.py       keypad passcodes, NFC cards, settings
+* lights.py       own effects of the RGBIC lights
 """
 
 from __future__ import annotations
@@ -131,13 +132,13 @@ async def _digest(hass: HomeAssistant, name: str) -> str:
 
 async def async_setup_panel(hass: HomeAssistant) -> None:
     """Static files and websocket commands (once, at integration setup)."""
-    from . import covers, devices, keypad, locks, sensors
+    from . import covers, devices, keypad, lights, locks, sensors
 
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent.parent / "frontend"), False)]
     )
     add_extra_js_url(hass, f"{STATIC_URL}/{ICONS}?v={await _digest(hass, ICONS)}")
-    for module in (devices, sensors, locks, covers, keypad):
+    for module in (devices, sensors, locks, covers, keypad, lights):
         for command in module.COMMANDS:
             websocket_api.async_register_command(hass, command)
 

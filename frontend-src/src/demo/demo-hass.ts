@@ -6,7 +6,7 @@
  */
 
 import { WS } from "../api";
-import { LIGHT_DEVICES, lightEffectLabel, lightService, setupLightDemo } from "./demo-lights";
+import { LIGHT_DEVICES, lightEffectLabel, lightEffectsOp, lightService, setupLightDemo } from "./demo-lights";
 import { COVER_DEVICES, coverAction, coverEvent, coverService, coverSubscribe, setupCoverDemo } from "./demo-covers";
 import {
   LOCK_DEVICES,
@@ -950,6 +950,9 @@ export function demoHass(real: HomeAssistant): HomeAssistant {
         setTimeout(() => sim.push(), 0);
         return { result, keypad: structuredClone(sim.data) };
       }
+      case `${WS}/lights/effects`:
+        await delay(msg.op === "list" ? 50 : 300);
+        return lightEffectsOp(msg);
       case "history/history_during_period": {
         const ids: string[] = msg.entity_ids || [];
         if (!ids.every((id) => id in ENTITIES)) return {};

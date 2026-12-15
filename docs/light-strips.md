@@ -217,12 +217,14 @@ Light Strip (built into the app as well), Strip Light 3, Floor Lamp. Animation =
 - Scenes and effects from `presets.py`: scenes go out with the current brightness, effects send their colours, then the speed once. The running scene or effect is read back after start-up, every 6 h and with *Refresh settings*; one that is not built in shows as no effect.
 - Settings entities (`catalog/lights.py`): power-on state, off timer (minutes, 0 cancels) with fade, timer running, music mode with sensitivity, scene speed (scene models), effect speed and music style (RGBIC), LED count (RGBICWW Strip Light, Permanent Outdoor Light, firmware ≥ 7), *Refresh settings*.
 - The panel shows a card with the light drawn in its colours, brightness and effect list.
+- Own effects (every RGBIC model, `panel/lights.py`): the light keeps no effect list, so an own effect is only an animation (one of the eight above), 1–15 colours in the order sent and a speed. Home Assistant keeps them per light (store section `effects`, keys `custom_<n>` that stay when an effect is renamed) and adds them to the light's effect list under their name, after the built-in ones; a name may not be a built-in effect's key. They start with the same frames and the same speed rule as the built-in effects: the RGBICWW Ceiling Light keeps its current effect speed when known, the other models send the stored speed. The running effect is matched by id and colours against both lists. The panel's *Effects* tab edits them, starts them, *Try* sends an unsaved effect at its own speed, and *Copy the running effect* reads `570F4A0D02` / `570F4A0D01` into a new one.
+- Importing own effects from the app (on demand, reconfigure of the light's entry, or while the light is added with a sign-in): the account's effect list for the light gives name, effect id (`mode`), colours (`color`, `0xRRGGBB`), `type` and `index`, built-in effects first. Entries that match a built-in effect by id and colours are skipped; an effect with the same name as a stored one updates it. The list does not show a speed field in what we know of it, so 50 % is used unless one is present **(?)**. Whether the list needs the light's group id is not known; it is sent when the account's device list names one **(?)**.
 
 Our effect keys keep three older names: `energy` = app "Vitality", `heartbeat` = "Heartthrob", `movie` = "Film".
 
 ## 6. Not implemented
 
-- Segment control, custom scenes/effects and music colours (the app's editors).
+- Segment control, custom scenes and music colours (the app's editors).
 - Saved-colour index, Matter / Wi-Fi status, schedules (cloud).
 
 Open **(?)**: whether the sub-command on/off frames are accepted everywhere; the timer value as end time vs. duration; the colour frame without `PF II`; the music sensitivity default.

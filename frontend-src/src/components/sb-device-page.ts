@@ -1,6 +1,7 @@
 import { css, html, nothing } from "lit";
 import { property } from "lit/decorators.js";
 import {
+  mdiAnimationPlayOutline,
   mdiCalendarClock,
   mdiCardAccountDetailsOutline,
   mdiCogOutline,
@@ -25,8 +26,9 @@ import "./lock/sb-lock-calibration";
 import "./cover/sb-cover-calibration";
 import "./sb-history";
 import "./keypad/sb-keypad-view";
+import "./light/sb-light-effects";
 
-export type Section = "overview" | "correction" | "calibration" | "passcodes" | "cards" | "biometrics" | "schedule" | "settings" | "history";
+export type Section = "overview" | "correction" | "calibration" | "passcodes" | "cards" | "biometrics" | "schedule" | "effects" | "settings" | "history";
 
 export const SECTION_ICONS: Record<Section, string> = {
   overview: mdiInformationOutline,
@@ -36,6 +38,7 @@ export const SECTION_ICONS: Record<Section, string> = {
   cards: mdiCardAccountDetailsOutline,
   biometrics: mdiFingerprint,
   schedule: mdiCalendarClock,
+  effects: mdiAnimationPlayOutline,
   settings: mdiCogOutline,
   history: mdiHistory,
 };
@@ -48,6 +51,7 @@ export function deviceSections(hass: SbElement["hass"], device: SwitchbotDevice)
   if (device.features.keypad) sections.push("passcodes", "cards");
   if (device.features.biometrics) sections.push("biometrics");
   if (device.features.recognition_schedule) sections.push("schedule");
+  if (device.features.own_effects) sections.push("effects");
   const hasSettings = deviceEntities(hass, device).some(
     (e) => e.category === "config" && ["switch", "select", "number", "time", "button"].includes(e.domain),
   );
@@ -115,6 +119,8 @@ export class SbDevicePage extends SbElement {
       case "biometrics":
       case "schedule":
         return html`<sb-keypad-view .hass=${this.hass} .device=${d} .section=${section}></sb-keypad-view>`;
+      case "effects":
+        return html`<sb-light-effects .hass=${this.hass} .device=${d}></sb-light-effects>`;
       case "settings":
         return html`<sb-entity-settings .hass=${this.hass} .device=${d}></sb-entity-settings>`;
       case "history":

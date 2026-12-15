@@ -271,7 +271,54 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             check(main["state"] == "on" and ring["state"] == "off", "ring off, main light on", failures)
             await shot(page, f"43_demo_ceilingrgbic_white_only_{theme}")
             await call(page, "light", "turn_on", {"entity_id": "light.ceilingrgbic_demo_ring", "effect": "christmas"})
+            await own_effects(page, theme)
             await back(page)
+
+        async def own_effects(page, theme):
+            """RGBICWW Ceiling Light: the own effects tab (list, add, start, copy, edit, delete)."""
+            ring = "light.ceilingrgbic_demo_ring"
+            E = "#p sb-light-effects"
+            await tab(page, "effects")
+            await page.wait_for_timeout(300)
+            rows = page.locator(f"{E} .item")
+            check(await rows.count() == 2, f"two demo own effects ({await rows.count()})", failures)
+            await shot(page, f"44_demo_ceilingrgbic_effects_{theme}")
+            await page.locator(f"{E} [data-act=new]").click()
+            check(await page.locator(f"{E} [data-act=save]").is_disabled(), "no name: save disabled", failures)
+            await page.locator(f'{E} input[data-f="name"]').fill("Sunset walk")
+            await page.locator(f"{E} [data-act=add-colour]").click()
+            check(await page.locator(f"{E} .colour").count() == 4, "a fourth colour added", failures)
+            await page.locator(f'{E} select[data-f="mode"]').select_option("63")
+            await page.locator(f"{E} [data-act=try]").click()
+            await page.wait_for_timeout(500)
+            await shot(page, f"44_demo_ceilingrgbic_effect_editor_{theme}")
+            await page.locator(f"{E} [data-act=save]").click()
+            await page.wait_for_timeout(600)
+            check(await rows.count() == 3, "the new effect is listed", failures)
+            st = await light_state(page, ring)
+            check("Sunset walk" in st["attributes"]["effect_list"], "the ring's effect list has it", failures)
+            await rows.nth(2).locator("[data-act=play]").click()
+            await page.wait_for_timeout(300)
+            check((await light_state(page, ring))["attributes"]["effect"] == "Sunset walk", "started on the ring", failures)
+            await page.locator(f"{E} [data-act=copy]").click()
+            await page.wait_for_timeout(600)
+            check(await page.locator(f'{E} select[data-f="mode"]').input_value() == "63"
+                  and await page.locator(f"{E} .alert.success").count() == 1,
+                  "copy of the running effect: same animation, already listed", failures)
+            await page.locator(f"{E} [data-act=form-cancel]").click()
+            # a name already taken: the backend's error is shown
+            await rows.nth(0).locator("[data-act=edit]").click()
+            await page.locator(f'{E} input[data-f="name"]').fill("aurora")
+            await page.locator(f"{E} [data-act=save]").click()
+            await page.wait_for_timeout(500)
+            check(await page.locator(f"{E} .alert.error").count() == 1, "duplicate name refused", failures)
+            await page.locator(f"{E} [data-act=form-cancel]").click()
+            await rows.nth(1).locator("[data-act=delete]").click()
+            await page.wait_for_timeout(500)
+            check(await rows.count() == 2, "an effect deleted", failures)
+            st = await light_state(page, ring)
+            check("Aurora" not in st["attributes"]["effect_list"], "and gone from the effect list", failures)
+            await tab(page, "overview")
 
         async def cover_wizards(page, theme):
             # Curtain 3, U rail: Smart (firmware 2.2: pull to start), then Smart Correction

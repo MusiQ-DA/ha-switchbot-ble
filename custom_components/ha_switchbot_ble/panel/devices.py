@@ -16,6 +16,7 @@ from ..storage import OFFSET_KEYS
 from . import WS, loaded_entries
 from .covers import is_calibratable_cover
 from .keypad import has_biometrics, is_keypad, supports_schedule
+from .lights import has_own_effects
 from .locks import has_auto_calibration, is_calibratable_lock, supports_half_lock
 from .sensors import has_correction, supports_device_calibration
 
@@ -70,6 +71,7 @@ def _device(entry: ConfigEntry, devices: dr.DeviceRegistry) -> dict[str, Any]:
             "recognition_schedule": supports_schedule(entry),
             "biometrics": has_biometrics(entry),
             "cover_calibration": is_calibratable_cover(entry),
+            "own_effects": has_own_effects(entry),
         },
     }
 

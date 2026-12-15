@@ -8,6 +8,7 @@ above encryption).
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 import re
 import time
@@ -101,6 +102,7 @@ from custom_components.ha_switchbot_ble.sbble.devices.lights.permanent_outdoor_l
 from custom_components.ha_switchbot_ble.sbble.devices.lights.presets import (
     RGBIC_EFFECTS,
     STRIP_SCENES,
+    Preset,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbic_neon_rope_light import (
     RgbicNeonRopeLight,
@@ -2381,6 +2383,45 @@ def test_rgbicww_ceiling_effects_and_settings() -> None:
     run(dev.set_power_on_state("off"))
     run(dev.set_effect_speed(200))
     assert sent(dev) == ["570f490202", "570f490d03c8"]
+
+
+EVENING = Preset("Evening", "Evening", 53, 77, (0xFF8C00, 0xFF4500))
+
+
+def test_rgbic_own_effects() -> None:
+    """Own effects: keyed by their name after the built-in list, sent like a preset."""
+    dev = _light(RgbicwwStripLight, [b"\x01"] * 3, {"color_mode": 7})
+    dev.own_effects = (EVENING,)
+    assert dev.effect_keys() == [*(p.key for p in RGBIC_EFFECTS), "Evening"]
+    run(dev.set_effect("Evening"))
+    assert sent(dev)[:2] == ["570f490d01350200ff8c00ff4500", "570f490d034d"]
+    assert dev.data["effect"] == "Evening"
+    # the ceiling light keeps its own effect speed, as for the built-in effects
+    dev = _cl2([b"\x01"] * 2 + [CL2_STATUS[:10] + b"\x07"], {"effect_speed": 3})
+    dev.own_effects = (EVENING,)
+    run(dev.set_effect("Evening"))
+    assert sent(dev) == ["570f490d01350200ff8c00ff4500", "570f490d0303", "570f4a01"]
+    # read back by id and colours; the speed is left out
+    dev = _light(RgbicNeonRopeLight, [_effect_params(53, 200, 2), bytes.fromhex("01 00 ff8c00 ff4500")],
+                 {"color_mode": 7})
+    dev.own_effects = (EVENING,)
+    assert run(dev.read_effect()) == "Evening" and dev.get_effect() == "Evening"
+
+
+def test_rgbic_try_and_copy_an_effect() -> None:
+    # try: the effect's own speed, even where effects keep the light's speed
+    dev = _cl2([b"\x01"] * 2 + [CL2_STATUS[:10] + b"\x07"], {"effect_speed": 3})
+    run(dev.try_effect(EVENING))
+    assert sent(dev) == ["570f490d01350200ff8c00ff4500", "570f490d034d", "570f4a01"]
+    assert dev.data["effect_speed"] == 77 and dev.data["effect"] == ""
+    dev = _cl2([b"\x01"] * 2 + [CL2_STATUS[:10] + b"\x07"])
+    dev.own_effects = (EVENING,)
+    run(dev.try_effect(replace(EVENING, name="", rate=10)))
+    assert dev.data["effect"] == "Evening"
+    # copy: id, speed and colours of the running effect, whatever it is
+    dev = _light(RgbicwwLightBars, [_effect_params(61, 128, 1), bytes.fromhex("01 00 00e5ff")])
+    assert run(dev.read_running_effect()) == Preset("", "", 61, 128, (0x00E5FF,))
+    assert run(_light(RgbicwwLightBars, [b"\x05"]).read_running_effect()) is None
 
 
 

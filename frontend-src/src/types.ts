@@ -57,6 +57,8 @@ export interface DeviceFeatures {
   recognition_schedule?: boolean;
   /** Keypad Vision: fingerprints, faces, palm veins enrolled from the panel */
   biometrics?: boolean;
+  /** RGBIC lights: own effects edited in the panel */
+  own_effects?: boolean;
   /** Night Latch setting of an EU lock when known (true / false); unknown: the wizard asks */
   night_latch?: boolean | null;
 }
@@ -75,6 +77,24 @@ export interface SwitchbotDevice {
   available: boolean;
   kind: DeviceKind;
   features: DeviceFeatures;
+}
+
+export interface LightEffect {
+  /** stable store key (custom_<n>); the effect list uses the name */
+  key: string;
+  name: string;
+  /** animation: an own-effect effect id (50 Flow … 63 Comet) */
+  mode: number;
+  /** "#RRGGBB", in the order sent */
+  colors: string[];
+  /** 0-100 % */
+  speed: number;
+}
+
+export interface LightEffectsPayload {
+  effects: LightEffect[];
+  animations: { mode: number; key: string }[];
+  max_colors: number;
 }
 
 export interface DevicesResult {

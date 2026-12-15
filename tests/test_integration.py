@@ -169,6 +169,8 @@ def test_panel_device_kinds_and_features() -> None:
         _entry("lock18", "lock_vision", {"status": None}),
         _entry("kpvi19", "keypad_vision", {"battery": 80}),
         _entry("kpvp20", "keypad_vision_pro", {"battery": 80}),
+        _entry("rgbi21", "rgbicww_ceiling_light", {"isOn": True}),
+        _entry("neon22", "rgbic_neon_rope_light", {"isOn": True}),
     ]
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = entries
@@ -189,7 +191,10 @@ def test_panel_device_kinds_and_features() -> None:
         "blnd13": "cover", "trk414": "cover", "gara15": "switch",
         "lock16": "lock", "lock17": "lock", "lock18": "other",  # Lock Vision: no wizard
         "kpvi19": "keypad", "kpvp20": "keypad",  # the Vision family is a keypad
+        "rgbi21": "light", "neon22": "light",
     }
+    # own effects: the whole RGBIC family, not the other lights
+    assert {k for k, d in by_id.items() if d["features"]["own_effects"]} == {"rgbi21", "neon22"}
     calibratable = {k for k, d in by_id.items() if d["features"]["cover_calibration"]}
     assert calibratable == {"curt11", "roll12", "blnd13", "trk414"}  # not the first Curtain
     assert by_id["lock01"]["device_id"] == "dev-lock01"
@@ -655,3 +660,49 @@ def test_credentials_manager_choice() -> None:
         assert panel_keypad._manager(None, entry) == "app"
         with pytest.raises(ValueError):
             asyncio.run(panel_keypad.OPS["set_manager"](None, entry, None, {"manager": "x"}))
+
+
+def test_own_light_effects() -> None:
+    """Panel: save, rename, delete own effects; the light gets them by name."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import lights as panel_lights
+    from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbic_neon_rope_light import (
+        RgbicNeonRopeLight,
+    )
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    dev = RgbicNeonRopeLight(BLEDevice("AA:BB:CC:DD:EE:FF", "x", {}), key_id="ff",
+                             encryption_key="00" * 16)
+    entry = SimpleNamespace(entry_id="e", runtime_data=SimpleNamespace(device=dev))
+
+    def op(name: str, data: dict | None = None):
+        result = asyncio.run(panel_lights.OPS[name](None, entry, dev, data or {}))
+        return {"result": result, **panel_lights._payload(None, entry)}
+
+    evening = {"name": " Evening ", "mode": 53, "colors": ["#FF8C00", "ff4500"], "speed": 30}
+    with (patch.object(panel_lights, "entry_store", return_value=store),
+          patch.object(panel_lights, "notify") as notify):
+        res = op("save", evening)
+        assert res["result"] == "custom_1" and notify.called
+        assert res["effects"] == [{"key": "custom_1", "name": "Evening", "mode": 53,
+                                   "colors": ["#FF8C00", "#FF4500"], "speed": 30}]
+        assert store.section("e", "effects")["custom_1"] == {
+            "name": "Evening", "mode": 53, "colors": [0xFF8C00, 0xFF4500], "rate": 76}
+        assert dev.effect_keys()[-1] == "Evening"
+        assert op("save", evening | {"name": "Aurora", "mode": 50})["result"] == "custom_2"
+        # renamed: same key, the light's list follows
+        op("save", evening | {"key": "custom_1", "name": "Late evening"})
+        assert [p.key for p in dev.own_effects] == ["Late evening", "Aurora"]
+        for bad in ({"name": "Rainbow"},  # a built-in effect's key
+                    {"name": "aurora"},  # taken
+                    {"name": ""}, {"mode": 22},  # not an own-effect animation
+                    {"colors": []}, {"colors": ["#000000"] * 16}, {"colors": ["red"]},
+                    {"speed": 101}, {"key": "custom_9"}):
+            with pytest.raises(ValueError):
+                op("save", evening | bad)
+        op("delete", {"key": "custom_2"})
+        assert [p.key for p in dev.own_effects] == ["Late evening"]
+        assert op("save", evening | {"name": "Next"})["result"] == "custom_2"
+        assert [a["mode"] for a in op("list")["animations"]] == [50, 52, 53, 55, 57, 61, 62, 63]

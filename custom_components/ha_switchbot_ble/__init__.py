@@ -19,8 +19,12 @@ from .catalog import spec_for
 from .const import CONF_ENCRYPTION_KEY, CONF_KEY_ID, CONF_RETRY_COUNT, DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .migration import async_finish_import
-from .panel import async_ensure_panel, async_setup_panel
-from .panel.keypad import async_apply_setup_import
+from .panel import (
+    async_ensure_panel,
+    async_setup_panel,
+    keypad as panel_keypad,
+    lights as panel_lights,
+)
 from .services import async_setup_services
 from .storage import async_setup_store, entry_store
 
@@ -84,7 +88,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) ->
         )
 
     await async_finish_import(hass, entry)
-    async_apply_setup_import(hass, entry)  # before the update listener (no reload)
+    # before the update listener (no reload)
+    panel_keypad.async_apply_setup_import(hass, entry)
+    panel_lights.async_apply_setup_import(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, spec.platforms)
     coordinator.async_start_settings_refresh()
@@ -103,5 +109,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Drop what Home Assistant kept for the device (offsets, keypad names)."""
+    """Drop what Home Assistant kept for the device (offsets, keypad names, effects)."""
     entry_store(hass).async_remove_entry(entry.entry_id)

@@ -9,6 +9,7 @@ import type {
   DevicesResult,
   HomeAssistant,
   KeypadPayload,
+  LightEffectsPayload,
   HistoryRecord,
   LockStatus,
   SensorPayload,
@@ -138,6 +139,12 @@ export async function keypadOp<T = any>(
 ): Promise<{ result: T; keypad?: KeypadPayload }> {
   return hass.callWS({ type: `${WS}/keypad/op`, entry_id: entryId, op, data });
 }
+
+/* ---------------- lights */
+
+/** Own effects of an RGBIC light: ``list``, ``save``, ``delete``, ``try``, ``copy``. */
+export const lightEffects = <T = unknown>(hass: HomeAssistant, entryId: string, op: string, data: Record<string, unknown> = {}) =>
+  hass.callWS<LightEffectsPayload & { result: T }>({ type: `${WS}/lights/effects`, entry_id: entryId, op, data });
 
 /** Unsubscribe helper that tolerates a pending or failed subscription. */
 export function unsubscribeLater(sub: Promise<Unsubscribe> | undefined): void {

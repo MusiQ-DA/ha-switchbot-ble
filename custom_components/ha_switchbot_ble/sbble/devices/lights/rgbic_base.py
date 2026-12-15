@@ -2,16 +2,18 @@
 
 RGBICWW Strip Light, RGBICWW Floor Lamp, RGBICWW Light Bars, Permanent Outdoor
 Light; the RGBIC neon rope lights use the effects with RGB only. Effects are
-``570F490D`` frames built from :data:`presets.RGBIC_EFFECTS`.
+``570F490D`` frames built from :data:`presets.RGBIC_EFFECTS` and the user's own
+effects (:attr:`RgbicLightBase.own_effects`). The light keeps no effect list: an own
+effect is an animation, colours and a speed sent when it starts, like a built-in one.
 """
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from ...core.errors import OperationError
 from .light_base import ColorMode
-from .presets import RGBIC_EFFECTS, Preset, effect_frames, match
+from .presets import RGBIC_EFFECTS, Preset, by_key, effect_frames, match
 from .strip_base import (
     DEFAULT_MUSIC_SENSITIVITY,
     DEFAULT_SCENE_BRIGHTNESS,
@@ -42,6 +44,22 @@ class RgbicLightBase(EncryptedStripBase):
     # bead (LED group) count setting: RGBICWW Strip Light and Outdoor Light only
     has_bead_count: ClassVar[bool] = False
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # the user's own effects, keyed by their name (kept by Home Assistant)
+        self.own_effects: tuple[Preset, ...] = ()
+
+    def all_effects(self) -> tuple[Preset, ...]:
+        return (*self.presets, *self.own_effects)
+
+    def effect_keys(self) -> list[str]:
+        return [preset.key for preset in self.all_effects()]
+
+    def effect_frames(self, effect: str, brightness: int | None) -> list[str] | None:
+        if (preset := by_key(self.all_effects(), effect)) is None:
+            return None
+        return self.preset_frames(preset, brightness)
+
     def preset_frames(self, preset: Preset, brightness: int | None) -> list[str]:
         """Effect frames carry no brightness: one asked for is sent after them."""
         frames = effect_frames(preset)
@@ -50,9 +68,18 @@ class RgbicLightBase(EncryptedStripBase):
         return frames
 
     async def read_effect(self) -> str | None:
-        """The running effect: id from ``570F4A0D02``, colours from ``570F4A0D01``,
-        matched against the built-in list (ids 50-63 are also the animations of
-        custom effects, so the colours decide)."""
+        """The running effect matched against the built-in and own effects by id and
+        colours (ids 50-63 are also the animations of own effects, so the colours
+        decide; the speed is a setting and left out)."""
+        if (running := await self.read_running_effect()) is None:
+            return None
+        preset = match(self.all_effects(), running.mode, list(running.colors))
+        self.merge({"effect": preset.key if preset else NO_EFFECT})
+        return preset.key if preset else None
+
+    async def read_running_effect(self) -> Preset | None:
+        """Id, colours and speed of the running effect (``570F4A0D02`` + ``570F4A0D01
+        {offset} {n}``), as an unnamed preset; None when the light does not answer."""
         if (params := await self._read_effect_params()) is None:
             return None
         effect_id, count = int.from_bytes(params[1:3], "big"), params[4]
@@ -66,9 +93,14 @@ class RgbicLightBase(EncryptedStripBase):
             if len(rgb) < 3:
                 break
             colours += [int.from_bytes(rgb[i:i + 3], "big") for i in range(0, len(rgb) - 2, 3)]
-        preset = match(self.presets, effect_id, colours)
-        self.merge({"effect": preset.key if preset else NO_EFFECT})
-        return preset.key if preset else None
+        return Preset("", "", effect_id, params[3], tuple(colours))
+
+    async def try_effect(self, effect: Preset) -> None:
+        """Play an effect at its own speed without keeping it (the panel's editor)."""
+        await self._play(effect_frames(effect), effect.name or "effect")
+        known = match(self.all_effects(), effect.mode, list(effect.colors))
+        self.merge({"effect_speed": effect.rate, "effect": known.key if known else NO_EFFECT})
+        await self.update_quietly()
 
     async def _read_effect_params(self) -> bytes | None:
         """``570F4A0D02``: [1..2] effect id, [3] speed (merged), [4] colour count."""

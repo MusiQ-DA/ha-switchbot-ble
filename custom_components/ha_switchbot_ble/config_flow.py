@@ -54,6 +54,12 @@ from .const import (
 )
 from .migration import CONF_IMPORT_FROM, importable_core_entries
 from .panel.keypad import CONF_IMPORTED_KEYS, async_fetch_keys, async_import_keys, is_keypad
+from .panel.lights import (
+    CONF_IMPORTED_EFFECTS,
+    async_fetch_effects,
+    async_import_effects,
+    has_own_effects,
+)
 from .sbble import (
     AccountConnectionError,
     Advertisement,
@@ -65,6 +71,7 @@ from .sbble import (
     parse as parse_advertisement,
 )
 from .sbble.core.cloud import Account
+from .sbble.devices.lights.rgbic_base import RgbicLightBase
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -151,6 +158,7 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         self._oauth_next: Literal["select_device", "encrypted_key", "import_keys"] = "select_device"
         self._method_chosen = False
         self._imported_keys: dict[str, list] | None = None  # a keypad's list from the app
+        self._imported_effects: list | None = None  # an RGBIC light's effect list from the app
 
     @property
     @override
@@ -178,7 +186,8 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         return self.async_create_entry(
             title=name_from_discovery(self._adv),
             data={**(user_input or {}), CONF_ADDRESS: self._adv.address, CONF_SENSOR_TYPE: spec.type}
-            | ({CONF_IMPORTED_KEYS: self._imported_keys} if self._imported_keys else {}),
+            | ({CONF_IMPORTED_KEYS: self._imported_keys} if self._imported_keys else {})
+            | ({CONF_IMPORTED_EFFECTS: self._imported_effects} if self._imported_effects else {}),
             options={CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
             | {k: OPTION_DEFAULTS[k] for k in spec.options if k == CONF_CURTAIN_SPEED},
         )
@@ -281,19 +290,26 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         if not isinstance(account, Account):
             account = await account
         key = await account.encryption_key(self._adv.address)
-        if BY_MODEL[self._adv.model].type in KEYPAD_TYPES:
-            await self._async_fetch_keys(account)
+        spec = BY_MODEL[self._adv.model]
+        if spec.type in KEYPAD_TYPES:
+            await self._async_fetch_list(account, "credential")
+        elif issubclass(spec.device_cls, RgbicLightBase):
+            await self._async_fetch_list(account, "effect")
         return key
 
-    async def _async_fetch_keys(self, account: Account) -> None:
-        """Signed in for a keypad's key: also take the app's credential list (names, types,
-        validity; never the codes). Best effort: the keypad is added without it."""
+    async def _async_fetch_list(self, account: Account, what: Literal["credential", "effect"]) -> None:
+        """Signed in for the key: also take the app's list, a keypad's credentials (names,
+        types, validity; never the codes) or a light's own effects. Best effort: the
+        device is added without it."""
         assert self._adv is not None
         try:
-            self._imported_keys = await async_fetch_keys(account, self._adv.address)
+            if what == "credential":
+                self._imported_keys = await async_fetch_keys(account, self._adv.address)
+            else:
+                self._imported_effects = await async_fetch_effects(account, self._adv.address)
         except (ApiError, AccountConnectionError, AuthenticationError) as err:
-            _LOGGER.warning("%s: credential list not imported from the SwitchBot app: %s",
-                            name_from_discovery(self._adv), err)
+            _LOGGER.warning("%s: %s list not imported from the SwitchBot app: %s",
+                            name_from_discovery(self._adv), what, err)
 
     # --- OAuth (application_credentials.py) --------------------------------------------
 
@@ -344,14 +360,16 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
             vol.Required(vol.Secret(CONF_ENCRYPTION_KEY)): str,
         }), errors)
 
-    # --- reconfigure: import a keypad's credential list from the SwitchBot account ------
+    # --- reconfigure: import from the SwitchBot account ---------------------------------
 
     @override
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Keypads only: copy the names, types and validity the app keeps in the cloud.
-        On demand; the token or password is used for this import only."""
+        """Keypads: copy the names, types and validity of the credentials the app keeps
+        in the cloud; RGBIC lights: copy the own effects. On demand; the token or
+        password is used for this import only."""
         entry = self._get_reconfigure_entry()
-        if entry.state is not ConfigEntryState.LOADED or not is_keypad(entry):
+        if entry.state is not ConfigEntryState.LOADED \
+                or not (is_keypad(entry) or has_own_effects(entry)):
             return self.async_abort(reason="reconfigure_not_supported")
         return self.async_show_menu(
             step_id="reconfigure",
@@ -378,6 +396,12 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
 
     async def _async_import_keys(self, account: Account) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
+        if has_own_effects(entry):
+            count, errors, _ = await self._async_cloud(async_import_effects(self.hass, entry, account))
+            if errors:
+                return self.async_abort(reason="oauth_unauthorized")
+            return self.async_abort(reason="effects_imported", description_placeholders={
+                "name": entry.title, "effects": str(count)})
         counts, errors, _ = await self._async_cloud(async_import_keys(self.hass, entry, account))
         if errors:
             return self.async_abort(reason="oauth_unauthorized")

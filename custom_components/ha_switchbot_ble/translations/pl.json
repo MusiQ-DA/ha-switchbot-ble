@@ -17,7 +17,8 @@
             "no_url_available": "Brak dost\u0119pnego adresu URL. Skonfiguruj My Home Assistant lub zewn\u0119trzny adres tej instancji.",
             "user_rejected_authorize": "Logowanie zosta\u0142o odrzucone w SwitchBot.",
             "keys_imported": "Zaimportowano z aplikacji SwitchBot dla {name}: kody: {passcodes}, karty: {cards}, biometria: {biometrics}. Znajdziesz je w panelu SwitchBot. Je\u015bli wybrano zarz\u0105dzanie po\u015bwiadczeniami tej klawiatury w aplikacji, prze\u0142\u0105cz tam na Home Assistant, \u017ceby je zobaczy\u0107.",
-            "reconfigure_not_supported": "Po\u015bwiadczenia z aplikacji SwitchBot mo\u017ce zaimportowa\u0107 tylko skonfigurowana i dzia\u0142aj\u0105ca klawiatura."
+            "reconfigure_not_supported": "Importowa\u0107 z aplikacji SwitchBot mo\u017ce tylko skonfigurowana i dzia\u0142aj\u0105ca klawiatura albo \u015bwiat\u0142o RGBIC.",
+            "effects_imported": "Zaimportowano z aplikacji SwitchBot dla {name}: {effects} w\u0142asnych efekt\u00f3w. Znajdziesz je w panelu SwitchBot i na li\u015bcie efekt\u00f3w \u015bwiat\u0142a."
         },
         "error": {
             "auth_failed": "Uwierzytelnianie nie powiod\u0142o si\u0119: {error_detail}",
@@ -110,7 +111,7 @@
             },
             "reconfigure": {
                 "title": "Import z aplikacji SwitchBot",
-                "description": "Kopiuje do Home Assistant kody, karty NFC i biometri\u0119, kt\u00f3re aplikacja SwitchBot ma na li\u015bcie dla {name}: numery slot\u00f3w, nazwy, rodzaje i wa\u017cno\u015b\u0107. Same kody nigdy nie s\u0105 kopiowane. Nazwy nadane w Home Assistant zostaj\u0105. Zaloguj si\u0119 jednorazowo na potrzeby importu; ani token, ani has\u0142o nie s\u0105 zapisywane.",
+                "description": "Kopiuje do Home Assistanta to, co aplikacja SwitchBot przechowuje dla {name}: kody, karty NFC i biometri\u0119 klawiatury (numery slot\u00f3w, nazwy, typy i wa\u017cno\u015b\u0107; samych kod\u00f3w nigdy si\u0119 nie kopiuje) albo w\u0142asne efekty \u015bwiat\u0142a (nazwa, animacja, kolory i pr\u0119dko\u015b\u0107). Nazwy nadane w Home Assistancie zostaj\u0105. Zaloguj si\u0119 raz na potrzeby tego importu; ani token, ani has\u0142o nie s\u0105 zapisywane.",
                 "menu_options": {
                     "import_keys_oauth": "Zaloguj przez SwitchBot (OAuth, zalecane)",
                     "import_keys_auth": "Zaloguj e-mailem i has\u0142em"

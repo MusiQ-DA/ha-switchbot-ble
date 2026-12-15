@@ -448,3 +448,105 @@ def test_setup_moves_the_list_into_the_store() -> None:
         hass.config_entries.async_update_entry.reset_mock()
         panel_keypad.async_apply_setup_import(hass, entry)
         hass.config_entries.async_update_entry.assert_not_called()
+
+
+# --- own effects of the RGBIC lights imported from the account ---------------------------
+
+
+def test_light_effects_request_with_the_group_id() -> None:
+    session = MagicMock()
+    devices = {"statusCode": 100, "body": {"Items": [
+        {"device_mac": "112233445566", "groupID": "other"},
+        {"device_mac": "AABBCCDDEEFF", "groupID": "g-1", "device_name": "Ring"}]}}
+    effects = {"statusCode": 100, "body": {"result": [
+        {"name": "Romance", "mode": 53, "color": [0xFF10EE], "type": 0, "index": 0}, "junk"]}}
+    session.post = MagicMock(side_effect=[_Response(200, devices), _Response(200, effects)])
+    account = Account(session, "tok")
+    account._region = "eu"
+    items = asyncio.run(account.light_effects("aa:bb:cc:dd:ee:ff"))
+    assert items == [{"name": "Romance", "mode": 53, "color": [0xFF10EE], "type": 0, "index": 0}]
+    url, body = session.post.call_args.args[0], session.post.call_args.kwargs["json"]
+    assert url == "https://wonderlabs.eu.api.switchbot.net/wonder/devicestatus/v1/userExternal"
+    assert body == {"deviceMac": "AABBCCDDEEFF", "action": "getColorfulEffect", "version": "V1",
+                    "groupID": "g-1"}
+    # no device list: asked without the group
+    session.post = MagicMock(side_effect=[_Response(200, {"statusCode": 190, "message": "no"}),
+                                          _Response(200, effects)])
+    asyncio.run(account.light_effects("aa:bb:cc:dd:ee:ff"))
+    assert "groupID" not in session.post.call_args.kwargs["json"]
+
+
+def _light_entry() -> MagicMock:
+    from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.ha_switchbot_ble.sbble.devices.lights.rgbicww_ceiling_light import (
+        RgbicwwCeilingLight,
+    )
+
+    entry = MagicMock(entry_id="e", title="Ceiling", state=ConfigEntryState.LOADED,
+                      data={"address": "AA:BB:CC:DD:EE:FF"})
+    entry.runtime_data.device = MagicMock(spec=RgbicwwCeilingLight)
+    return entry
+
+
+def test_import_effects_merges_own_effects_into_the_store() -> None:
+    from custom_components.ha_switchbot_ble.panel import lights as panel_lights
+    from custom_components.ha_switchbot_ble.storage import EntryStore
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.async_set("e", "effects", "custom_1", {"name": "Evening", "mode": 50,
+                                                 "colors": [1], "rate": 10})
+    account = MagicMock()
+    account.light_effects = AsyncMock(return_value=[
+        {"name": "Romance", "mode": 53, "color": [0xFF10EE], "type": 0, "index": 0},  # built-in
+        {"name": "Evening", "mode": 53, "color": [0xFF8C00, 0xFF4500], "type": 1, "index": 0},
+        {"name": "Pool", "mode": 61, "color": ["#00E5FF"], "speed": 200, "type": 1, "index": 1},
+        {"name": "rainbow", "mode": 50, "color": [0x123456], "type": 1, "index": 2},
+        {"name": "Broken", "mode": "x", "color": [1]}, {"name": "No colours", "mode": 50},
+    ])
+    entry = _light_entry()
+    with (patch.object(panel_lights, "entry_store", return_value=store),
+          patch.object(panel_lights, "notify")):
+        count = asyncio.run(panel_lights.async_import_effects(None, entry, account))
+    assert count == 3
+    account.light_effects.assert_awaited_once_with("AA:BB:CC:DD:EE:FF")
+    assert store.section("e", "effects") == {
+        "custom_1": {"name": "Evening", "mode": 53, "colors": [0xFF8C00, 0xFF4500], "rate": 128},
+        "custom_2": {"name": "Pool", "mode": 61, "colors": [0x00E5FF], "rate": 200},
+        "custom_3": {"name": "rainbow (app)", "mode": 50, "colors": [0x123456], "rate": 128},
+    }
+    assert [p.name for p in entry.runtime_data.device.own_effects] == [
+        "Evening", "Pool", "rainbow (app)"]
+
+
+def test_reconfigure_imports_a_lights_effects() -> None:
+    flow = _flow()
+    entry = _light_entry()
+    with patch.object(flow, "_get_reconfigure_entry", return_value=entry):
+        result = asyncio.run(flow.async_step_reconfigure())
+    assert result["type"] == "menu"
+    flow._oauth_next = "import_keys"
+    with (patch.object(config_flow, "async_get_clientsession"),
+          patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+          patch.object(config_flow, "async_import_effects", AsyncMock(return_value=4)),
+          patch.object(config_flow, "async_import_keys") as keys):
+        result = asyncio.run(flow.async_oauth_create_entry(_token()))
+    assert result["reason"] == "effects_imported"
+    assert result["description_placeholders"] == {"name": "Ceiling", "effects": "4"}
+    keys.assert_not_called()
+
+
+def test_adding_an_rgbic_light_takes_its_effects_with_the_key() -> None:
+    flow = _flow()
+    flow._adv = Advertisement(BLE.address, Model.RGBICWW_CEILING_LIGHT, "RGBICWW Ceiling Light",
+                              {}, -60, True, BLE)
+    key = {"key_id": "ab", "encryption_key": "00" * 16}
+    account = MagicMock(spec=Account)
+    account.encryption_key = AsyncMock(return_value=key)
+    account.light_effects = AsyncMock(return_value=[{"name": "Pool", "mode": 61, "color": [1]}])
+    assert asyncio.run(flow._async_key(account)) == key
+    with patch.object(flow, "async_create_entry", side_effect=lambda **kw: kw):
+        data = asyncio.run(flow._async_create(key))["data"]
+    assert data["imported_effects"] == [{"name": "Pool", "mode": 61, "color": [1]}]
+    account.keypad_keys.assert_not_called()

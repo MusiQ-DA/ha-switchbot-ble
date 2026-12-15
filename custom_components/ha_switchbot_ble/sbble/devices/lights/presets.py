@@ -28,10 +28,18 @@ class Preset:
     colors: tuple[int, ...]  # 0xRRGGBB, in packet order
 
 
+# The animations of own (custom) effects, as the app's editor offers them: 50 Flow,
+# 52 Bounce, 53 Breath, 55 Overlay, 57 Stack, 61 Wave, 62 Flash, 63 Comet.
+OWN_EFFECT_ANIMATIONS: dict[int, str] = {
+    50: "flow", 52: "bounce", 53: "breath", 55: "overlay",
+    57: "stack", 61: "wave", 62: "flash", 63: "comet",
+}
+# the colour count shares a nibble with the top bits of the effect id
+MAX_EFFECT_COLOURS = 15
+
 # RGBICWW Strip Light / Floor Lamp / Light Bars, Permanent Outdoor Light and the
 # RGBIC neon ropes. ``mode`` = 12-bit effect id (50-63 are also the animations of
-# custom effects: 50 Flow, 52 Bounce, 53 Breath, 55 Overlay, 57 Stack, 61 Wave,
-# 62 Flash, 63 Comet).
+# own effects, :data:`OWN_EFFECT_ANIMATIONS`).
 RGBIC_EFFECTS: tuple[Preset, ...] = (
     Preset("romance", "Romance", 53, 100, (0xFF10EE,)),
     Preset("energy", "Vitality", 0, 250, (0xED070F, 0x34FF14, 0xFFE114)),
@@ -126,11 +134,12 @@ def effect_frames(effect: Preset) -> list[str]:
 
 
 def by_key(presets: tuple[Preset, ...], key: str) -> Preset | None:
-    key = key.lower()
-    return next((p for p in presets if p.key == key), None)
+    """Exact key first (own effects are keyed by their name), then lower case."""
+    return next((p for p in presets if p.key == key), None) \
+        or next((p for p in presets if p.key == key.lower()), None)
 
 
 def match(presets: tuple[Preset, ...], mode: int | None, colors: list[int]) -> Preset | None:
-    """The built-in preset with this animation / effect id and these colours
-    (speed is left out: it is a setting); None for a custom one."""
+    """The first preset with this animation / effect id and these colours (speed is
+    left out: it is a setting); None when none matches."""
     return next((p for p in presets if p.mode == mode and list(p.colors) == colors), None)
