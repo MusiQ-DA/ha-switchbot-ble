@@ -16,6 +16,13 @@ PARALLEL_UPDATES = 0
 class DescribedSelect(DescribedEntity, SelectEntity):
     @property
     @override
+    def options(self) -> list[str]:
+        if (options_fn := self.entity_description.options_fn) is not None:
+            return options_fn(self._device)
+        return super().options
+
+    @property
+    @override
     def current_option(self) -> str | None:
         return self.value
 

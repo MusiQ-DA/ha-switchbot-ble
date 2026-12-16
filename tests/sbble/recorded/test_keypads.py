@@ -337,3 +337,13 @@ def test_biometric_delete() -> None:
     assert sent(device.request) == ["570f52050304"]
     assert not hasattr(device, "biometric_exists")  # every slot answers "in use" (fw 28)
     check([sent(device.request)])
+
+
+def test_vision_languages_by_hardware() -> None:
+    """The app offers Chinese (code 1) instead of Japanese only on hardware revision 25
+    (KeypadFaceVoiceLanguageActivity); other units refuse it."""
+    assert list(_device(Model.KEYPAD_VISION, hardware_revision=22).languages.values()) == [
+        "english", "japanese", "german", "italian"]
+    assert list(_device(Model.KEYPAD_VISION, hardware_revision=25).languages.values()) == [
+        "chinese", "english", "german", "italian"]
+    assert "chinese" not in _device(Model.KEYPAD_VISION_PRO, hardware_revision=25).languages.values()

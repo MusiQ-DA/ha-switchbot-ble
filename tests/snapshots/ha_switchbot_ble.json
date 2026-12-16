@@ -3617,7 +3617,6 @@
    "entity_registry_enabled_default": true,
    "key": "voice_language",
    "options": [
-    "chinese",
     "english",
     "german",
     "italian",
@@ -4043,7 +4042,6 @@
    "entity_registry_enabled_default": true,
    "key": "voice_language",
    "options": [
-    "chinese",
     "english",
     "german",
     "italian",

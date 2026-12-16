@@ -146,8 +146,10 @@ VISION_ENTITIES = (
     ),
     # The scheduler needs an enabled control in the registry before the first read.
     *always(
+        # Chinese replaces Japanese on hardware revision 25 only
         setting_select("voice_language", VISION_LANGUAGES,
-                       lambda d, v: d.set_voice_language(v)),
+                       lambda d, v: d.set_voice_language(v),
+                       options_fn=lambda d: list(d.languages.values())),
         setting_select("voice_volume", VOLUME_OPTIONS,
                        lambda d, v: d.set_volume("voice_volume", v)),
         setting_select("detection_sensitivity", SENSITIVITIES.values(),

@@ -210,6 +210,8 @@ class SwitchDesc(SwitchEntityDescription, SbDescription):
 @dataclass(frozen=True, kw_only=True)
 class SelectDesc(SelectEntityDescription, SbDescription):
     platform: ClassVar = Platform.SELECT
+    # the options this unit offers (e.g. by hardware revision); default ``options``
+    options_fn: Callable[[Any], list[str]] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

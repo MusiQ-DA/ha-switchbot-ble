@@ -442,6 +442,9 @@ def test_vision_catalog_extends_the_keypad() -> None:
         assert lockout.uid == "-lockout_alarm"  # released in 1.1.2
         language = next(i for i in spec.items(Platform.SELECT) if i.key == "voice_language")
         assert "french" not in language.options and "chinese" in language.options
+        # each unit offers only its own languages: Chinese instead of Japanese on hw 25
+        unit = SimpleNamespace(languages={1: "english", 2: "japanese", 4: "german", 6: "italian"})
+        assert language.options_fn(unit) == ["english", "japanese", "german", "italian"]
         # one setting, one entity: the 1.1.2 Pro sensors are now selects with the same uid
         assert not {i.key for i in spec.items(Platform.SENSOR)} & {
             i.key for i in spec.items(Platform.SELECT)}
