@@ -5,7 +5,6 @@ import {
   mdiFaceRecognition,
   mdiFingerprint,
   mdiHandBackRightOutline,
-  mdiMagnify,
   mdiPencilOutline,
   mdiPlus,
 } from "@mdi/js";
@@ -137,14 +136,6 @@ export class SbKeypadBiometrics extends KeypadPart {
     if (["enroll", "name"].includes(r.phase)) this.run(() => this.op("bio_cancel", { kind: r.kind }));
   }
 
-  private _scan(kind: string) {
-    this.run(async () => {
-      const res = await this.op<{ found: number[]; unreliable?: boolean }>("bio_scan", { kind });
-      if (res.unreliable) this.warn(this.t("keypad.bio.scan_unreliable", { n: res.found.length }));
-      else this.message(this.t("keypad.bio.scan_done", { n: res.found.length }));
-    });
-  }
-
   private _delete(kind: string, index: string, item: Credential) {
     if (!confirm(this.t("keypad.confirm_delete", { name: item.name || `#${index}` }))) return;
     this.run(() => this.op("bio_delete", { kind, index: Number(index) }));
@@ -173,8 +164,6 @@ export class SbKeypadBiometrics extends KeypadPart {
       <div class="card-content head">
         <sb-icon .path=${ICONS[kind]}></sb-icon>
         <span class="headline">${this.t(`keypad.bio.kinds.${kind}`)}</span>
-        <button class="btn small" data-act="bio-scan" ?disabled=${this.busy || !!this._run} title=${this.t("keypad.bio.scan_tip")}
-          @click=${() => this._scan(kind)}><sb-icon .path=${mdiMagnify} .size=${18}></sb-icon>${this.t("keypad.bio.scan")}</button>
       </div>
       ${items.length
         ? html`<div class="list">${items.map(([idx, it]) => this._row(kind, idx, it))}</div>`

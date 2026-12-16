@@ -412,7 +412,7 @@ export const pl: Strings = {
       scan_done: "W klawiaturze: {n}.",
       scan_unreliable: "Klawiatura zgłasza wszystkie {n} sprawdzone sloty jako zajęte, więc nie da się ustalić, które naprawdę mają poświadczenie. Nic nie zmieniono.",
       from_app: "dodany poza Home Assistant",
-      note: "Klawiatura przechowuje tylko same dane biometryczne, bez nazw: nazwy są w Home Assistant. Dodane w aplikacji SwitchBot pojawią się po \u201eSprawdź urządzenie\u201d.",
+      note: "Klawiatura przechowuje tylko same dane biometryczne, bez nazw: nazwy są w Home Assistant. Klawiatura nie potrafi podać, które sloty są zajęte, więc aby przenieść odciski i twarze dodane w aplikacji SwitchBot, zaimportuj listę z aplikacji: Ustawienia → Urządzenia oraz usługi → SwitchBot BLE (extended) → ta klawiatura → ⋮ → Rekonfiguracja.",
       before: {
         fingerprint: "Po Start przyłóż ten sam palec do czytnika klawiatury cztery razy.",
         face: "Po Start stań przed klawiaturą i patrz w kamerę.",

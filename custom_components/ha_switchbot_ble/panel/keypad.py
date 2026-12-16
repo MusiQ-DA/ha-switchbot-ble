@@ -142,7 +142,7 @@ OPS: dict[str, Op] = {}
 LOCAL_OPS = {"rename", "set_manager"}  # store only (rename: Bluetooth to check a new slot)
 # credential operations, refused until "ha" is chosen as the place to manage them
 CREDENTIAL_OPS = {"add_passcode", "delete_passcode", "rename", "bio_start", "bio_status",
-                  "bio_finish", "bio_cancel", "bio_delete", "bio_scan", "passcode_scan",
+                  "bio_finish", "bio_cancel", "bio_delete", "passcode_scan",
                   "nfc_scan", "nfc_start", "nfc_status", "nfc_finish", "nfc_delete"}
 
 
@@ -272,11 +272,6 @@ async def _bio_delete(hass, entry, dev, data):
 
 
 @op
-async def _bio_scan(hass, entry, dev, data):
-    return await _scan(hass, entry, dev, _section(data["kind"]), min(int(data.get("slots", 20)), 100))
-
-
-@op
 async def _passcode_scan(hass, entry, dev, data):
     return await _scan(hass, entry, dev, "passcodes", SCAN_SLOTS)
 
@@ -287,11 +282,13 @@ async def _nfc_scan(hass, entry, dev, data):
 
 
 async def _exists(dev: KeypadBase, section: str, index: int) -> bool:
+    """Biometric slots cannot be checked (the keypad answers "in use" for every slot), so
+    any slot may be named."""
     if section == "passcodes":
         return await dev.passcode_exists(index)
     if section == "cards":
         return await dev.nfc_exists(index)
-    return await dev.biometric_exists(section[:-1], index)
+    return True
 
 
 async def _scan(hass, entry, dev, section: str, slots: int) -> dict[str, Any]:
@@ -314,8 +311,8 @@ async def _scan(hass, entry, dev, section: str, slots: int) -> dict[str, Any]:
         if await _exists(dev, section, index):
             found.append(index)
     if total is None and slots > 1 and len(found) == slots:
-        # every slot "in use": seen on a Keypad Vision for faces, where the app never scans
-        # (it checks one slot from its cloud list); change nothing (?)
+        # every slot "in use" (as a Keypad Vision answers for biometric slots, which are
+        # therefore not scanned at all): change nothing
         return {"found": found, "count": None, "unreliable": True}
     for index in found:
         if str(index) not in known:

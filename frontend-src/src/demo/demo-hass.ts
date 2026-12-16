@@ -685,12 +685,6 @@ const kp = {
       case "bio_delete":
         delete this.data.biometrics![d.kind].items[d.index];
         return null;
-      case "bio_scan": {
-        // the demo keypad also holds fingerprint #3, added in the SwitchBot app
-        const items = this.data.biometrics![d.kind].items;
-        if (d.kind === "fingerprint") items[3] ??= { name: "", type: "unknown" };
-        return { found: Object.keys(items).map(Number) };
-      }
       case "passcode_scan":
       case "nfc_scan": {
         // the demo keypad also holds a passcode #4 added in the SwitchBot app

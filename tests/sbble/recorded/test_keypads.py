@@ -292,16 +292,14 @@ def test_keypad_touch_fingerprints() -> None:
     assert _device(Model.KEYPAD).biometric_kinds == ()
     device.request = AsyncMock(side_effect=[
         b"\x01\x02", bytes.fromhex("0100004100000000"), b"\x01\x00\x01",  # start, done, confirm
-        b"\x01", b"\x02", b"\x01",  # exists, not, delete
+        b"\x01",  # delete
     ])
     assert asyncio.run(device.biometric_start("fingerprint", "emergency")) == 2
     assert asyncio.run(device.biometric_status("fingerprint"))["status"] == "success"
     asyncio.run(device.biometric_finish("fingerprint", 2, "emergency"))
-    assert asyncio.run(device.biometric_exists("fingerprint", 2)) is True
-    assert asyncio.run(device.biometric_exists("fingerprint", 3)) is False
     asyncio.run(device.biometric_delete("fingerprint", 2))
     assert sent(device.request) == ["570f5204010202" "00", "570f530106", "570f52040502",
-                                    "570f53040102", "570f53040103", "570f52040302"]
+                                    "570f52040302"]
     with pytest.raises(OperationError):
         asyncio.run(device.biometric_start("face"))
 
@@ -332,14 +330,10 @@ def test_face_and_palm_enrollment() -> None:
     check([face, palm, sent(device.request)])
 
 
-def test_biometric_delete_and_exists() -> None:
+def test_biometric_delete() -> None:
     device = _device(Model.KEYPAD_VISION)
-    device.request = AsyncMock(side_effect=[b"\x01", b"\x01", b"\x02", b"\x07"])
+    device.request = AsyncMock(side_effect=[b"\x01"])
     asyncio.run(device.biometric_delete("face", 4))
-    assert asyncio.run(device.biometric_exists("fingerprint", 1)) is True
-    assert asyncio.run(device.biometric_exists("fingerprint", 2)) is False
-    with pytest.raises(OperationError):
-        asyncio.run(device.biometric_exists("fingerprint", 3))
-    assert sent(device.request) == ["570f52050304", "570f53040101", "570f53040102",
-                                    "570f53040103"]
+    assert sent(device.request) == ["570f52050304"]
+    assert not hasattr(device, "biometric_exists")  # every slot answers "in use" (fw 28)
     check([sent(device.request)])

@@ -12,8 +12,10 @@ own key (docs/keypad.md). Commands before encryption:
 * ``570f5301 00/06``                credential counts / enrollment status
 * ``570f5302 01`` / ``570f5303 01``  does a passcode / card slot exist
 * ``570f5204`` / ``05`` / ``06``      fingerprints (Keypad Touch, Vision family), faces
-  (Vision family), palm veins (Vision Pro): enroll, validity, delete, confirm, leave;
-  ``570f53xx 01`` does the slot exist
+  (Vision family), palm veins (Vision Pro): enroll, validity, delete, confirm, leave.
+  ``570f53xx 01 <slot>`` is not used: a Keypad Vision (fw 28) answers 01 for every slot,
+  empty or not (fingerprint: ``01 slot slot type [start end]``, face: ``01 slot 00``), so it
+  cannot tell which slots are in use. The list comes from HA or the app import.
 * history, see keypad_history.py
 
 Advertisement, manufacturer data:
@@ -327,7 +329,7 @@ class KeypadBase(EncryptedDevice):
     # --- fingerprints, faces, palm veins ---------------------------------------------------
     # Enrolled at the keypad: start, poll the status once a second while the user presents
     # the finger / face / palm, then (time-limited) the validity and the confirmation.
-    # Names and the list live in Home Assistant; the keypad answers only "slot N exists".
+    # Names and the list live in Home Assistant (or are imported from the SwitchBot app).
 
     def _register(self, kind: str) -> str:
         if kind not in self.biometric_kinds:
@@ -377,11 +379,6 @@ class KeypadBase(EncryptedDevice):
 
     async def biometric_delete(self, kind: str, index: int) -> None:
         await self.command(f"570f52{self._register(kind)}03{index:02x}", f"deleting a {kind}")
-
-    async def biometric_exists(self, kind: str, index: int) -> bool:
-        reply = await self.command(f"570f53{self._register(kind)}01{index:02x}",
-                                   f"checking a {kind} slot", ok=(1, 2))
-        return reply[0] == 1
 
     async def get_log_records(self, after_key: int | None = None,
                               max_records: int = 20) -> list[history.Record]:

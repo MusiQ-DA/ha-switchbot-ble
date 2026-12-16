@@ -122,12 +122,12 @@ Passcodes and NFC cards: `docs/keypad.md`. Extras:
 | `570F520401 TYPE 02 E` | start fingerprint enrollment; TYPE 0 permanent, 1 time-limited, 2 duress; E 1 adds a second sample to an existing fingerprint (the app keeps the link in the cloud), else 0; reply[1] = slot |
 | `570F520402 IDX START END` | fingerprint validity (u32 BE UTC seconds) |
 | `570F520403 IDX` / `…05 IDX` / `…06` | delete / confirm / leave enrollment |
-| `570F530401 IDX` | does the fingerprint exist (reply[0] == 2: no) |
+| `570F530401 IDX` | fingerprint slot: `01 IDX IDX TYPE` (TYPE 0 permanent, 1 time-limited), followed by START END for a time-limited one; on a Vision fw 28 the same reply comes for an empty slot, see below |
 | `570F520501 TYPE 02` | start **face** enrollment; TYPE 0 permanent, 1 time-limited; reply[1] = slot |
 | `570F520502 IDX START END` | face validity |
 | `570F520503 IDX` / `…05 IDX` / `…06` | delete / confirm (reply[2] == 2: confirmation timed out; the same for fingerprints and palms) / leave enrollment (reply ignored) |
 | `570F520507 1/2` | enter / leave face test mode |
-| `570F530501 IDX` | does the face exist |
+| `570F530501 IDX` | face slot: `01 IDX 00` on a Vision fw 28 for every slot, used or empty |
 | `570F5206 01..07`, `570F530601 IDX` | the same for **palm vein** (Pro) |
 | `570F530106` | enrollment status, polled once per second |
 
@@ -138,9 +138,11 @@ Face hints: 1 no face, 6 / 17 come closer, 7 move away, 10 face covered, 18 / 19
 Flow in the app: start → poll once a second (fingerprint 60 s, face / palm 30 s) → on success the validity (time-limited only) → the cloud entry → confirm. On an error the app leaves enrollment (`…06`); it never deletes the slot over Bluetooth after a failed confirm. Face / palm test mode (`…07 01`, poll [7] up to 8 s, `…07 02`) is an optional check after enrollment. The app asks for a permanent passcode before any biometric **(?)** whether the keypad requires it. App limits: under 100 fingerprints (90 normal, 10 duress), faces and palms each.
 
 
-Faces, fingerprints and palms are enrolled on the device: the user stands at the keypad while the app polls. The credential list (slots, names, types, validity) lives only in the cloud; the device answers only "does slot N exist".
+Faces, fingerprints and palms are enrolled on the device: the user stands at the keypad while the app polls. The credential list (slots, names, types, validity) lives only in the cloud. The app checks one slot (`570F53xx01 IDX`) only on a credential's detail screen and takes reply[0] == 1 as "exists".
 
-`570F530100` returns credential counts on the Keypad (passcodes, cards, fingerprints, duress passcodes, duress fingerprints). The app does not send it to the Vision models at all; **(?)** whether they answer it and count faces / palms.
+On a Keypad Vision (fw 28, hw 22, tester's log 2026-12-16) that check answers reply[0] = 1 for **every** slot: fingerprint slots that unlock the door (seen in the history) and empty ones give the same `01 IDX IDX 00`; only a time-limited fingerprint adds its validity (a slot whose validity ended at 12:29 logged "expired credential" at 12:30). Faces always answered `01 IDX 00`. So the keypad cannot say which slots are in use, and the integration does not scan biometric slots: the list comes from enrollments in HA or from the import of the app's list (reconfigure).
+
+`570F530100` (not sent by the app to the Vision models) is answered by a Vision: `01 01 01 06 00 00` = 1 passcode, 1 card, 6 fingerprints, no duress; no face count.
 
 ### 2.5 Other
 
@@ -194,7 +196,7 @@ Settings replies: section 2.2. All replies start with status `01`; `06` is also 
 | Recognition schedule | `57004F` / `57004E` (section 2.3) | panel tab *Schedule* | read when the tab opens; saved as the count, then each period; converted with the standard-time offset of HA's time zone (January 1st), as the app does: no daylight saving shift **(?)**; up to 16 periods (the index is one nibble) **(?)**; the last enabled period cannot be removed while the trigger is "Custom" |
 | Voice language | `570F5201 0D` + read-back | select | codes 1/2/4/6; hardware 25: 1 Chinese, 2 English; a language the unit lacks is refused before sending **(?)** write |
 | Vision Pro settings | same frames | the same selects and switches as the Vision | never tested **(?)**; the 1.1.2 read-only sensors are replaced by selects with the same unique id suffix |
-| Biometrics | `570F5204` / `05` / `06` (section 2.4) | panel tab *Biometrics* | fingerprints and faces on both models, palm veins on the Pro; types permanent / time-limited, duress for fingerprints; enrollment wizard with the press count or the keypad's hints; names in HA (store sections `fingerprints`, `faces`, `palm_veins`); *Check keypad* probes slots 0–19 with the existence check; on one Vision (fw 28) it reported all 20 face slots with 12 faces in the app, still to be explained **(?)** |
+| Biometrics | `570F5204` / `05` / `06` (section 2.4) | panel tab *Biometrics* | fingerprints and faces on both models, palm veins on the Pro; types permanent / time-limited, duress for fingerprints; enrollment wizard with the press count or the keypad's hints; names in HA (store sections `fingerprints`, `faces`, `palm_veins`); no *Check keypad*: the slot check answers "in use" for every slot (section 2.4); credentials added in the app come in with the import from the app (reconfigure) |
 | Diagnostics | `5702` [3], [15]; `570F530703` / `570F530901` / `570F530803` | `hardware_revision`, `face_module_version`, `radar_version` (disabled by default), `frequent_wakeups` | radar read on Pro fw ≥ 11 and radar Vision (hw 26/27) **(?)** version encodings |
 | Advertisement | section 4 | battery, charging, alarms, motion, doorbell | battery from `svc[2]` as in the app |
 

@@ -414,7 +414,7 @@ export const en = {
       scan_done: "The keypad holds {n}.",
       scan_unreliable: "The keypad reports all {n} checked slots as in use, so it cannot tell which ones hold a credential. Nothing was changed.",
       from_app: "added outside Home Assistant",
-      note: "The keypad keeps only the credentials, not their names: names are stored in Home Assistant. Credentials added in the SwitchBot app appear after \u201cCheck keypad\u201d.",
+      note: "The keypad keeps only the credentials, not their names: names are stored in Home Assistant. The keypad cannot list which slots are in use, so to bring in fingerprints and faces added in the SwitchBot app, import the app\u2019s list: Settings → Devices & services → SwitchBot BLE (extended) → this keypad → ⋮ → Reconfigure.",
       before: {
         fingerprint: "After Start, place one finger on the keypad's reader four times.",
         face: "After Start, stand in front of the keypad and look at the camera.",
