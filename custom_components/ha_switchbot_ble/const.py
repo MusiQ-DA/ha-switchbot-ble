@@ -11,6 +11,8 @@ CONF_KEY_ID = "key_id"
 CONF_ENCRYPTION_KEY = "encryption_key"
 CONF_LOCK_NIGHTLATCH = "lock_force_nightlatch"
 CONF_CURTAIN_SPEED = "curtain_speed"
+# lock entry data: {key id the lock logs: address of the paired keypad}, from the account
+CONF_PAIRED_KEYPADS = "paired_keypads"
 
 DEFAULT_RETRY_COUNT = 3
 DEFAULT_LOCK_NIGHTLATCH = False

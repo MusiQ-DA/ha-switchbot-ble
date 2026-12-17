@@ -364,7 +364,8 @@ def test_reconfigure_offers_import_for_keypads_only() -> None:
     assert result["type"] == "abort" and result["reason"] == "reconfigure_not_supported"
 
 
-def test_reconfigure_oauth_imports_and_reports() -> None:
+@patch.object(config_flow, "is_keypad", return_value=True)
+def test_reconfigure_oauth_imports_and_reports(_keypad: MagicMock) -> None:
     flow = _flow()
     flow._oauth_next = "import_keys"
     entry = _keypad_entry()
@@ -417,8 +418,13 @@ def test_adding_a_keypad_takes_the_app_list_with_the_key() -> None:
     lock = _flow()
     lock._adv = _lock_adv()
     account.keypad_keys.reset_mock()
+    account.paired_keypads = AsyncMock(return_value={0x6F: KEYPAD})
     asyncio.run(lock._async_key(account))
     account.keypad_keys.assert_not_awaited()
+    # ... but the keypads paired with it
+    assert lock._paired_keypads == {"111": KEYPAD}
+    with patch.object(lock, "async_create_entry", side_effect=lambda **kw: kw):
+        assert asyncio.run(lock._async_create(key))["data"]["paired_keypads"] == {"111": KEYPAD}
     failing = _flow()
     failing._adv = _keypad_adv()
     account.keypad_keys = AsyncMock(side_effect=ApiError("down"))
@@ -448,3 +454,63 @@ def test_setup_moves_the_list_into_the_store() -> None:
         hass.config_entries.async_update_entry.reset_mock()
         panel_keypad.async_apply_setup_import(hass, entry)
         hass.config_entries.async_update_entry.assert_not_called()
+
+
+# --- keypads paired with a lock (lock history names) -----------------------------------
+
+KEYPAD = "AA:BB:CC:DD:EE:01"
+
+
+def test_paired_keypads_asks_every_home() -> None:
+    """The home list answers resultCode / data; a home without the lock fails (HTTP 500)."""
+    session = MagicMock()
+    session.post = MagicMock(side_effect=[
+        _Response(200, {"resultCode": 100, "message": "success",
+                        "data": [{"groupID": "G1"}, {"groupID": "G2"}]}),
+        _Response(500, None),
+        _Response(200, {"statusCode": 100, "body": [
+            {"encryptKeyID": "6f", "deviceID": "AABBCCDDEE01", "deviceType": "WoKeypadTouch"},
+            {"deviceID": "AABBCCDDEE02"},  # no key id: skipped
+        ]}),
+    ])
+    account = Account(session, "tok")
+    account._region = "eu"
+    assert asyncio.run(account.paired_keypads(BLE.address)) == {0x6F: KEYPAD}
+    calls = session.post.call_args_list
+    assert calls[0].args[0] == "https://wonderlabs.eu.api.switchbot.net/groupshare/api/v2/group"
+    assert calls[2].args[0].endswith("/homepage/v1/lock/pairedDevices/detail")
+    assert calls[2].kwargs["json"] == {"groupID": "G2",
+                                       "deviceID": BLE.address.replace(":", "").upper()}
+    # no home answers: the error is raised
+    session.post = MagicMock(side_effect=[
+        _Response(200, {"resultCode": 100, "data": [{"groupID": "G1"}]}), _Response(500, None)])
+    with pytest.raises(AccountConnectionError):
+        asyncio.run(account.paired_keypads(BLE.address))
+
+
+def _lock_entry() -> MagicMock:
+    from homeassistant.config_entries import ConfigEntryState
+
+    return MagicMock(entry_id="l", title="Front door", state=ConfigEntryState.LOADED,
+                     data={"address": BLE.address, "sensor_type": "lock_ultra"})
+
+
+def test_reconfigure_lock_reads_the_paired_keypads() -> None:
+    flow = _flow()
+    entry = _lock_entry()
+    with (patch.object(flow, "_get_reconfigure_entry", return_value=entry),
+          patch.object(config_flow, "is_keypad", return_value=False)):
+        result = asyncio.run(flow.async_step_reconfigure())
+        assert result["type"] == "menu" and result["step_id"] == "reconfigure_lock"
+        account = MagicMock(spec=Account)
+        account.paired_keypads = AsyncMock(return_value={0x6F: KEYPAD})
+        with patch.object(config_flow.ir, "async_delete_issue") as delete:
+            result = asyncio.run(flow._async_import_keys(account))
+        assert result["type"] == "abort" and result["reason"] == "keypads_linked"
+        assert result["description_placeholders"] == {"name": "Front door", "keypads": "1"}
+        flow.hass.config_entries.async_update_entry.assert_called_once_with(
+            entry, data=entry.data | {"paired_keypads": {"111": KEYPAD}})
+        delete.assert_called_once_with(flow.hass, "ha_switchbot_ble", "paired_keypads_l")
+        account.paired_keypads = AsyncMock(side_effect=ApiError("down"))
+        result = asyncio.run(_flow()._async_link_keypads(entry, account))
+        assert result["reason"] == "api_error"

@@ -554,6 +554,54 @@ def test_multiple_history_records_are_individually_published(tmp_path: Path) -> 
     asyncio.run(run())
 
 
+def test_lock_history_names_the_keypad_credential() -> None:
+    """The lock logs a keypad credential by key id and slot; the name comes from the keypad
+    paired under that key id (from the account), or from the only keypad."""
+    from custom_components.ha_switchbot_ble.catalog import locks
+    from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_base import KeypadBase
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.data = {"k1": {"passcodes": {"12": {"name": "Courier"}}},
+                  "k2": {"cards": {"3": {"name": "Anna"}}}}
+
+    def keypad(entry_id: str, address: str) -> MagicMock:
+        entry = MagicMock(entry_id=entry_id, title=f"Keypad {entry_id}",
+                          state=ConfigEntryState.LOADED, data={"address": address})
+        entry.runtime_data.device = MagicMock(spec=KeypadBase)
+        return entry
+
+    k1, k2 = keypad("k1", "AA:BB:CC:DD:EE:01"), keypad("k2", "aa:bb:cc:dd:ee:02")
+    lock = MagicMock(entry_id="l", title="Front door", state=ConfigEntryState.LOADED,
+                     data={"paired_keypads": {"111": "AA:BB:CC:DD:EE:02"}})
+    lock.runtime_data.device = object()
+    hass = MagicMock()
+    hass.config_entries.async_entries.return_value = [lock, k1, k2]
+    entity = SimpleNamespace(hass=hass, coordinator=SimpleNamespace(config_entry=lock))
+
+    def name(record: dict) -> dict:
+        attrs: dict = {}
+        locks._keypad_credential(entity, record, attrs)
+        return attrs
+
+    with (patch.object(locks, "entry_store", return_value=store),
+          patch.object(locks.ir, "async_create_issue") as issue):
+        assert name({"credential": "nfc_card", "key_id": 111, "credential_id": 3}) == {
+            "keypad": "Keypad k2", "credential_name": "Anna"}
+        assert name({"credential": "keypad_button", "key_id": 111, "credential_id": 0}) == {}
+        issue.assert_not_called()
+        # a key id the list lacks: re-read it; two keypads in HA, so no guess
+        assert name({"credential": "passcode", "key_id": 5, "credential_id": 12}) == {}
+        assert issue.call_args.args[2] == "paired_keypads_l"
+        # no list read: the only keypad
+        lock.data = {}
+        hass.config_entries.async_entries.return_value = [lock, k1]
+        assert name({"credential": "passcode", "key_id": 5, "credential_id": 12}) == {
+            "keypad": "Keypad k1", "credential_name": "Courier"}
+        assert name({"credential": "passcode", "key_id": 5, "credential_id": 7}) == {
+            "keypad": "Keypad k1", "credential_name": None}
+
+
 def test_schedule_uses_standard_time() -> None:
     """The panel converts the schedule like the app: January's offset, no DST shift."""
     from zoneinfo import ZoneInfo

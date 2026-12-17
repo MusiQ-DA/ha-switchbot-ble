@@ -90,6 +90,8 @@ Read with a cursor, newest record first: `57001401 {Unix s, 4 B BE}` sets the cu
 
 The records carry the lock's own clock. The app sets it (`57000501 {UTC s, 8 B BE}`) whenever it opens the lock, and the integration does the same on every new connection. A Lock Ultra whose clock had not been set for weeks answered the cursor "now" with an empty log; after setting the clock its new records were read again (2026-12-17). The cursor is "now", as the app sends it.
 
+A keypad record (source 15) names the keypad only by `[9]`, the key id the account issued when the keypad was paired with the lock. The account says which keypad that is: `POST homepage/v1/lock/pairedDevices/detail` `{groupID: the home the lock is in, deviceID: lock MAC upper-case without colons}` → a list of `{encryptKeyID: key id in hex, deviceID: keypad MAC, deviceType, deviceNameHistory, keyNameHistory}` (a Lock Ultra with one Keypad Touch, 2026-12-17: one entry, `keyNameHistory` empty). An empty `groupID` is answered with HTTP 500, so the homes come first from `POST groupshare/api/v2/group` `{}`, which answers `resultCode` / `data` instead of `statusCode` / `body`; each entry has a `groupID`. The integration reads the list when a lock is added through the account and with *Reconfigure* on the lock's entry, keeps `{key id: keypad address}` in the entry data and names the credential from that keypad's names in HA (slot `[11]`); without the list it uses the keypad when HA has exactly one. The list does not follow changes by itself: after a keypad is paired with the lock, or moved to another lock, the lock logs a key id the list lacks, and HA raises a repair asking to reconfigure the lock. (?) That `[9]` equals `encryptKeyID` is from the app; not yet seen on a lock record.
+
 ## 6. Calibration
 
 Each step is one `570f4e …` frame; the panel's wizard drives them (`calibration_command`). On the Lock 2 family the EU latch question is the steps `has_latch` / `no_latch` (`570f4e0407ffff 01` / `00`).
@@ -474,7 +476,7 @@ complete (on error restore) → completed.
 - Lock / unlock (and unlock without unlatching) through the lock entity; notifications are turned on first, battery and firmware are read afterwards. The status is read on a new advertisement sequence.
 - Lock Ultra: *Half lock* / *Full lock* buttons, added only when the half-lock calibration is done; half lock is refused from locked and jammed-while-unlocking, as in the app.
 - Settings of section 4 as switches, selects and numbers, read after start-up, every 6 h and with *Refresh settings*.
-- History as an event entity (the panel shows it per lock).
+- History as an event entity (the panel shows it per lock); keypad credentials named from the paired keypad (section 5).
 - Calibration wizards for Lock, Lock Lite, Lock Pro and the Lock 2 family in the panel.
 
 ## 8. Not implemented

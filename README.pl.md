@@ -57,7 +57,7 @@ Kreator dodawania proponuje:
 | **Kontynuuj bez logowania** | Wybierasz urządzenie z listy wykrytych. |
 | **Przejmij z wbudowanej integracji SwitchBot** | Przenosi urządzenie skonfigurowane we wbudowanej integracji (patrz niżej). |
 
-Konto służy tylko do pobrania kluczy urządzeń szyfrowanych. Urządzenia szyfrowane (zamki, keypady, oczyszczacze, Curtain Track 4…) potrzebują klucza szyfrowania: integracja pobiera go z konta albo przyjmuje wpisany ręcznie (klucz i jego identyfikator). **Ani token, ani hasło nie są zapisywane**; w Home Assistant zostaje tylko klucz urządzenia.
+Konto służy tylko do pobrania kluczy urządzeń szyfrowanych, na żądanie do importu nazw kodów keypada (*Rekonfiguruj* na wpisie keypada) i do odczytu, które keypady są sparowane z zamkiem (*Rekonfiguruj* na wpisie zamka; historia zamka pokazuje wtedy nazwę użytego kodu lub karty). Urządzenia szyfrowane (zamki, keypady, oczyszczacze, Curtain Track 4…) potrzebują klucza szyfrowania: integracja pobiera go z konta albo przyjmuje wpisany ręcznie (klucz i jego identyfikator). **Ani token, ani hasło nie są zapisywane**; w Home Assistant zostaje tylko klucz urządzenia.
 
 ### Przejście z wbudowanej integracji
 

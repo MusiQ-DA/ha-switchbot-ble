@@ -6,16 +6,21 @@ docs/locks.md).
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass as B
 from homeassistant.components.number import NumberMode
 from homeassistant.components.sensor import SensorStateClass
-from homeassistant.const import DEGREE, Platform
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_ADDRESS, DEGREE, Platform
+from homeassistant.helpers import issue_registry as ir
 
-from ..const import CONF_LOCK_NIGHTLATCH
+from ..const import CONF_LOCK_NIGHTLATCH, CONF_PAIRED_KEYPADS, DOMAIN
 from ..entity import ButtonDesc, EventDesc
 from ..event import HistoryEvent
 from ..lock import SwitchBotLock
 from ..sbble import LockStatus, Model as M
+from ..sbble.devices.keypads.keypad_base import KeypadBase
 from ..sbble.devices.locks.lock2 import (
     EU_BUTTON_ACTIONS,
     EU_RELOCK_DELAY_RANGE,
@@ -32,6 +37,7 @@ from ..sbble.devices.locks.lock_extended import (
 )
 from ..sbble.devices.locks.lock_history import LOCK_EVENT_TYPES
 from ..sbble.devices.locks.lock_ultra_max import VOICE_LANGUAGES, VOLUME_RANGE, WEATHER_MODES
+from ..storage import entry_store
 from .base import (
     ModelSpec,
     always,
@@ -142,6 +148,44 @@ SETTINGS = (
 
 # --- history: one event per new record, read after the lock comes to rest ----------
 
+# keypad store section of each credential the lock logs (storage.py)
+CREDENTIAL_SECTIONS = {"passcode": "passcodes", "nfc_card": "cards", "fingerprint": "fingerprints",
+                       "face": "faces", "palm_vein": "palm_veins"}
+
+
+def _keypad_entry(hass: Any, lock_entry: Any, key_id: int | None) -> Any:
+    """The keypad behind a lock record: by the key id from the account, else the only keypad."""
+    keypads = [e for e in hass.config_entries.async_entries(DOMAIN)
+               if e.state is ConfigEntryState.LOADED and isinstance(e.runtime_data.device, KeypadBase)]
+    paired = lock_entry.data.get(CONF_PAIRED_KEYPADS) or {}
+    if address := paired.get(str(key_id)):
+        return next((e for e in keypads if e.data[CONF_ADDRESS].upper() == address), None)
+    if paired:  # a keypad paired since the list was fetched (or moved from another lock)
+        ir.async_create_issue(
+            hass, DOMAIN, paired_keypads_issue(lock_entry.entry_id), is_fixable=False,
+            severity=ir.IssueSeverity.WARNING, translation_key="paired_keypads_outdated",
+            translation_placeholders={"name": lock_entry.title})
+    return keypads[0] if len(keypads) == 1 else None
+
+
+def paired_keypads_issue(entry_id: str) -> str:
+    return f"paired_keypads_{entry_id}"
+
+
+def _keypad_credential(entity: Any, record: dict[str, Any], attrs: dict[str, Any]) -> None:
+    """The name the keypad keeps for the credential the lock only logs by slot."""
+    section = CREDENTIAL_SECTIONS.get(record.get("credential", ""))
+    if section is None:
+        return
+    keypad = _keypad_entry(entity.hass, entity.coordinator.config_entry, record.get("key_id"))
+    if keypad is None:
+        return
+    item = entry_store(entity.hass).section(keypad.entry_id, section).get(
+        str(record["credential_id"])) or {}
+    attrs["keypad"] = keypad.title
+    attrs["credential_name"] = item.get("name") or None
+
+
 HISTORY = EventDesc(
     key="history",
     translation_key="history",
@@ -153,6 +197,7 @@ HISTORY = EventDesc(
         d.get("status") in REST_STATUSES or d.get("unclosed_alarm") or d.get("unlocked_alarm")
     ),
     read_fn=lambda dev, after: dev.get_log_records(after_key=after, max_records=10),
+    enrich_fn=_keypad_credential,
 )
 
 
@@ -205,3 +250,5 @@ SPECS = (
 )
 
 assert all(issubclass(s.device_cls, ExtendedLock) == bool(s.refresh) for s in SPECS)
+# the locks with a history: they log which paired keypad was used
+HISTORY_LOCK_TYPES = frozenset(s.type for s in SPECS if s.refresh)

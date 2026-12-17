@@ -112,6 +112,37 @@ class Account:
                 for item in items if isinstance(item, dict)]
 
 
+    async def paired_keypads(self, mac: str) -> dict[int, str]:
+        """Keypads paired with a lock: ``{key id the lock logs: keypad address}``.
+
+        The query needs the home the lock is in (an empty home id is answered with
+        HTTP 500, 2026-12-17), so every home of the account is asked."""
+        host = await self._region_host()
+        homes = await self._call(host, "groupshare/api/v2/group", {})
+        paired: dict[int, str] = {}
+        error: Exception | None = None
+        for home in homes if isinstance(homes, list) else []:
+            if not isinstance(home, dict) or not home.get("groupID"):
+                continue
+            try:
+                entries = await self._call(host, "homepage/v1/lock/pairedDevices/detail", {
+                    "groupID": home["groupID"],
+                    "deviceID": mac.replace(":", "").replace("-", "").upper(),
+                })
+            except (ApiError, AccountConnectionError) as err:  # not this lock's home
+                error = err
+                continue
+            for item in entries if isinstance(entries, list) else []:
+                try:
+                    key_id, address = int(item["encryptKeyID"], 16), item["deviceID"]
+                except (KeyError, TypeError, ValueError):
+                    continue
+                paired[key_id] = ":".join(address[i:i + 2] for i in range(0, 12, 2)).upper()
+        if not paired and error is not None:
+            raise error
+        return paired
+
+
 # response list of each credential category (KeypadDeviceKeyListResp)
 KEY_LISTS = {"password": "passwordList", "nfc": "nfcList", "fingerprint": "fingerprintList",
              "face": "faceList", "vein": "veinList"}
@@ -135,9 +166,11 @@ async def _post(
         if response.status > 299:
             raise ApiError(f"Unexpected status code returned by SwitchBot API: {response.status}")
         result = await response.json()
-    if result.get("statusCode") != 100:
-        raise ApiError(f"{result.get('message')}, status code: {result.get('statusCode')}")
-    return result.get("body")
+    # most services answer statusCode / body, the home list resultCode / data
+    code = result.get("statusCode", result.get("resultCode"))
+    if code not in (100, 200):
+        raise ApiError(f"{result.get('message')}, status code: {code}")
+    return result.get("body", result.get("data"))
 
 
 # --- OAuth ----------------------------------------------------------------------------

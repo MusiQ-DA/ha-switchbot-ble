@@ -17,7 +17,8 @@
             "no_url_available": "No URL available. Set up My Home Assistant or an external URL for this instance.",
             "user_rejected_authorize": "Sign-in was declined in SwitchBot.",
             "keys_imported": "Imported from the SwitchBot app for {name}: {passcodes} passcodes, {cards} cards, {biometrics} biometrics. You'll find them in the SwitchBot panel. If you chose to manage this keypad's credentials in the app, switch to Home Assistant there to see them.",
-            "reconfigure_not_supported": "Only a keypad that is set up and running can import its credentials from the SwitchBot app."
+            "reconfigure_not_supported": "Only a keypad, or a lock with a history (Lock Pro, Ultra, Ultra Max), that is set up and running can be reconfigured from the SwitchBot app.",
+            "keypads_linked": "{name}: {keypads} paired keypads read from the SwitchBot app. The lock history names their passcodes and cards from now on."
         },
         "error": {
             "auth_failed": "Authentication failed: {error_detail}",
@@ -111,6 +112,14 @@
             "reconfigure": {
                 "title": "Import from the SwitchBot app",
                 "description": "Copies the passcodes, NFC cards and biometrics the SwitchBot app lists for {name} into Home Assistant: their slot numbers, names, types and validity. The codes themselves are never copied. Names given in Home Assistant are kept. Sign in once for this import; neither the token nor the password is saved.",
+                "menu_options": {
+                    "import_keys_oauth": "Sign in with SwitchBot (OAuth, recommended)",
+                    "import_keys_auth": "Sign in with e-mail and password"
+                }
+            },
+            "reconfigure_lock": {
+                "title": "Paired keypads from the SwitchBot app",
+                "description": "Reads from the SwitchBot account which keypads are paired with {name}, so the lock history can show the name of the passcode or card that was used. The names come from the keypad's own list in Home Assistant. Do this again after pairing a keypad with this lock or moving one to another lock. Sign in once; neither the token nor the password is saved.",
                 "menu_options": {
                     "import_keys_oauth": "Sign in with SwitchBot (OAuth, recommended)",
                     "import_keys_auth": "Sign in with e-mail and password"
@@ -1392,6 +1401,12 @@
                 "quietdrift": "QuietDrift",
                 "silent": "Silent"
             }
+        }
+    },
+    "issues": {
+        "paired_keypads_outdated": {
+            "title": "Paired keypads of {name} changed",
+            "description": "{name} logged a keypad that is not in the list read from the SwitchBot app, for example after a keypad was paired with it or moved from another lock. Reconfigure {name} (Settings → Devices & services → SwitchBot BLE (extended) → ⋮ → Reconfigure) to read the list again, so its history names the passcodes and cards of that keypad."
         }
     }
 }

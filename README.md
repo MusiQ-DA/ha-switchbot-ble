@@ -57,7 +57,7 @@ The setup wizard offers:
 | **Continue without signing in** | Pick the device from the discovered ones. |
 | **Take over from the built-in SwitchBot integration** | Moves a device set up in the built-in integration (see below). |
 
-The account is used only to fetch the keys of encrypted devices and, on request, to import a keypad's credential names (*Reconfigure* on the keypad's entry; see below). Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
+The account is used only to fetch the keys of encrypted devices and, on request, to import a keypad's credential names (*Reconfigure* on the keypad's entry; see below) and to read which keypads are paired with a lock (*Reconfigure* on the lock's entry; its history then names the passcode or card used). Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
 
 ### Moving from the built-in integration
 
