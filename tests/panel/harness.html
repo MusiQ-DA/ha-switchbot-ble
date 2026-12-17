@@ -155,13 +155,15 @@
         }
         case "history/history_during_period":
           if (msg.entity_ids[0].startsWith("event.keypad")) return { [msg.entity_ids[0]]: [
-            { s: "x", lu: 1763280000, a: { event_type: "verification_failed", source: "passcode", unknown_credential: true, time: "2026-11-16T08:00:00+00:00" } },
-            { s: "x", lu: 1763283600, a: { event_type: "unlocked", source: "passcode", credential_id: 3, credential_name: "Rodzina", time: "2026-11-16T09:00:00+00:00" } },
+            { s: "2026-11-16T08:00:04+00:00", lu: 1763280004, a: { event_type: "verification_failed", source: "passcode", unknown_credential: true, time: "2026-11-16T08:00:00+00:00" } },
+            { s: "2026-11-16T09:00:04+00:00", lu: 1763283604, a: { event_type: "unlocked", source: "passcode", credential_id: 3, credential_name: "Rodzina", time: "2026-11-16T09:00:00+00:00" } },
           ] };
           return { [msg.entity_ids[0]]: [
-            { s: "x", lu: 1763280000, a: { event_type: "unlocked", source: "keypad", credential: "passcode", credential_id: 3, time: "2026-11-16T08:00:00+00:00" } },
-            { s: "x", lu: 1763283600, a: { event_type: "lock_failed", source: "manual", time: "2026-11-16T09:00:00+00:00" } },
-            { s: "x", lu: 1763287200, a: { event_type: "locked", source: "auto_lock", time: "2026-11-16T10:00:00+00:00" } },
+            { s: "2026-11-16T08:00:04+00:00", lu: 1763280004, a: { event_type: "unlocked", source: "keypad", credential: "passcode", credential_id: 3, time: "2026-11-16T08:00:00+00:00" } },
+            { s: "2026-11-16T09:00:04+00:00", lu: 1763283604, a: { event_type: "lock_failed", source: "manual", time: "2026-11-16T09:00:00+00:00" } },
+            // the same event once more: the state restored after a Home Assistant restart
+            { s: "2026-11-16T09:00:04+00:00", lu: 1763285000, a: { event_type: "lock_failed", source: "manual", time: "2026-11-16T09:00:00+00:00" } },
+            { s: "2026-11-16T10:00:04+00:00", lu: 1763287204, a: { event_type: "locked", source: "auto_lock", time: "2026-11-16T10:00:00+00:00" } },
           ] };
         default:
           throw new Error(`unexpected ${msg.type}`);

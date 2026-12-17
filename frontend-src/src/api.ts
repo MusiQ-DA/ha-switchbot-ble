@@ -106,8 +106,12 @@ export async function fetchEventHistory(
     significant_changes_only: false,
   });
   const rows = res[entityId] || [];
+  // the state is the time the event fired; Home Assistant records the restored
+  // state again after every restart, so a repeated state is the same event
+  const seen = new Set<string>();
   return rows
     .filter((r) => r.a?.event_type && r.s !== "unavailable" && r.s !== "unknown")
+    .filter((r) => !seen.has(r.s) && !!seen.add(r.s))
     .map((r) => ({
       time: r.a!.time || new Date(r.lu * 1000).toISOString(),
       type: r.a!.event_type,

@@ -1258,6 +1258,8 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await shot(p, "07_lock_history")
         first = await p.locator("#p sb-history .item .headline").first.inner_text()
         check(first == "Zamknięto", f"newest history record first ({first})", failures)
+        rows = await p.locator("#p sb-history .item").count()
+        check(rows == 3, f"lock history without the restored duplicate ({rows})", failures)
         await tab(p, "calibration")
         await p.wait_for_timeout(200)
         await shot(p, "08_lock_calibration_home")
