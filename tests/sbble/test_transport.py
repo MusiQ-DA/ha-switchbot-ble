@@ -10,6 +10,9 @@ from bleak.backends.device import BLEDevice
 from custom_components.ha_switchbot_ble.sbble import LockStatus
 from custom_components.ha_switchbot_ble.sbble.core import connection as conn_mod
 from custom_components.ha_switchbot_ble.sbble.core.crypto import AesMode, Session
+from custom_components.ha_switchbot_ble.sbble.core.errors import OperationError
+from custom_components.ha_switchbot_ble.sbble.core.history import record_key
+from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision import KeypadVision
 from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light import CeilingLight
 from custom_components.ha_switchbot_ble.sbble.devices.lights.color_bulb import ColorBulb
 from custom_components.ha_switchbot_ble.sbble.devices.lights.neon_lamp import NeonLamp
@@ -79,6 +82,8 @@ LOCK_STATUS = bytes.fromhex("01" + "08" + "10" + "00" * 4 + "2d")  # unlocked, d
 
 
 def _lock_device(plain: bytes) -> bytes:
+    if plain[:4] == bytes.fromhex("57000501"):  # clock, first on every connection
+        return b"\x01"
     assert plain[:4] == bytes.fromhex("570f4f81")
     return LOCK_STATUS
 
@@ -91,8 +96,8 @@ def test_encrypted_status_read_and_reconnect() -> None:
             data = await lock.refresh_status()
             assert data["status"] is LockStatus.UNLOCKED
             assert data["door_open"] and data["knob_angle"] == 90
-            await lock.refresh_status()  # same connection, same session
-            assert len(first.written) == 3
+            await lock.refresh_status()  # same connection, same session, clock set once
+            assert len(first.written) == 4
             await lock.disconnect()
             await lock.refresh_status()  # new connection: new session request
             assert second.written[0].startswith(bytes.fromhex("570000000f2103ab"))
@@ -594,3 +599,59 @@ def test_color_bulb_sets_the_time_zone_before_the_usage_read() -> None:
         assert not [c for c in fake.seen if c.startswith("570f4704")]
         await bulb.disconnect()
     asyncio.run(run())
+
+
+def _vision_keypad(seen: list[str], records: list[bytes]):
+    """A Keypad Vision on firmware 28: history newest first, the trigger read refused."""
+    queue: list[bytes] = []
+
+    def respond(plain: bytes) -> bytes:
+        cmd = plain.hex()
+        if cmd.startswith("57000501"):  # clock, first on every connection
+            return b"\x01"
+        seen.append(cmd)
+        if cmd.startswith("57001401"):
+            cursor = int(cmd[8:16], 16)
+            queue[:] = [r for r in records if int.from_bytes(r[3:7], "big") <= cursor]
+            return b"\x01"
+        if cmd == "57001403":
+            return queue.pop(0) if queue else b"\x01" + bytes(10)
+        return {
+            "570f530108": b"\x01\x02", "570f53010a": b"\x07", "570f53010b": b"\x01\x05",
+            "570f53010c": b"\x01\x03\x02", "570f53010d": b"\x01\x04",
+            "570f530107": b"\x07", "570f530703": bytes([1, 0, 0, 1, 2, 0, 3, 0, 5]),
+        }[cmd]
+    return respond
+
+
+def test_keypad_vision_history_and_partial_settings_read() -> None:
+    def rec(ts, src, act, value):
+        return b"\x01\x00\x00" + ts.to_bytes(4, "big") + bytes([0, src, act, value])
+
+    records = [rec(3000, 6, 0, 1), rec(2000, 3, 2, 255), rec(1000, 1, 0, 4)]
+
+    async def go() -> None:
+        seen: list[str] = []
+        keypad = KeypadVision(BLE, key_id="ab", encryption_key=KEY)
+        keypad.data = {"firmware": 2.8, "detection_trigger": "manual"}
+        with _connect([FakeClient(_vision_keypad(seen, records), True)]):
+            first = await keypad.get_log_records()
+            assert [r["source"] for r in first] == ["face", "fingerprint", "passcode"]
+            assert seen[0].startswith("57001401")  # cursor at "now"
+            # a new record: the next read stops at the newest one already published
+            records.insert(0, rec(3500, 8, 3, 2))
+            seen.clear()
+            newer = await keypad.get_log_records(after_key=record_key(first[0]))
+            assert [(r["source"], r["type"]) for r in newer] == [("palm_vein", "expired_credential")]
+            assert seen == ["57001401" + seen[0][8:], "57001403", "57001403"]
+            try:
+                await keypad.read_vision_settings()
+            except OperationError as err:
+                assert "0a" in str(err)
+            else:
+                raise AssertionError("the refused read was not reported")
+            # the others were read, the refused one kept its value
+            assert keypad.data["detection_trigger"] == "manual"
+            assert keypad.data["voice_language"] == "german"
+            assert keypad.data["signal_tone_volume"] == "low"
+    asyncio.run(go())

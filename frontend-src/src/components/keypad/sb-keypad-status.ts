@@ -1,10 +1,11 @@
 import { css, html, nothing } from "lit";
-import { mdiAlert, mdiShieldAlertOutline, mdiLockAlertOutline } from "@mdi/js";
+import { mdiAlert, mdiShieldAlertOutline, mdiLockAlertOutline, mdiThermometerAlert } from "@mdi/js";
 
 import { safeElement } from "../../base";
 
 import { sharedStyles } from "../../styles";
 import { KeypadPart } from "./keypad-base";
+import { keypadArt, keypadArtStyles } from "./keypad-art";
 import "../sb-icon";
 
 /** Keypad alarms with the actions that clear them, and a summary of what is stored. */
@@ -43,8 +44,17 @@ export class SbKeypadStatus extends KeypadPart {
         <button class="btn small" data-action="cancel_duress_alarm" ?disabled=${this.busy}
           @click=${() => this._action("cancel_duress_alarm")}>${this.t("common.cancel")}</button>
       </div>`);
+    if (s.high_temperature)
+      alerts.push(html`<div class="alert warning">
+        <sb-icon .path=${mdiThermometerAlert}></sb-icon><div class="text">${this.t("keypad.high_temperature")}</div>
+      </div>`);
     return html`${alerts}
-      <section class="card">
+      <section class="card status">
+        <div class="art">${keypadArt(this.keypad.type, {
+          alarm: !!(s.lockout || s.tamper_alarm),
+          charging: !!s.battery_charging,
+          disabled: s.keypad_enabled === false,
+        })}</div>
         <div class="list">
           ${s.battery !== undefined
             ? html`<div class="item"><span class="text">${this.t("keypad.battery")}</span>
@@ -54,6 +64,10 @@ export class SbKeypadStatus extends KeypadPart {
             ? html`<div class="item"><span class="text">${this.t("keypad.on_device")}</span>
                 <span class="meta">${this.t("keypad.on_device_value", { p: s.passcodes_count, c: s.nfc_cards_count ?? "?" })}</span></div>`
             : nothing}
+          ${s.frequent_wakeups
+            ? html`<div class="item"><span class="text"><span class="headline">${this.t("keypad.frequent_wakeups")}</span>
+                <span class="supporting">${this.t("keypad.frequent_wakeups_tip")}</span></span></div>`
+            : nothing}
           ${s.firmware ? html`<div class="item"><span class="text">${this.t("keypad.firmware")}</span><span class="meta">${s.firmware}</span></div>` : nothing}
         </div>
       </section>`;
@@ -61,7 +75,23 @@ export class SbKeypadStatus extends KeypadPart {
 
   static override styles = [
     sharedStyles,
+    keypadArtStyles,
     css`
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .art {
+        flex: none;
+        width: 112px;
+        height: 186px;
+        padding: 12px 0 12px 16px;
+      }
+      .status .list {
+        flex: 1;
+        min-width: 0;
+      }
       :host {
         display: flex;
         flex-direction: column;

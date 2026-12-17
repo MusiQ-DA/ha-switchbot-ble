@@ -1,145 +1,330 @@
-"""What Keypad Vision and Keypad Vision Pro share (encrypted like a lock).
+"""What Keypad Vision and Keypad Vision Pro add to the Keypad (docs/keypad-vision.md).
 
-Advertisement, manufacturer data (13+ bytes): 6 sequence number (changes with
-every event), 7 bit 7 charging / bits 0-6 battery, 8 bit 0 lockout, bit 1
-tamper, bit 2 duress, bit 6 high / bit 7 low temperature, 12 bit 3 doorbell,
-bits 0-2 doorbell counter; 13 the motion sensor (per model).
+The Vision family speaks the Keypad protocol (``keypad_base``: basic info, clock,
+alarms, passcodes, NFC cards, history). Extra here:
 
-``5702`` basic info: 1 battery, 2 firmware, 14 charging bits (per model); 9 and
-11 are not decoded (meaning unconfirmed). Passcodes are added like on the
-Keypad (``570f5202 02``, payload ``FF 00 <length> <digits>``).
+* the advertisement: high / low temperature, doorbell, motion sensor (per model)
+* ``570f5301 <reg>`` / ``570f5201 <reg> …``  registers 07 (quick unlock: on / off, or
+  never / always / auto on newer firmware), 08 (recognition
+  sensitivity), 0A (trigger), 0B (deactivation interval), 0C (volume), 0D (voice language)
+* ``570f530703`` face module version (``570f530901`` on a radar Vision),
+  ``570f530803`` radar version
+* ``57004f`` / ``57004e`` the recognition schedule ("Custom" trigger), in UTC
+* faces (``570f5205``) and, on the Pro, palm veins (``570f5206``) next to the
+  fingerprints: enrollment, validity, confirm, delete and existence check live in
+  ``keypad_base`` (the Keypad Touch has the same fingerprint frames)
 
-Battery and charging come with every advertisement, so an event (doorbell,
-code entry) does not open a connection.
+Register 04 (backlight, key sound) is hidden in the app for both models, so it is
+neither read nor offered here.
+
+Firmware thresholds compare the raw firmware byte (``5702`` reply[2]), as the app does.
 """
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+import logging
+from typing import Any
 
-from ...core.device import BASIC_INFO, EncryptedDevice
+from ...core.device import code_of
 from ...core.errors import OperationError
-from .keypad_base import PASSCODE, packets, passcode_digits
+from .keypad_base import SETTING, KeypadBase, parse_keypad
 
-VISION_SETTINGS = {
-    "backlight": ("04", 4),
-    "sensitivity": ("08", 2),
-    "trigger": ("0A", 2),
-    "interval": ("0B", 2),
-    "volume": ("0C", 3),
-    "language": ("0D", 2),
-}
-VISION_VOLUME_LEVELS = ("mute", "low", "medium", "high")
-VISION_DETECTION_OPTIONS = {
-    "detection_sensitivity": {"low": 1, "medium": 2, "high": 3},
-    "detection_trigger": {"auto": 1, "manual": 2, "schedule": 3},
-    "deactivation_interval": {"0": 0, "5": 5, "15": 15, "30": 30, "60": 60},
-}
-_VOLUME_CODES = {"mute": 1, "low": 2, "medium": 3, "high": 4}
-_LANGUAGE_CODES = {1: "english", 4: "german"}
+_LOGGER = logging.getLogger(__name__)
+
+SETTING_READ = "570f5301"
+VOLUME_LEVELS = {1: "mute", 2: "low", 3: "medium", 4: "high"}
+VOLUME_CHANNELS = {"signal_tone_volume": 1, "voice_volume": 2}
+SENSITIVITIES = {1: "low", 2: "medium", 3: "high"}
+TRIGGERS = {1: "auto", 2: "manual", 3: "schedule"}
+INTERVALS = (0, 5, 15, 30, 60)
+LANGUAGES = {1: "english", 2: "japanese", 4: "german", 6: "italian"}
+# quick unlock on newer firmware: the app offers never / always / smart ("auto") instead of
+# on / off (confirmed in the app on a Vision with firmware 28, 2026-12-14)
+QUICK_UNLOCK_TYPES = {0: "off", 1: "always", 2: "auto"}
+# Settings every unit answers; quick unlock (only while bound to a lock (?)) and the
+# module versions are left out quietly when refused.
+REQUIRED_READS = ("08", "0a", "0b", "0c", "0d")
+SCHEDULE_READ = "57004f"
+SCHEDULE_WRITE = "57004e"
+# the period index is one nibble of the frame; (?) the app's own limit is unknown
+MAX_PERIODS = 16
+DAY_MINUTES = 1440
+# Register 04 values of the Keypad's basic info; the app hides them for Vision.
+HIDDEN_BASIC_INFO = ("backlight_mode", "backlight_level", "sound_enabled")
 
 
-def parse_vision_common(mfr: bytes | None) -> dict[str, Any]:
-    if mfr is None or len(mfr) < 14:
+def parse_keypad_vision_common(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
+    """The Keypad fields plus temperature and doorbell (mfr 13+ bytes)."""
+    if service is None or mfr is None or len(service) < 3 or len(mfr) < 14:
         return {}
-    return {
-        "sequence_number": mfr[6],
-        "battery_charging": bool(mfr[7] & 0x80),
-        "battery": mfr[7] & 0x7F,
-        "lockout_alarm": bool(mfr[8] & 0x01),
-        "tamper_alarm": bool(mfr[8] & 0x02),
-        "duress_alarm": bool(mfr[8] & 0x04),
-        "low_temperature": bool(mfr[8] & 0x80),
+    # battery from svc[2] (parse_keypad), as the app reads it; (?) mfr[7] & 0x7F
+    # seems to carry a copy (docs/keypad-vision.md, section 8)
+    return parse_keypad(service, mfr) | {
         "high_temperature": bool(mfr[8] & 0x40),
+        # (?) low temperature and the doorbell bits are not read by the app
+        "low_temperature": bool(mfr[8] & 0x80),
         "doorbell": bool(mfr[12] & 0x08),
         "doorbell_seq": mfr[12] & 0x07,
     }
 
 
-def _decode_setting(group: str, reply: bytes) -> dict[str, Any]:
-    _, minimum = VISION_SETTINGS[group]
-    if len(reply) < minimum or reply[0] != 1:
-        raise OperationError(f"Keypad Vision {group} read failed")
-
-    if group == "backlight":
-        return {
-            "backlight_mode": {1: "off", 2: "auto", 3: "on"}.get(reply[1]),
-            "backlight_level": reply[2] if 1 <= reply[2] <= 5 else None,
-            "sound_enabled": {1: False, 2: True}.get(reply[3]),
-        }
-    if group == "sensitivity":
-        return {"detection_sensitivity": {1: "low", 2: "medium", 3: "high"}.get(reply[1])}
-    if group == "trigger":
-        return {"detection_trigger": {1: "auto", 2: "manual", 3: "schedule"}.get(reply[1])}
-    if group == "interval":
-        return {"deactivation_interval": reply[1] if reply[1] in {0, 5, 15, 30, 60} else None}
-    if group == "volume":
-        return {
-            "voice_volume": {v: k for k, v in _VOLUME_CODES.items()}.get(reply[1]),
-            "signal_tone_volume": {v: k for k, v in _VOLUME_CODES.items()}.get(reply[2]),
-        }
-    return {"voice_language": _LANGUAGE_CODES.get(reply[1])}
+def _period_frame(header: str, index: int) -> str:
+    return f"{header}{index << 4 | 0x02:02x}"
 
 
-class KeypadVisionBase(EncryptedDevice):
+def _shift(period: dict[str, Any], start: int) -> dict[str, Any]:
+    """The period moved to ``start`` minutes from its old day: weekdays follow midnight."""
+    days = (start // DAY_MINUTES) % 7
+    return period | {"start": start % DAY_MINUTES,
+                     "days": sorted((d + days) % 7 for d in period["days"])}
+
+
+def schedule_to_local(periods: list[dict[str, Any]], offset: int) -> list[dict[str, Any]]:
+    """Device periods (UTC start + duration) as local start / end; ``offset`` in minutes."""
+    result = []
+    for period in periods:
+        local = _shift(period, period["start"] + offset)
+        end = (local["start"] + local.pop("duration")) % DAY_MINUTES
+        result.append(local | {"end": end})
+    return result
+
+
+def schedule_to_utc(periods: list[dict[str, Any]], offset: int) -> list[dict[str, Any]]:
+    """Local start / end periods as the device keeps them (UTC start, duration)."""
+    result = []
+    for period in periods:
+        duration = (period["end"] - period["start"]) % DAY_MINUTES or DAY_MINUTES
+        utc = _shift({k: period[k] for k in ("enabled", "days", "start")},
+                     period["start"] - offset)
+        result.append(utc | {"duration": duration})
+    return result
+
+
+class KeypadVisionBase(KeypadBase):
     """Keypad Vision / Vision Pro."""
 
-    charging_mask: ClassVar[int]  # basic info byte 14
+    def firmware_at_least(self, raw: int) -> bool:
+        """Whether the firmware byte is ``raw`` or newer (False while unknown)."""
+        return round((self.data.get("firmware") or 0) * 10) >= raw
+
+    @property
+    def separate_volumes(self) -> bool:
+        """Voice and signal tone have their own volume (else one level)."""
+        return True
+
+    @property
+    def languages(self) -> dict[int, str]:
+        """Voice language codes of this unit."""
+        return LANGUAGES
+
+    @property
+    def periodic_passcode_firmware(self) -> int:
+        return 30
+
+    @property
+    def quick_unlock_type_firmware(self) -> int:
+        """Firmware from which quick unlock has the Smart ("auto") type."""
+        return 26
+
+    @property
+    def quick_unlock_types(self) -> bool:
+        """Quick unlock is Never / Always / Auto (else on / off)."""
+        return self.firmware_at_least(self.quick_unlock_type_firmware)
+
+    @property
+    def radar_vision(self) -> bool:
+        """A standard Vision with the radar module (its face module answers another frame)."""
+        return False
+
+    @property
+    def has_radar(self) -> bool:
+        return self.radar_vision
+
+    @property
+    def schedule_supported(self) -> bool:
+        """The "Custom" trigger with its recognition schedule."""
+        return self.firmware_at_least(15)
+
+    @property
+    def biometric_kinds(self) -> tuple[str, ...]:
+        return ("fingerprint", "face")
+
+    @property
+    def passcode_types(self) -> tuple[str, ...]:
+        types = super().passcode_types
+        if self.firmware_at_least(self.periodic_passcode_firmware):
+            return types
+        return tuple(t for t in types if t != "periodic")
+
+    @staticmethod
+    def parse_basic_info(reply: bytes) -> dict[str, Any]:
+        info = KeypadBase.parse_basic_info(reply)
+        for key in HIDDEN_BASIC_INFO:
+            info.pop(key, None)
+        if len(reply) > 15:
+            # the app shows a tip: recognition wakes up too often (battery)
+            info["frequent_wakeups"] = reply[15] > 0
+        return info
+
+    # --- registers 07..0D ----------------------------------------------------------------
+
+    def _decode(self, register: str, reply: bytes) -> dict[str, Any]:
+        value = reply[1]
+        match register:
+            case "07" if self.quick_unlock_types:
+                return {"quick_unlock_type": QUICK_UNLOCK_TYPES.get(value)}
+            case "07":
+                return {"quick_unlock": value != 0}
+            case "08":
+                return {"detection_sensitivity": SENSITIVITIES.get(value)}
+            case "0a":
+                return {"detection_trigger": TRIGGERS.get(value)}
+            case "0b":
+                return {"deactivation_interval": value if value in INTERVALS else None}
+            case "0c" if self.separate_volumes:
+                if len(reply) < 3:
+                    raise OperationError(f"{self.name}: short volume reply ({reply.hex()})")
+                return {"voice_volume": VOLUME_LEVELS.get(value),
+                        "signal_tone_volume": VOLUME_LEVELS.get(reply[2])}
+            case "0c":
+                return {"voice_volume": VOLUME_LEVELS.get(value)}
+            case _:
+                return {"voice_language": self.languages.get(value)}
+
+    async def _read_register(self, register: str) -> dict[str, Any]:
+        reply = await self.command(f"{SETTING_READ}{register}", f"reading setting {register}",
+                                   min_length=2)
+        return self._decode(register, reply)
+
+    async def _read_face_version(self) -> dict[str, Any]:
+        if self.radar_vision:
+            reply = await self.command("570f530901", "reading the face module version",
+                                       min_length=6)
+            return {"face_module_version": int("".join(f"{b:02d}" for b in reply[2:6]))}
+        reply = await self.command("570f530703", "reading the face module version", min_length=9)
+        # one decimal digit per byte, as the app reads it (?) layout unconfirmed
+        return {"face_module_version": int("".join(str(b) for b in reply[1:9]))}
+
+    async def _read_radar_version(self) -> dict[str, Any]:
+        reply = await self.command("570f530803", "reading the radar version", min_length=3)
+        return {"radar_version": int.from_bytes(reply[1:3], "big")}
 
     async def read_vision_settings(self) -> None:
-        for group in VISION_SETTINGS:
-            self.merge(await self._read_vision_group(group))
+        """Registers 07..0D and the module versions; a read that fails keeps its known
+        values, the others are still read."""
+        failed = []
+        reads = {r: lambda r=r: self._read_register(r) for r in ("07", "08", "0a", "0b", "0c", "0d")}
+        reads["face"] = self._read_face_version
+        if self.has_radar:
+            reads["radar"] = self._read_radar_version
+        for name, read in reads.items():
+            try:
+                self.merge(await read())
+            except OperationError as err:
+                _LOGGER.debug("%s", err)
+                if name in REQUIRED_READS:
+                    failed.append(name)
+        if failed:
+            raise OperationError(f"{self.name}: reading settings {', '.join(failed)} failed")
 
-    async def _write_vision_setting(
-        self,
-        register: str,
-        value: str,
-        fields: dict[str, str | int],
-        groups: tuple[str, ...],
-        *,
-        protect_schedule: bool = False,
-    ) -> None:
-        before: dict[str, Any] = {}
-        for group in groups:
-            before.update(await self._read_vision_group(group))
-        self.merge(before)
-        if any(value is None for value in before.values()):
-            raise OperationError("Current settings could not be read")
+    async def _write_register(self, register: str, payload: str, updates: dict[str, Any]) -> None:
+        """Write, then read the register back: a write the keypad did not apply is an error.
 
-        if protect_schedule and before.get("detection_trigger") == "schedule":
-            raise OperationError("Custom recognition schedule is active; use the SwitchBot app")
+        Seen on a real Vision (2026-12-11): one volume write was acknowledged but not
+        applied; the read-back catches that.
+        """
+        await self.command(f"{SETTING}{register}{payload}", f"writing setting {register}",
+                           retry=0)
+        current = await self._read_register(register)
+        self.merge(current)
+        if any(current.get(k) != v for k, v in updates.items()):
+            raise OperationError(f"{self.name}: the keypad did not apply setting {register}")
 
-        if all(before.get(key) == expected for key, expected in fields.items()):
-            return
+    async def set_volume(self, channel: str, level: str) -> None:
+        code = code_of(VOLUME_LEVELS, level)
+        if self.separate_volumes:
+            await self._write_register("0c", f"{code:02x}{VOLUME_CHANNELS[channel]:02x}",
+                                       {channel: level})
+        elif channel == "voice_volume":
+            await self._write_register("0c", f"{code:02x}", {channel: level})
+        else:
+            raise OperationError(f"{self.name}: this firmware has a single volume")
 
-        reply = await self.request(f"570F5201{register}{value}", retry=0)
-        if reply[:1] != b"\x01":
-            raise OperationError("Keypad Vision setting write failed")
+    async def set_quick_unlock(self, enabled: bool) -> None:
+        await self._write_register("07", "01" if enabled else "00", {"quick_unlock": enabled})
 
-        after: dict[str, Any] = {}
-        for group in groups:
-            after.update(await self._read_vision_group(group))
-        self.merge(after)
-        expected = before | fields
-        if any(after.get(key) != value for key, value in expected.items()):
-            raise OperationError("Keypad Vision setting readback did not match")
+    async def set_quick_unlock_type(self, value: str) -> None:
+        """Never / always / auto, on firmware that has the smart type."""
+        if not self.quick_unlock_types:
+            raise OperationError(f"{self.name}: this firmware has quick unlock on / off only")
+        await self._write_register("07", f"{code_of(QUICK_UNLOCK_TYPES, value):02x}",
+                                   {"quick_unlock_type": value})
 
-    async def _read_vision_group(self, group: str) -> dict[str, Any]:
-        register, _ = VISION_SETTINGS[group]
-        reply = await self.request(f"570F5301{register}")
-        return _decode_setting(group, reply)
+    async def set_voice_language(self, language: str) -> None:
+        await self._write_register("0d", f"{code_of(self.languages, language):02x}",
+                                   {"voice_language": language})
 
-    async def read_basic_info(self) -> dict[str, Any]:
-        r = await self.command(BASIC_INFO, "reading basic info", min_length=15)
-        return {
-            "battery": r[1] & 0x7F,
-            "firmware": r[2] / 10.0,
-            "battery_charging": bool(r[14] & self.charging_mask),
-        }
+    async def set_detection_sensitivity(self, value: str) -> None:
+        await self._write_register("08", f"{code_of(SENSITIVITIES, value):02x}",
+                                   {"detection_sensitivity": value})
 
-    async def add_password(self, password: str) -> None:
-        """Add a permanent passcode (6-12 digits) in the next free slot."""
-        digits = passcode_digits(password)
-        # not retried: a resent packet would start a second code on a new connection
-        await self.commands(packets(f"{PASSCODE}02", bytes((0xFF, 0x00, len(digits))) + digits),
-                            "adding a passcode", retry=0)
+    async def set_detection_trigger(self, value: str) -> None:
+        if value == "schedule":
+            if not self.schedule_supported:
+                raise OperationError(f"{self.name}: this firmware has no custom schedule")
+            # as the app: only with at least one enabled period on the keypad
+            periods = self.data.get("recognition_schedule")
+            if periods is None:
+                periods = await self.read_schedule()
+            if not any(p["enabled"] for p in periods):
+                raise OperationError(f"{self.name}: add an enabled schedule period first")
+        await self._write_register("0a", f"{code_of(TRIGGERS, value):02x}",
+                                   {"detection_trigger": value})
+
+    async def set_deactivation_interval(self, seconds: int) -> None:
+        if seconds not in INTERVALS:
+            raise OperationError(f"{self.name}: unsupported interval {seconds}")
+        await self._write_register("0b", f"{seconds:02x}", {"deactivation_interval": seconds})
+
+    # --- recognition schedule ------------------------------------------------------------
+
+    async def read_schedule(self) -> list[dict[str, Any]]:
+        """The periods as the keypad keeps them: UTC start and duration in minutes; days
+        0 = Monday … 6 = Sunday, none = once."""
+        reply = await self.command(f"{SCHEDULE_READ}01", "reading the schedule", min_length=2)
+        periods = []
+        for index in range(min(reply[1], MAX_PERIODS)):
+            item = await self.command(_period_frame(SCHEDULE_READ, index),
+                                      "reading a schedule period", min_length=7)
+            periods.append({
+                # (?) written as 0/1 but read from bit 7, as the app does
+                "enabled": bool(item[1] >> 7),
+                "days": [] if item[2] & 0x80 else [d for d in range(7) if item[2] >> (6 - d) & 1],
+                "start": item[3] * 60 + item[4],
+                "duration": int.from_bytes(item[5:7], "big"),
+            })
+        self.merge({"recognition_schedule": periods})
+        return periods
+
+    async def write_schedule(self, periods: list[dict[str, Any]]) -> None:
+        """Replace the periods (device form, see read_schedule): the count, then each one."""
+        if len(periods) > MAX_PERIODS:
+            raise OperationError(f"{self.name}: at most {MAX_PERIODS} periods")
+        frames = []
+        for index, period in enumerate(periods):
+            start, duration = int(period["start"]), int(period["duration"])
+            if not (0 <= start < DAY_MINUTES and 0 < duration <= DAY_MINUTES):
+                raise OperationError(f"{self.name}: invalid schedule period {index + 1}")
+            days = sum(1 << (6 - d) for d in set(period["days"])) if period["days"] else 0x80
+            frames.append(f"{_period_frame(SCHEDULE_WRITE, index)}"
+                          f"{1 if period['enabled'] else 0:02x}{days:02x}"
+                          f"{start // 60:02x}{start % 60:02x}{duration:04x}")
+        if self.data.get("detection_trigger") == "schedule" and not any(
+                p["enabled"] for p in periods):
+            raise OperationError(f"{self.name}: the custom trigger needs an enabled period")
+        await self.command(f"{SCHEDULE_WRITE}01{len(periods):02x}", "writing the schedule")
+        for frame in frames:
+            await self.command(frame, "writing a schedule period")
+        self.merge({"recognition_schedule": [
+            {k: p[k] for k in ("enabled", "days", "start", "duration")} for p in periods]})
+

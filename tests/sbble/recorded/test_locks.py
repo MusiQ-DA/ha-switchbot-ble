@@ -96,8 +96,8 @@ def test_lock_writes(model: Model, method: str, args: tuple) -> None:
 @pytest.mark.parametrize("model, action, expected", [
     (Model.LOCK, lock_base.LOCK, "570f4e01011000"),
     (Model.LOCK_LITE, lock_base.UNLOCK, "570f4e01011080"),
-    (Model.LOCK_PRO, lock_base.UNLOCK_KEEP_LATCH, "570f4e01010000a0"),
-    (Model.LOCK_ULTRA, lock_base.HALF_LOCK, "570f4e0101000008"),
+    (Model.LOCK_PRO, lock_base.UNLOCK_KEEP_LATCH, "570f4e01010001a0"),
+    (Model.LOCK_ULTRA, lock_base.HALF_LOCK, "570f4e0101000108"),
 ])
 def test_lock_operation_frames(model: Model, action: int, expected: str) -> None:
     device = _lock(model)

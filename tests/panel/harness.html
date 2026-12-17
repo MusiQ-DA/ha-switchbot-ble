@@ -61,10 +61,10 @@
   const st = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes, last_changed: "", last_updated: "" });
   const states = {};
   const entities = {};
-  const add = (id, device, name, state, attrs = {}, category = null) => {
+  const add = (id, device, name, state, attrs = {}, category = null, key = undefined) => {
     const dev = devices.find((d) => d.device_id === device);
     states[id] = st(id, state, { friendly_name: `${dev.name} ${name}`.trim(), ...attrs });
-    entities[id] = { entity_id: id, device_id: device, platform: "ha_switchbot_ble", entity_category: category };
+    entities[id] = { entity_id: id, device_id: device, platform: "ha_switchbot_ble", entity_category: category, translation_key: key };
   };
   add("sensor.thermo_salon_temperatura", "d-e1", "Temperatura", "21.4", { device_class: "temperature", unit_of_measurement: "°C" });
   add("sensor.thermo_salon_bateria", "d-e1", "Bateria", "64", { device_class: "battery", unit_of_measurement: "%" });
@@ -73,21 +73,21 @@
   add("lock.drzwi_wejsciowe", "d-l1", "", "locked");
   add("sensor.drzwi_wejsciowe_bateria", "d-l1", "Bateria", "87", { device_class: "battery", unit_of_measurement: "%" });
   add("binary_sensor.drzwi_wejsciowe_drzwi", "d-l1", "Drzwi", "off", { device_class: "door" });
-  add("event.drzwi_wejsciowe_historia", "d-l1", "Historia", "2026-11-16T10:00:00+00:00", { event_type: "locked" });
+  add("event.drzwi_wejsciowe_historia", "d-l1", "Historia", "2026-11-16T10:00:00+00:00", { event_type: "locked" }, null, "history");
   add("switch.drzwi_wejsciowe_led", "d-l1", "Dioda LED", "on", {}, "config");
   add("select.drzwi_wejsciowe_predkosc", "d-l1", "Prędkość silnika", "standard", { options: ["standard", "gentle", "fast"] }, "config");
   add("number.drzwi_wejsciowe_glosnosc", "d-l1", "Głośność sygnałów", "2", { min: 0, max: 4, step: 1, mode: "slider" }, "config");
   add("number.drzwi_wejsciowe_opoznienie", "d-l1", "Opóźnienie autozamykania", "30", { min: 0, max: 3659, step: 1, mode: "box", unit_of_measurement: "s" }, "config");
   add("sensor.drzwi_wejsciowe_firmware", "d-l1", "Firmware", "1.4", {}, "diagnostic");
   add("sensor.keypad_wejscie_bateria", "d-k1", "Bateria", "76", { device_class: "battery", unit_of_measurement: "%" });
-  add("event.keypad_wejscie_historia", "d-k1", "Historia", "2026-11-16T09:00:00+00:00", { event_type: "unlocked" });
+  add("event.keypad_wejscie_historia", "d-k1", "Historia", "2026-11-16T09:00:00+00:00", { event_type: "unlocked" }, null, "keypad_history");
   add("switch.keypad_wejscie_dzwiek", "d-k1", "Dźwięk klawiszy", "off", {}, "config");
   add("select.keypad_wejscie_podswietlenie", "d-k1", "Podświetlenie", "auto", { options: ["off", "auto", "on"] }, "config");
   add("switch.gniazdko_biuro", "d-p1", "", "unavailable");
   add("switch.gniazdko_biuro_led", "d-p1", "LED", "unavailable", {}, "config");
 
   const keypad = {
-    entry_id: "k1", name: "Keypad wejście", model: "WoKeypad", available: true,
+    entry_id: "k1", name: "Keypad wejście", model: "WoKeypad", available: true, credentials_manager: "ha",
     state: { battery: 76, firmware: "1.2", passcodes_count: 2, nfc_cards_count: 0, lockout: true, passcode_locked_out: true,
              tamper_alarm: false, keypad_enabled: true, tamper_alarm_enabled: true, sound_enabled: false,
              backlight_mode: "auto", lock_button_mode: "timed", lock_button_time: 30 },
@@ -155,13 +155,15 @@
         }
         case "history/history_during_period":
           if (msg.entity_ids[0].startsWith("event.keypad")) return { [msg.entity_ids[0]]: [
-            { s: "x", lu: 1763280000, a: { event_type: "verification_failed", source: "passcode", unknown_credential: true, time: "2026-11-16T08:00:00+00:00" } },
-            { s: "x", lu: 1763283600, a: { event_type: "unlocked", source: "passcode", credential_id: 3, credential_name: "Rodzina", time: "2026-11-16T09:00:00+00:00" } },
+            { s: "2026-11-16T08:00:04+00:00", lu: 1763280004, a: { event_type: "verification_failed", source: "passcode", unknown_credential: true, time: "2026-11-16T08:00:00+00:00" } },
+            { s: "2026-11-16T09:00:04+00:00", lu: 1763283604, a: { event_type: "unlocked", source: "passcode", credential_id: 3, credential_name: "Rodzina", time: "2026-11-16T09:00:00+00:00" } },
           ] };
           return { [msg.entity_ids[0]]: [
-            { s: "x", lu: 1763280000, a: { event_type: "unlocked", source: "keypad", credential: "passcode", credential_id: 3, time: "2026-11-16T08:00:00+00:00" } },
-            { s: "x", lu: 1763283600, a: { event_type: "lock_failed", source: "manual", time: "2026-11-16T09:00:00+00:00" } },
-            { s: "x", lu: 1763287200, a: { event_type: "locked", source: "auto_lock", time: "2026-11-16T10:00:00+00:00" } },
+            { s: "2026-11-16T08:00:04+00:00", lu: 1763280004, a: { event_type: "unlocked", source: "keypad", credential: "passcode", credential_id: 3, time: "2026-11-16T08:00:00+00:00" } },
+            { s: "2026-11-16T09:00:04+00:00", lu: 1763283604, a: { event_type: "lock_failed", source: "manual", time: "2026-11-16T09:00:00+00:00" } },
+            // the same event once more: the state restored after a Home Assistant restart
+            { s: "2026-11-16T09:00:04+00:00", lu: 1763285000, a: { event_type: "lock_failed", source: "manual", time: "2026-11-16T09:00:00+00:00" } },
+            { s: "2026-11-16T10:00:04+00:00", lu: 1763287204, a: { event_type: "locked", source: "auto_lock", time: "2026-11-16T10:00:00+00:00" } },
           ] };
         default:
           throw new Error(`unexpected ${msg.type}`);

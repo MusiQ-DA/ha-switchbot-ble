@@ -15,6 +15,11 @@ export class KeypadPart extends SbElement {
     fireEvent(this, "keypad-message", text);
   }
 
+  /** Warning line (error style) shown above the section. */
+  protected warn(text: string): void {
+    fireEvent(this, "keypad-warning", text);
+  }
+
   /** Errors are already shown by the parent view. */
   protected async run(fn: () => Promise<unknown>): Promise<void> {
     try {

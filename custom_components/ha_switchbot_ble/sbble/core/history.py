@@ -43,7 +43,7 @@ async def read_records(
 
     ``parse`` returns None for records to skip, or with ``none_ends`` to stop.
     """
-    await device.command(f"{SET_CURSOR}{int(time.time()) + 60:08x}", "setting the log cursor")
+    await device.command(f"{SET_CURSOR}{int(time.time()):08x}", "setting the log cursor")
     records: list[Record] = []
     for _ in range(max_records * 2):  # skipped record types do not count
         # not retried: each read moves the device's cursor, and a new connection

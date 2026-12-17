@@ -1,8 +1,10 @@
 import { css, html, nothing } from "lit";
 import { property } from "lit/decorators.js";
 import {
+  mdiCalendarClock,
   mdiCardAccountDetailsOutline,
   mdiCogOutline,
+  mdiFingerprint,
   mdiFormTextboxPassword,
   mdiHistory,
   mdiInformationOutline,
@@ -12,7 +14,7 @@ import {
 } from "@mdi/js";
 
 import { SbElement, safeElement } from "../base";
-import { deviceEntities, deviceIcon, findEntity } from "../devices";
+import { deviceEntities, deviceIcon, historyEntity } from "../devices";
 import { pageStyles, sharedStyles } from "../styles";
 import type { SwitchbotDevice } from "../types";
 import "./sb-icon";
@@ -24,7 +26,7 @@ import "./cover/sb-cover-calibration";
 import "./sb-history";
 import "./keypad/sb-keypad-view";
 
-export type Section = "overview" | "correction" | "calibration" | "passcodes" | "cards" | "settings" | "history";
+export type Section = "overview" | "correction" | "calibration" | "passcodes" | "cards" | "biometrics" | "schedule" | "settings" | "history";
 
 export const SECTION_ICONS: Record<Section, string> = {
   overview: mdiInformationOutline,
@@ -32,6 +34,8 @@ export const SECTION_ICONS: Record<Section, string> = {
   calibration: mdiTune,
   passcodes: mdiFormTextboxPassword,
   cards: mdiCardAccountDetailsOutline,
+  biometrics: mdiFingerprint,
+  schedule: mdiCalendarClock,
   settings: mdiCogOutline,
   history: mdiHistory,
 };
@@ -42,11 +46,13 @@ export function deviceSections(hass: SbElement["hass"], device: SwitchbotDevice)
   if (device.features.correction) sections.push("correction");
   if (device.features.lock_calibration || device.features.cover_calibration) sections.push("calibration");
   if (device.features.keypad) sections.push("passcodes", "cards");
+  if (device.features.biometrics) sections.push("biometrics");
+  if (device.features.recognition_schedule) sections.push("schedule");
   const hasSettings = deviceEntities(hass, device).some(
     (e) => e.category === "config" && ["switch", "select", "number", "time", "button"].includes(e.domain),
   );
   if (hasSettings) sections.push("settings");
-  if (["lock", "keypad"].includes(device.kind) && findEntity(hass, device, (e) => e.domain === "event"))
+  if (["lock", "keypad"].includes(device.kind) && historyEntity(hass, device))
     sections.push("history");
   return sections;
 }
@@ -106,6 +112,8 @@ export class SbDevicePage extends SbElement {
           : html`<sb-lock-calibration .hass=${this.hass} .device=${d}></sb-lock-calibration>`;
       case "passcodes":
       case "cards":
+      case "biometrics":
+      case "schedule":
         return html`<sb-keypad-view .hass=${this.hass} .device=${d} .section=${section}></sb-keypad-view>`;
       case "settings":
         return html`<sb-entity-settings .hass=${this.hass} .device=${d}></sb-entity-settings>`;

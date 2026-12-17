@@ -53,6 +53,10 @@ export interface DeviceFeatures {
   auto_calibration: boolean;
   keypad: boolean;
   cover_calibration?: boolean;
+  /** Keypad Vision: recognition schedule ("Custom" trigger) */
+  recognition_schedule?: boolean;
+  /** Keypad Vision: fingerprints, faces, palm veins enrolled from the panel */
+  biometrics?: boolean;
   /** Night Latch setting of an EU lock when known (true / false); unknown: the wizard asks */
   night_latch?: boolean | null;
 }
@@ -186,6 +190,9 @@ export interface KeypadState {
   lock_button_time?: number;
   passcodes_count?: number;
   nfc_cards_count?: number;
+  high_temperature?: boolean;
+  frequent_wakeups?: boolean;
+  detection_trigger?: string;
   [key: string]: unknown;
 }
 
@@ -199,14 +206,33 @@ export interface Credential {
   end_minute?: number;
 }
 
+/** One recognition period: minutes from local midnight; days 0 = Monday, none = once. */
+export interface SchedulePeriod {
+  enabled: boolean;
+  days: number[];
+  start: number;
+  end: number;
+}
+
 export interface KeypadPayload {
   entry_id: string;
   name: string;
   model: string;
+  /** catalog model type ("keypad_vision"), for the art */
+  type: string;
+  /** passcode types this keypad accepts (from its firmware) */
+  passcode_types: string[];
+  /** where credentials are managed: "ha", "app" or null (not chosen yet) */
+  credentials_manager?: "ha" | "app" | null;
+  schedule_supported?: boolean;
+  /** recognition schedule in local time; null until read */
+  schedule?: SchedulePeriod[] | null;
   available: boolean;
   state: KeypadState;
   passcodes: Record<string, Credential>;
   cards: Record<string, Credential>;
+  /** per kind (fingerprint, face, palm_vein): the types it accepts and the stored names */
+  biometrics?: Record<string, { types: string[]; items: Record<string, Credential> }>;
 }
 
 /** One record of a lock / keypad history event entity (from the recorder). */

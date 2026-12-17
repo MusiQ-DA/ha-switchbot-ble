@@ -1,4 +1,5 @@
-"""SwitchBot account API: the encryption keys of locks, keypads ….
+"""SwitchBot account API: the encryption keys of locks, keypads …, the keypad
+credential lists the app keeps in the cloud (names only; imported on demand).
 
 Signing in works with the account e-mail and password, or with an OAuth access
 token (``authorization`` header as is). Endpoints and the client id are the
@@ -88,6 +89,65 @@ class Account:
             raise ApiError("Invalid encryption key response from SwitchBot API")
         return {"key_id": key["keyId"], "encryption_key": key["key"]}
 
+    async def keypad_keys(self, mac: str, category: str) -> list[dict[str, Any]]:
+        """The app's list of one kind of keypad credential (``password``, ``nfc``,
+        ``fingerprint``, ``face``, ``vein``): slot ``id``, ``name``, ``keyType``, times …
+        Each entry also carries the passcode itself (``value``); it is dropped here and
+        never reaches Home Assistant."""
+        body = await self._call(await self._region_host(), "wonder/deviceInfo/v1/keypad/listKey", {
+            "deviceID": mac.replace(":", "").replace("-", "").upper(),
+            "keyCategory": category,
+        })
+        if not isinstance(body, dict):
+            raise ApiError("Invalid keypad key list from SwitchBot API")
+        # field names and list sizes only: entries hold names and the passcodes
+        _LOGGER.debug("Keypad key list %s: %s", category, {
+            k: len(v) if isinstance(v, list) else type(v).__name__ for k, v in body.items()})
+        items = body.get(KEY_LISTS[category])
+        if items is None:
+            return []
+        if not isinstance(items, list):
+            raise ApiError("Invalid keypad key list from SwitchBot API")
+        return [{k: v for k, v in item.items() if k not in SECRET_KEY_FIELDS}
+                for item in items if isinstance(item, dict)]
+
+
+    async def paired_keypads(self, mac: str) -> dict[int, str]:
+        """Keypads paired with a lock: ``{key id the lock logs: keypad address}``.
+
+        The query needs the home the lock is in (an empty home id is answered with
+        HTTP 500, 2026-12-17), so every home of the account is asked."""
+        host = await self._region_host()
+        homes = await self._call(host, "groupshare/api/v2/group", {})
+        paired: dict[int, str] = {}
+        error: Exception | None = None
+        for home in homes if isinstance(homes, list) else []:
+            if not isinstance(home, dict) or not home.get("groupID"):
+                continue
+            try:
+                entries = await self._call(host, "homepage/v1/lock/pairedDevices/detail", {
+                    "groupID": home["groupID"],
+                    "deviceID": mac.replace(":", "").replace("-", "").upper(),
+                })
+            except (ApiError, AccountConnectionError) as err:  # not this lock's home
+                error = err
+                continue
+            for item in entries if isinstance(entries, list) else []:
+                try:
+                    key_id, address = int(item["encryptKeyID"], 16), item["deviceID"]
+                except (KeyError, TypeError, ValueError):
+                    continue
+                paired[key_id] = ":".join(address[i:i + 2] for i in range(0, 12, 2)).upper()
+        if not paired and error is not None:
+            raise error
+        return paired
+
+
+# response list of each credential category (KeypadDeviceKeyListResp)
+KEY_LISTS = {"password": "passwordList", "nfc": "nfcList", "fingerprint": "fingerprintList",
+             "face": "faceList", "vein": "veinList"}
+SECRET_KEY_FIELDS = ("value", "magic")
+
 
 async def _post(
     session: aiohttp.ClientSession,
@@ -106,9 +166,11 @@ async def _post(
         if response.status > 299:
             raise ApiError(f"Unexpected status code returned by SwitchBot API: {response.status}")
         result = await response.json()
-    if result.get("statusCode") != 100:
-        raise ApiError(f"{result.get('message')}, status code: {result.get('statusCode')}")
-    return result.get("body")
+    # most services answer statusCode / body, the home list resultCode / data
+    code = result.get("statusCode", result.get("resultCode"))
+    if code not in (100, 200):
+        raise ApiError(f"{result.get('message')}, status code: {code}")
+    return result.get("body", result.get("data"))
 
 
 # --- OAuth ----------------------------------------------------------------------------

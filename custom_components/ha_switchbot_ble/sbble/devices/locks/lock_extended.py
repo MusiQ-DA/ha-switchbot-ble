@@ -68,6 +68,9 @@ class ExtendedLock(CalibratedLock):
     """A lock with settings, calibration and history."""
 
     readers: ClassVar[tuple[Reader, ...]]
+    # the app sets the clock whenever it opens the lock; a lock whose clock had not been
+    # set for weeks answered the history cursor "now" with an empty log (Lock Ultra, 2026-12-17)
+    sync_clock_on_connect = True
     # 0401 writes of the Lock 2 family end with the motor speed byte (FF = keep)
     speed_hold: ClassVar[str] = ""
 

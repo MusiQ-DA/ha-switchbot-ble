@@ -110,6 +110,13 @@ export function findEntity(
   return deviceEntities(hass, device).find(match);
 }
 
+/** Translation keys of the history event entities (catalog/locks.py, catalog/keypad.py). */
+const HISTORY_KEYS = new Set(["history", "keypad_history"]);
+
+/** The lock's or keypad's history event entity (a Keypad Vision also has a doorbell event). */
+export const historyEntity = (hass: HomeAssistant, device: SwitchbotDevice): DeviceEntity | undefined =>
+  findEntity(hass, device, (e) => e.domain === "event" && HISTORY_KEYS.has(e.translation_key ?? ""));
+
 /** Entity name without the device name in front, like HA's device page. */
 export function entityName(device: SwitchbotDevice, entity: DeviceEntity): string {
   const friendly: string = entity.state?.attributes.friendly_name ?? entity.entity_id;

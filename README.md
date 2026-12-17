@@ -21,7 +21,7 @@ Compared with the built-in SwitchBot integration it adds:
 - **calibration wizards** for locks, curtains, roller shades and Blind Tilt, step by step as in the app,
 - its **own BLE library** (`sbble`), written from scratch from the SwitchBot app's protocol (app versions 10.10 to 10.12), with no external Python requirements.
 
-Everything runs locally. The SwitchBot cloud is used only once, when an encrypted device is added, to fetch its key. The key can also be entered by hand.
+Everything runs locally. The SwitchBot cloud is used only on demand: once when an encrypted device is added, to fetch its key (which can also be entered by hand), and, if you ask for it, to import a keypad's credential list from the app.
 
 > This integration is not affiliated with SwitchBot (Wonderlabs, Inc.). Product names belong to their owners.
 
@@ -57,7 +57,7 @@ The setup wizard offers:
 | **Continue without signing in** | Pick the device from the discovered ones. |
 | **Take over from the built-in SwitchBot integration** | Moves a device set up in the built-in integration (see below). |
 
-The account is used only to fetch the keys of encrypted devices. Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
+The account is used only to fetch the keys of encrypted devices and, on request, to import a keypad's credential names (*Reconfigure* on the keypad's entry; see below) and to read which keypads are paired with a lock (*Reconfigure* on the lock's entry; its history then names the passcode or card used). Encrypted devices (locks, keypads, air purifiers, Curtain Track 4…) need an encryption key: the integration fetches it from the account or takes it typed in (key and key ID). **Neither the token nor the password is stored**; only the device key is kept in Home Assistant.
 
 ### Moving from the built-in integration
 
@@ -78,7 +78,7 @@ The account is used only to fetch the keys of encrypted devices. Encrypted devic
 | Thermo-hygrometers | Meter, Meter Plus, Meter Pro, Meter Pro CO2, Indoor/Outdoor Thermo-Hygrometer, Weather Station | reading correction in the panel: an offset in Home Assistant or a calibration stored in the sensor (Indoor/Outdoor Thermo-Hygrometer) |
 | Sensors | Contact Sensor, Motion Sensor, Presence Sensor, Water Leak Detector | LED, detection range, alarm modes and volume |
 | Locks | Lock, Lock Lite, Lock Pro, Lock Pro (Wi-Fi), Lock Ultra, Lock Ultra Max, Lock Vision, Lock Vision Pro | extended state (batteries, angle, alarms, night mode), settings (LED, sound, auto-lock, button, motor speed, volume, language…), operation history as an event entity, calibration wizard in the panel |
-| Keypads | Keypad, Keypad Touch, Keypad Vision, Keypad Vision Pro | alarms and lockouts; Keypad / Touch: settings, history with code names, PIN codes and NFC cards in the panel; Vision / Pro: settings readout; standard Vision: volume and recognition settings ([details](docs/keypad-vision.md)) |
+| Keypads | Keypad, Keypad Touch, Keypad Vision, Keypad Vision Pro | alarms and lockouts, history with code names, PIN codes and NFC cards in the panel; Keypad / Touch: settings; Touch: fingerprints enrolled from the panel (not yet tested on hardware); Vision / Vision Pro: fingerprints, faces and palm veins (Pro) enrolled from the panel, recognition schedule, lock button, keypad and tamper switches, quick unlock, voice language, volume and recognition settings; Vision family not yet tested on hardware beyond the volume and recognition settings, Vision Pro not at all ([details](docs/keypad-vision.md)) |
 | Curtains and shades | Curtain, Curtain 3 (U-rail, I-rail, rod), Curtain Track 4, Roller Shade, Blind Tilt | movement as in the app, motion modes (performance, QuietDrift, silent), live direction, Touch & Go, charging and solar panel, alarms, mounting type, roll direction, slat layout; calibration and travel-adjustment wizards in the panel |
 | Switches and plugs | Bot, Plug Mini (EU, US, JP), Relay Switch 1, Relay Switch 1PM, Relay Switch 2PM, Garage Door Opener | Plug Mini (EU): LED and power-on state |
 | Lights | Color Bulb, Light Strip, Strip Light 3, Ceiling Light, Ceiling Light Pro, RGBICWW Ceiling Light, Floor Lamp, RGB Neon Rope Light (Neon Lamp), Candle Warmer Lamp, RGBICWW Strip Light, RGBICWW Floor Lamp, RGBICWW Light Bars, Permanent Outdoor Light, RGBIC Neon Rope Light, RGBIC Neon Wire Rope Light | light strips: scenes and effects with the app's names, colours and order, the running effect read back from the device, colour temperature and colour preview from advertisements, power-on state, off timer with fade, music mode (sensitivity; RGBIC: style), scene and effect speed, LED count (RGBICWW Strip Light, Permanent Outdoor Light); the device drawn in its colours in the panel; Candle Warmer Lamp: on / off, brightness, power-on state, off timer with fade, timer flag; Ceiling Light (Pro): state from advertisements (night light, colour temperature), night light switch, the built-in scenes as effects, key sound, sleep timer and power-on state (disabled, not in the app); RGBICWW Ceiling Light: main (white) light and colour ring as two lights, RGBIC effects, effect speed, power-on state; Color Bulb: colour, colour temperature, the dynamic presets stored on the bulb as effects (rainbow, user presets, loop) with the running one read from the bulb, power-on state, off timer with fade, timer flag, usage counters (lit time and energy for the last day, 7 days, month) |
@@ -101,7 +101,7 @@ A **SwitchBot** item in the sidebar, visible to administrators. Pick a device, t
 | **Settings** | all devices | the configuration entities in one place; changes are written to the device |
 | **Calibration** | thermo-hygrometers | an offset in Home Assistant or a calibration stored in the sensor |
 | **Calibration** | locks, curtains, shades, Blind Tilt | a wizard with pictures of the given model, with the same steps and checks as the app |
-| **Passcodes** / **NFC cards** | keypads | codes and cards are stored in the keypad; Home Assistant keeps only their names |
+| **Passcodes** / **NFC cards** | keypads | codes and cards are stored in the keypad; Home Assistant keeps only their names; choose once whether you manage them in Home Assistant or in the SwitchBot app, *Check keypad* lists slots added in the app, and *Reconfigure* on the keypad's entry imports their names, types and validity from the app (never the codes) |
 | **History** | locks, keypads | who opened or locked, with what and when |
 
 The **Demo** switch shows simulated devices of every kind, wizards included. Nothing is sent to real devices then, so a wizard can be walked through safely before a real calibration.

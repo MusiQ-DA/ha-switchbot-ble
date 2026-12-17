@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -166,6 +167,8 @@ def test_panel_device_kinds_and_features() -> None:
         _entry("lock16", "lock", {"status": None}),
         _entry("lock17", "lock_lite", {"status": None}),
         _entry("lock18", "lock_vision", {"status": None}),
+        _entry("kpvi19", "keypad_vision", {"battery": 80}),
+        _entry("kpvp20", "keypad_vision_pro", {"battery": 80}),
     ]
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = entries
@@ -185,6 +188,7 @@ def test_panel_device_kinds_and_features() -> None:
         "humi09": "appliance", "cont10": "sensor", "curt11": "cover", "roll12": "cover",
         "blnd13": "cover", "trk414": "cover", "gara15": "switch",
         "lock16": "lock", "lock17": "lock", "lock18": "other",  # Lock Vision: no wizard
+        "kpvi19": "keypad", "kpvp20": "keypad",  # the Vision family is a keypad
     }
     calibratable = {k for k, d in by_id.items() if d["features"]["cover_calibration"]}
     assert calibratable == {"curt11", "roll12", "blnd13", "trk414"}  # not the first Curtain
@@ -202,6 +206,8 @@ def test_panel_device_kinds_and_features() -> None:
     assert calibratable_locks == {"lock01", "lock02", "lock16", "lock17"}
     assert not by_id["lock16"]["features"]["auto_calibration"]
     assert by_id["kpad03"]["features"]["keypad"] is True
+    # passcode, NFC card and history tabs come with the keypad feature
+    assert by_id["kpvi19"]["features"]["keypad"] and by_id["kpvp20"]["features"]["keypad"]
     meter = by_id["meter4"]["features"]
     assert meter["correction"] is True and meter["device_calibration"] is True
     assert by_id["plug05"]["features"]["correction"] is False
@@ -417,37 +423,96 @@ def test_periodic_settings_read_needs_a_path_and_an_enabled_setting(
         assert coord.SwitchbotDataUpdateCoordinator._settings_wanted(fake) is expected
 
 
-def test_vision_catalog_matches_family_conventions() -> None:
+def test_vision_catalog_extends_the_keypad() -> None:
     from homeassistant.const import Platform
 
-    standard = BY_MODEL[M.KEYPAD_VISION]
-    pro = BY_MODEL[M.KEYPAD_VISION_PRO]
-    assert standard.refresh is not None and pro.refresh is not None
-    assert {item.key for item in standard.items(Platform.SELECT)} == {
-        "voice_volume", "signal_tone_volume", "detection_sensitivity",
-        "detection_trigger", "deactivation_interval",
+    keypad, standard, pro = (BY_MODEL[m] for m in (M.KEYPAD_TOUCH, M.KEYPAD_VISION,
+                                                     M.KEYPAD_VISION_PRO))
+    history = {spec.model: next(i for i in spec.items(Platform.EVENT) if i.key == "keypad_history")
+               for spec in (keypad, standard, pro)}
+    # one history description for every keypad, not a copy per model
+    assert history[M.KEYPAD_VISION] is history[M.KEYPAD_TOUCH] is history[M.KEYPAD_VISION_PRO]
+    buttons = {i.key for i in keypad.items(Platform.BUTTON)}
+    for spec in (standard, pro):
+        assert {i.key for i in spec.items(Platform.BUTTON)} == buttons
+        keys = {i.key for i in spec.entities}
+        # register 04 is hidden in the app for the Vision family
+        assert not {"backlight_mode", "backlight_level", "sound_enabled"} & keys
+        lockout = next(i for i in spec.items(Platform.BINARY_SENSOR) if i.key == "lockout")
+        assert lockout.uid == "-lockout_alarm"  # released in 1.1.2
+        language = next(i for i in spec.items(Platform.SELECT) if i.key == "voice_language")
+        assert "french" not in language.options and "chinese" in language.options
+        # each unit offers only its own languages: Chinese instead of Japanese on hw 25
+        unit = SimpleNamespace(languages={1: "english", 2: "japanese", 4: "german", 6: "italian"})
+        assert language.options_fn(unit) == ["english", "japanese", "german", "italian"]
+        # one setting, one entity: the 1.1.2 Pro sensors are now selects with the same uid
+        assert not {i.key for i in spec.items(Platform.SENSOR)} & {
+            i.key for i in spec.items(Platform.SELECT)}
+        assert {"keypad_enabled", "tamper_alarm_enabled", "quick_unlock"} <= {
+            i.key for i in spec.items(Platform.SWITCH)}
+    # the same entities for both; the units report what they have
+    assert standard.entities is pro.entities
+    selects = {item.key: item.add for item in standard.items(Platform.SELECT)}
+    assert selects == {
+        "voice_language": "always", "voice_volume": "always", "detection_sensitivity": "always",
+        "detection_trigger": "always", "deactivation_interval": "always",
+        "lock_button_mode": "dynamic", "signal_tone_volume": "dynamic",
+        # on / off switch on older firmware, this select on newer: whichever is reported
+        "quick_unlock_type": "dynamic",
     }
-    assert all(item.add == "always" for item in standard.items(Platform.SELECT))
-    assert not pro.items(Platform.SELECT)
-    assert not pro.items(Platform.SWITCH)
-    assert not pro.items(Platform.NUMBER)
-
     for spec in (standard, pro):
         refresh = next(item for item in spec.items(Platform.BUTTON)
                        if item.key == "refresh_settings")
         assert refresh.uid.format(key=refresh.key, channel=None).endswith("-refresh_settings")
 
-    standard_sensors = {item.key for item in standard.items(Platform.SENSOR)}
-    assert {"backlight_mode", "backlight_level", "voice_language"} <= standard_sensors
-    for spec in (standard, pro):
-        assert "sound_enabled" in {item.key for item in spec.items(Platform.BINARY_SENSOR)}
-    assert not {"voice_volume", "signal_tone_volume", "detection_sensitivity",
-                "detection_trigger", "deactivation_interval"} & standard_sensors
-    pro_sensors = {item.key for item in pro.items(Platform.SENSOR)}
-    assert {"voice_volume", "signal_tone_volume", "detection_sensitivity",
-            "detection_trigger", "deactivation_interval"} <= pro_sensors
-    assert all(not item.entity_registry_enabled_default for item in pro.entities
-               if item.platform != Platform.BUTTON)
+
+def test_vision_history_follows_the_event_counter(tmp_path: Path) -> None:
+    """mfr[6] changes -> one read -> one published state per record (PR #9)."""
+    import asyncio
+
+    from homeassistant.const import Platform
+    from homeassistant.core import HomeAssistant
+
+    from custom_components.ha_switchbot_ble.event import HistoryEvent
+    from custom_components.ha_switchbot_ble.sbble.core.history import record_key
+    from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision import (
+        parse_keypad_vision,
+    )
+
+    desc = next(i for i in BY_MODEL[M.KEYPAD_VISION].items(Platform.EVENT)
+                if i.key == "keypad_history")
+    svc = bytes.fromhex("00005a01110378")
+
+    def adv(counter: int) -> dict:
+        return parse_keypad_vision(svc, bytes(6) + bytes([counter, 90]) + bytes(6))
+
+    assert desc.trigger_fn(adv(4)) != desc.trigger_fn(adv(5))
+    assert desc.trigger_fn(adv(5)) == desc.trigger_fn(adv(5))
+
+    async def run():
+        hass = HomeAssistant(str(tmp_path))
+        face = {"timestamp": 1797074500, "sequence": 8, "type": "unlocked", "source": "face",
+                "credential_id": 1}
+        palm = {"timestamp": 1797074400, "sequence": 7, "type": "expired_credential",
+                "source": "palm_vein", "credential_id": 2}
+        device = SimpleNamespace(get_log_records=AsyncMock(return_value=[face, palm]))
+        event = object.__new__(HistoryEvent)
+        event.hass, event.entity_id, event._device = hass, "event.vision_history", device
+        event.coordinator = SimpleNamespace(device_name="Vision")
+        event.entity_description = replace(desc, enrich_fn=None)
+        event._last_key = record_key(palm) - 1
+        published = []
+
+        def write_state():
+            hass.states.async_set(event.entity_id, event.state, event.state_attributes)
+            published.append(hass.states.get(event.entity_id).attributes["event_type"])
+
+        event.async_write_ha_state = write_state
+        await event.async_read_history()
+        assert published == ["expired_credential", "unlocked"]
+        device.get_log_records.assert_awaited_with(after_key=record_key(palm) - 1)
+
+    asyncio.run(run())
 
 
 def test_multiple_history_records_are_individually_published(tmp_path: Path) -> None:
@@ -487,3 +552,168 @@ def test_multiple_history_records_are_individually_published(tmp_path: Path) -> 
         read.assert_awaited_with(event._device, record_key(newer))
 
     asyncio.run(run())
+
+
+def test_keypad_history_names_every_credential_kind() -> None:
+    from custom_components.ha_switchbot_ble.catalog import keypad
+
+    store = EntryStore(MagicMock())
+    store.data = {"k": {"passcodes": {"12": {"name": "Courier"}},
+                        "fingerprints": {"2": {"name": "Anna's thumb"}},
+                        "palm_veins": {"1": {"name": ""}}}}
+    entity = SimpleNamespace(hass=MagicMock(), coordinator=SimpleNamespace(
+        config_entry=SimpleNamespace(entry_id="k")))
+
+    def name(source: str, slot: int | None) -> dict:
+        attrs: dict = {}
+        keypad._credential_name(entity, {"source": source, "credential_id": slot}, attrs)
+        return attrs
+
+    with patch.object(keypad, "entry_store", return_value=store):
+        assert name("passcode", 12) == {"credential_name": "Courier"}
+        assert name("fingerprint", 2) == {"credential_name": "Anna's thumb"}
+        assert name("palm_vein", 1) == {"credential_name": ""}  # known slot, no name
+        assert name("face", 4) == {"credential_name": None}  # slot unknown to HA
+        assert name("lock_button", 0) == {}
+        assert name("nfc", None) == {}
+
+
+def test_lock_history_names_the_keypad_credential() -> None:
+    """The lock logs a keypad credential by key id and slot; the name comes from the keypad
+    paired under that key id (from the account), or from the only keypad."""
+    from custom_components.ha_switchbot_ble.catalog import locks
+    from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_base import KeypadBase
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.data = {"k1": {"passcodes": {"12": {"name": "Courier"}}},
+                  "k2": {"cards": {"3": {"name": "Anna"}}}}
+
+    def keypad(entry_id: str, address: str) -> MagicMock:
+        entry = MagicMock(entry_id=entry_id, title=f"Keypad {entry_id}",
+                          state=ConfigEntryState.LOADED, data={"address": address})
+        entry.runtime_data.device = MagicMock(spec=KeypadBase)
+        return entry
+
+    k1, k2 = keypad("k1", "AA:BB:CC:DD:EE:01"), keypad("k2", "aa:bb:cc:dd:ee:02")
+    lock = MagicMock(entry_id="l", title="Front door", state=ConfigEntryState.LOADED,
+                     data={"paired_keypads": {"111": "AA:BB:CC:DD:EE:02"}})
+    lock.runtime_data.device = object()
+    hass = MagicMock()
+    hass.config_entries.async_entries.return_value = [lock, k1, k2]
+    entity = SimpleNamespace(hass=hass, coordinator=SimpleNamespace(config_entry=lock))
+
+    def name(record: dict) -> dict:
+        attrs: dict = {}
+        locks._keypad_credential(entity, record, attrs)
+        return attrs
+
+    with (patch.object(locks, "entry_store", return_value=store),
+          patch.object(locks.ir, "async_create_issue") as issue):
+        assert name({"credential": "nfc_card", "key_id": 111, "credential_id": 3}) == {
+            "keypad": "Keypad k2", "credential_name": "Anna"}
+        assert name({"credential": "keypad_button", "key_id": 111, "credential_id": 0}) == {}
+        issue.assert_not_called()
+        # a key id the list lacks: re-read it; two keypads in HA, so no guess
+        assert name({"credential": "passcode", "key_id": 5, "credential_id": 12}) == {}
+        assert issue.call_args.args[2] == "paired_keypads_l"
+        # no list read: the only keypad
+        lock.data = {}
+        hass.config_entries.async_entries.return_value = [lock, k1]
+        assert name({"credential": "passcode", "key_id": 5, "credential_id": 12}) == {
+            "keypad": "Keypad k1", "credential_name": "Courier"}
+        assert name({"credential": "passcode", "key_id": 5, "credential_id": 7}) == {
+            "keypad": "Keypad k1", "credential_name": None}
+
+
+def test_schedule_uses_standard_time() -> None:
+    """The panel converts the schedule like the app: January's offset, no DST shift."""
+    from zoneinfo import ZoneInfo
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+
+    for zone, offset in (("Europe/Warsaw", 60), ("America/New_York", -300), ("Asia/Kolkata", 330)):
+        with patch.object(panel_keypad.dt_util, "get_default_time_zone",
+                          return_value=ZoneInfo(zone)):
+            assert panel_keypad._schedule_offset() == offset
+
+
+def test_biometric_rename() -> None:
+    """Biometric slots are not scanned (a Keypad Vision answers "in use" for every slot):
+    any slot can be named, listed or not."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+
+    assert "bio_scan" not in panel_keypad.OPS
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.async_set("e", "fingerprints", 5, {"name": "Kept", "type": "permanent"})
+    entry = SimpleNamespace(entry_id="e")
+    dev = MagicMock(biometric_kinds=("fingerprint", "face"))
+    with patch.object(panel_keypad, "entry_store", return_value=store):
+        asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "fingerprints",
+                                                                  "index": 5, "name": "Ann"}))
+        assert store.section("e", "fingerprints") == {"5": {"name": "Ann", "type": "permanent"}}
+        with pytest.raises(ValueError):  # only credential sections
+            asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "offsets",
+                                                                      "index": 1, "name": "x"}))
+        asyncio.run(panel_keypad.OPS["rename"](None, entry, dev, {"kind": "faces",
+                                                                  "index": 3, "name": "Bo"}))
+        assert store.section("e", "faces") == {"3": {"name": "Bo", "type": "unknown"}}
+    dev.request.assert_not_called()
+
+
+def test_passcode_and_card_scan() -> None:
+    """Passcodes / cards: slot checks stop at the keypad's count; gone names are dropped."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+    from custom_components.ha_switchbot_ble.sbble.core.errors import OperationError
+
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    store.async_set("e", "passcodes", 0, {"name": "Gone", "type": "permanent"})
+    store.async_set("e", "passcodes", 12, {"name": "HA", "type": "time_limited"})
+    store.async_set("e", "cards", 40, {"name": "Old card", "type": "permanent"})
+    entry = SimpleNamespace(entry_id="e")
+    dev = MagicMock(biometric_kinds=())
+    dev.get_credential_counts = AsyncMock(return_value={"passcodes": 3, "duress_passcodes": 0,
+                                                        "nfc_cards": 1})
+    dev.passcode_exists = AsyncMock(side_effect=lambda index: index in (1, 2, 12))
+    dev.nfc_exists = AsyncMock(side_effect=lambda index: index == 1)
+    with patch.object(panel_keypad, "entry_store", return_value=store):
+        result = asyncio.run(panel_keypad.OPS["passcode_scan"](None, entry, dev, {}))
+        assert result == {"found": [1, 2, 12], "count": 3}
+        assert dev.passcode_exists.await_count == 13  # slots 0..12, then the count is reached
+        assert store.section("e", "passcodes") == {
+            "1": {"name": "", "type": "unknown"}, "2": {"name": "", "type": "unknown"},
+            "12": {"name": "HA", "type": "time_limited"}}
+        assert asyncio.run(panel_keypad.OPS["nfc_scan"](None, entry, dev, {}))["found"] == [1]
+        assert set(store.section("e", "cards")) == {"1"}  # #40 dropped past the count
+        dev.get_credential_counts = AsyncMock(side_effect=OperationError("no counts"))
+        dev.passcode_exists.reset_mock()
+        asyncio.run(panel_keypad.OPS["passcode_scan"](None, entry, dev, {}))
+        assert dev.passcode_exists.await_count == panel_keypad.SCAN_SLOTS
+
+
+
+def test_credentials_manager_choice() -> None:
+    """Credential ops need "ha" as the manager; names stored earlier count as "ha"."""
+    import asyncio
+
+    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+
+    assert set(panel_keypad.OPS) - panel_keypad.CREDENTIAL_OPS == {
+        "action", "schedule_read", "schedule_write", "set_manager"}
+    store = EntryStore(MagicMock())
+    store._store = MagicMock()
+    entry = SimpleNamespace(entry_id="e")
+    with patch.object(panel_keypad, "entry_store", return_value=store):
+        assert panel_keypad._manager(None, entry) is None
+        store.async_set("e", "cards", 1, {"name": "Badge", "type": "permanent"})
+        assert panel_keypad._manager(None, entry) == "ha"
+        asyncio.run(panel_keypad.OPS["set_manager"](None, entry, None, {"manager": "app"}))
+        assert panel_keypad._manager(None, entry) == "app"
+        with pytest.raises(ValueError):
+            asyncio.run(panel_keypad.OPS["set_manager"](None, entry, None, {"manager": "x"}))

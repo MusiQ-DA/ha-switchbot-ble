@@ -63,6 +63,14 @@ from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_history imp
     parse_keypad_record,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_touch import KeypadTouch
+from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision import (
+    KeypadVision,
+    parse_keypad_vision,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision_pro import (
+    KeypadVisionPro,
+    parse_keypad_vision_pro,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.lights.candle_warmer_lamp import (
     CandleWarmerLamp,
 )
@@ -154,6 +162,7 @@ def make(cls, replies=(), data: dict[str, Any] | None = None, *, encrypted: bool
     device = cls(BLE, key_id="ab", encryption_key="00" * 16) if encrypted else cls(BLE)
     side_effect = replies if callable(replies) else list(replies)
     device._exchange = AsyncMock(side_effect=side_effect)
+    device._sync_clock = AsyncMock()  # the clock frame is covered in test_transport.py
     device.update = AsyncMock()  # operations read the state afterwards
     device.data = dict(data or {})
     return device
@@ -664,7 +673,7 @@ def test_periodic_passcode() -> None:
 
 
 def test_settings_and_actions() -> None:
-    kp = _keypad([b"\x01"] * 8)
+    kp = _keypad([b"\x01"] * 9)
 
     async def actions() -> None:
         await kp.set_keypad_enabled(False)
@@ -673,6 +682,7 @@ def test_settings_and_actions() -> None:
         await kp.set_backlight_and_sound(mode="on", sound=False)
         await kp.set_lock_button("timed", 30)
         await kp.cancel_lockout("nfc")
+        await kp.cancel_lockout("fingerprint")
         await kp.cancel_duress_alarm()
         await kp.delete_passcode(5)
 
@@ -684,11 +694,25 @@ def test_settings_and_actions() -> None:
         "570f520104030501",
         "570f520101" + "03" + "001e",
         "570f52010502",
+        "570f52010504",  # the app lifts a fingerprint lockout with bit 4, not 3
         "570f52010601",
         "570f52020505",
     ]
     assert kp.data["keypad_enabled"] is False
     assert kp.data["backlight_mode"] == "on"
+
+
+def test_passcode_and_card_slot_checks() -> None:
+    """570f530201 idx 00: [3] != 0 = exists; 570f530301 idx: status 1 yes / 2 no."""
+    kp = _keypad([b"\x01\x00\x00\x01", b"\x01\x00\x00\x00", b"\x02", b"\x01", b"\x02"])
+
+    async def checks():
+        return [await kp.passcode_exists(3), await kp.passcode_exists(4),
+                await kp.passcode_exists(5), await kp.nfc_exists(1), await kp.nfc_exists(2)]
+
+    assert run(checks()) == [True, False, False, True, False]
+    assert sent(kp) == ["570f53020103" + "00", "570f5302010400", "570f5302010500",
+                        "570f53030101", "570f53030102"]
 
 
 def test_basic_info() -> None:
@@ -736,6 +760,77 @@ def test_log() -> None:
     records = run(kp.get_log_records())
     assert [x["type"] for x in records] == ["unlocked", "tamper"]
     assert sent(kp)[0].startswith("57001401") and sent(kp)[1] == "57001403"
+
+
+# --- Keypad Vision / Vision Pro (docs/keypad-vision.md) -----------------------------
+
+
+def test_vision_advertisement() -> None:
+    svc = bytes.fromhex("00005a01110378")  # battery 90 in svc[2], product 11 03 78
+    # counter 9, charging + 90 %, lockout + high temperature, fingerprint locked out,
+    # doorbell pressed (counter 3), PIR level 2
+    mfr = MAC + bytes([9, 0xDA, 0x41, 0x40, 0, 0, 0x0B, 0x02])
+    d = parse_keypad_vision(svc, mfr)
+    assert d["event_counter"] == 9 and d["battery"] == 90 and d["battery_charging"]
+    assert d["lockout"] and d["fingerprint_locked_out"] and not d["passcode_locked_out"]
+    assert d["high_temperature"] and not d["low_temperature"]
+    assert d["doorbell"] and d["doorbell_seq"] == 3 and d["pir_triggered_level"] == 2
+    pro = parse_keypad_vision_pro(svc[:4] + bytes.fromhex("115198"), mfr[:13] + b"\x0e")
+    assert pro["radar_triggered_level"] == 2 and pro["radar_triggered_distance"] == 3
+    assert "pir_triggered_level" not in pro
+
+
+def test_vision_basic_info_has_no_register_04() -> None:
+    # battery 80, fw 28, hw 25, fingerprint, lock button timed 20 s, enabled, tamper on,
+    # backlight auto / 3 / sound (hidden by the app), penalty 0, charging, wakes too often
+    raw = bytes([1, 80, 28, 25, 1, 3, 0, 20, 1, 2, 2, 3, 2, 0, 0x02, 1])
+    info = KeypadVision.parse_basic_info(raw)
+    assert info["hardware_revision"] == 25 and info["firmware"] == 2.8
+    assert info["lock_button_mode"] == "timed" and info["tamper_alarm_enabled"]
+    assert info["battery_charging"] and info["frequent_wakeups"]
+    assert not {"backlight_mode", "backlight_level", "sound_enabled"} & set(info)
+    # the app takes charging from bits 1-2 on every model; bit 3 alone is a charge type
+    assert not KeypadVisionPro.parse_basic_info(raw[:14] + b"\x08\x00")["battery_charging"]
+
+
+def test_vision_history_face_palm_expired() -> None:
+    def rec(src, act, value):
+        return bytes([1, 0, 0]) + (1797074400).to_bytes(4, "big") + bytes([3, src, act, value])
+
+    face = parse_keypad_record(rec(6, 0, 2))
+    assert face["source"] == "face" and face["type"] == "unlocked" and face["credential_id"] == 2
+    palm = parse_keypad_record(rec(8, 3, 1))
+    assert palm["source"] == "palm_vein" and palm["type"] == "expired_credential"
+    wrong = parse_keypad_record(rec(3, 2, 255))
+    assert wrong["type"] == "verification_failed" and wrong["unknown_credential"]
+    bell = parse_keypad_record(rec(7, 0, 0))
+    assert bell["source"] == "doorbell" and bell["type"] == "doorbell"
+
+
+@pytest.mark.parametrize(("hardware", "codes"), [
+    (24, {1: "english", 2: "japanese", 4: "german", 6: "italian"}),
+    (25, {1: "chinese", 2: "english", 4: "german", 6: "italian"}),
+])
+def test_vision_voice_language(hardware: int, codes: dict[int, str]) -> None:
+    for code, language in codes.items():
+        kp = make(KeypadVision, [bytes([1, code])], {"hardware_revision": hardware})
+        run(kp._read_register("0d"))
+        assert sent(kp) == ["570f53010d"]
+        assert kp._decode("0d", bytes([1, code])) == {"voice_language": language}
+    # the Pro has no revision-25 table
+    pro = make(KeypadVisionPro, [], {"hardware_revision": 25})
+    assert pro._decode("0d", b"\x01\x01") == {"voice_language": "english"}
+
+
+@pytest.mark.parametrize(("firmware", "reply", "expected"), [
+    (1.7, b"\x01\x03", {"voice_volume": "medium"}),
+    (1.8, b"\x01\x03\x01", {"voice_volume": "medium", "signal_tone_volume": "mute"}),
+])
+def test_vision_volume_by_firmware(firmware: float, reply: bytes, expected: dict) -> None:
+    kp = make(KeypadVision, [reply, b"\x01", reply], {"firmware": firmware})
+    assert run(kp._read_register("0c")) == expected
+    run(kp.set_volume("voice_volume", "medium"))
+    assert sent(kp)[1] == ("570f52010c03" if firmware < 1.8 else "570f52010c0302")
 
 
 # ============================================================================
@@ -1208,7 +1303,6 @@ def test_trv_heat_resumes_previous_mode() -> None:
 
 def _cover(cls, replies=(b"\x01",), data=None):
     device = make(cls, replies, data, encrypted=cls is CurtainTrack4)
-    device._sync_clock = AsyncMock()
     device.follow_motion = Mock()
     return device
 

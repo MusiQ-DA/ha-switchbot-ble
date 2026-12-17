@@ -89,7 +89,6 @@ COMMON_BINARY_SENSORS = keyed(
     charging(),
     binary("duress_alarm", B.SAFETY, cat=None),
     binary("high_temperature", B.HEAT),
-    binary("lockout_alarm", B.PROBLEM, cat=None),
     binary("low_temperature", B.COLD),
     binary("tamper_alarm", B.TAMPER, tk=None, cat=None),
 )

@@ -15,7 +15,9 @@
             "missing_credentials": "OAuth wymaga danych uwierzytelniaj\u0105cych aplikacji.",
             "authorize_url_timeout": "Przekroczono czas generowania adresu autoryzacji.",
             "no_url_available": "Brak dost\u0119pnego adresu URL. Skonfiguruj My Home Assistant lub zewn\u0119trzny adres tej instancji.",
-            "user_rejected_authorize": "Logowanie zosta\u0142o odrzucone w SwitchBot."
+            "user_rejected_authorize": "Logowanie zosta\u0142o odrzucone w SwitchBot.",
+            "keys_imported": "Zaimportowano z aplikacji SwitchBot dla {name}: kody: {passcodes}, karty: {cards}, biometria: {biometrics}. Znajdziesz je w panelu SwitchBot. Je\u015bli wybrano zarz\u0105dzanie po\u015bwiadczeniami tej klawiatury w aplikacji, prze\u0142\u0105cz tam na Home Assistant, \u017ceby je zobaczy\u0107.",
+            "reconfigure_not_supported": "Po\u015bwiadczenia z aplikacji SwitchBot mo\u017ce zaimportowa\u0107 tylko skonfigurowana i dzia\u0142aj\u0105ca klawiatura."
         },
         "error": {
             "auth_failed": "Uwierzytelnianie nie powiod\u0142o si\u0119: {error_detail}",
@@ -52,7 +54,7 @@
                 "description": "Podaj nazw\u0119 u\u017cytkownika i has\u0142o z aplikacji SwitchBot. Dane nie zostan\u0105 zapisane \u2013 s\u0142u\u017c\u0105 tylko do pobrania klucza szyfrowania urz\u0105dzenia. Wielko\u015b\u0107 liter ma znaczenie."
             },
             "encrypted_choose_method": {
-                "description": "{name} szyfruje komunikacj\u0119. Klucz mo\u017cna pobra\u0107 z konta SwitchBot (OAuth albo e-mail i has\u0142o; ani token, ani has\u0142o nie s\u0105 zapisywane) lub wpisa\u0107 r\u0119cznie.",
+                "description": "{name} szyfruje komunikacj\u0119. Klucz mo\u017cna pobra\u0107 z konta SwitchBot (OAuth albo e-mail i has\u0142o; ani token, ani has\u0142o nie s\u0105 zapisywane) lub wpisa\u0107 r\u0119cznie. W przypadku klawiatury logowanie kopiuje te\u017c z aplikacji SwitchBot nazwy, rodzaje i wa\u017cno\u015b\u0107 jej kod\u00f3w, kart i biometrii (nigdy same kody); panel zapyta potem, gdzie nimi zarz\u0105dzasz.",
                 "menu_options": {
                     "encrypted_auth": "Zaloguj e-mailem i has\u0142em",
                     "encrypted_key": "Wpisz klucz szyfrowania r\u0119cznie",
@@ -105,6 +107,26 @@
             },
             "pick_implementation": {
                 "title": "Wybierz metod\u0119 uwierzytelniania"
+            },
+            "reconfigure": {
+                "title": "Import z aplikacji SwitchBot",
+                "description": "Kopiuje do Home Assistant kody, karty NFC i biometri\u0119, kt\u00f3re aplikacja SwitchBot ma na li\u015bcie dla {name}: numery slot\u00f3w, nazwy, rodzaje i wa\u017cno\u015b\u0107. Same kody nigdy nie s\u0105 kopiowane. Nazwy nadane w Home Assistant zostaj\u0105. Zaloguj si\u0119 jednorazowo na potrzeby importu; ani token, ani has\u0142o nie s\u0105 zapisywane.",
+                "menu_options": {
+                    "import_keys_oauth": "Zaloguj przez SwitchBot (OAuth, zalecane)",
+                    "import_keys_auth": "Zaloguj e-mailem i has\u0142em"
+                }
+            },
+            "import_keys_auth": {
+                "title": "Import z aplikacji SwitchBot",
+                "description": "E-mail i has\u0142o konta SwitchBot, u\u017cyte tylko do tego importu i niezapisywane. Wielko\u015b\u0107 liter ma znaczenie.",
+                "data": {
+                    "username": "Nazwa u\u017cytkownika",
+                    "password": "Has\u0142o"
+                },
+                "data_description": {
+                    "username": "Nazwa u\u017cytkownika konta SwitchBot",
+                    "password": "Has\u0142o konta SwitchBot"
+                }
             }
         }
     },
@@ -274,6 +296,9 @@
             },
             "sound_enabled": {
                 "name": "D\u017awi\u0119k"
+            },
+            "frequent_wakeups": {
+                "name": "Cz\u0119ste wybudzenia"
             }
         },
         "button": {
@@ -401,8 +426,8 @@
                         "state": {
                             "unlocked": "Otwarto",
                             "unlock_failed": "Otwarcie nieudane",
-                            "verification_failed": "B\u0142\u0119dny kod lub karta",
-                            "expired_credential": "Niewa\u017cny kod lub karta",
+                            "verification_failed": "Nierozpoznany (kod, karta lub biometria)",
+                            "expired_credential": "Niewa\u017cny dost\u0119p",
                             "locked": "Zamkni\u0119to przyciskiem",
                             "lock_failed": "Zamkni\u0119cie nieudane",
                             "low_battery": "S\u0142aba bateria",
@@ -787,7 +812,9 @@
                     "german": "Niemiecki",
                     "english": "Angielski",
                     "french": "Francuski",
-                    "italian": "W\u0142oski"
+                    "italian": "W\u0142oski",
+                    "japanese": "Japo\u0144ski",
+                    "chinese": "Chi\u0144ski"
                 }
             },
             "weather_announcement": {
@@ -863,6 +890,14 @@
                     "auto": "Automatyczne",
                     "manual": "R\u0119czne",
                     "schedule": "Wed\u0142ug harmonogramu"
+                }
+            },
+            "quick_unlock_type": {
+                "name": "Szybkie odblokowanie",
+                "state": {
+                    "off": "Nigdy",
+                    "always": "Zawsze",
+                    "auto": "Automatyczne"
                 }
             },
             "deactivation_interval": {
@@ -1173,51 +1208,14 @@
             "backlight_level": {
                 "name": "Jasno\u015b\u0107 pod\u015bwietlenia"
             },
-            "detection_sensitivity": {
-                "name": "Czu\u0142o\u015b\u0107 wykrywania",
-                "state": {
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
+            "hardware_revision": {
+                "name": "Rewizja sprz\u0119tu"
             },
-            "detection_trigger": {
-                "name": "Wyzwalanie wykrywania",
-                "state": {
-                    "auto": "Automatyczne",
-                    "manual": "R\u0119czne",
-                    "schedule": "Wed\u0142ug harmonogramu"
-                }
+            "face_module_version": {
+                "name": "Wersja modu\u0142u rozpoznawania twarzy"
             },
-            "deactivation_interval": {
-                "name": "Czas dezaktywacji"
-            },
-            "voice_volume": {
-                "name": "G\u0142o\u015bno\u015b\u0107 g\u0142osu",
-                "state": {
-                    "mute": "Wyciszona",
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
-            },
-            "signal_tone_volume": {
-                "name": "G\u0142o\u015bno\u015b\u0107 sygna\u0142\u00f3w",
-                "state": {
-                    "mute": "Wyciszona",
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
-            },
-            "voice_language": {
-                "name": "J\u0119zyk komunikat\u00f3w",
-                "state": {
-                    "english": "Angielski",
-                    "german": "Niemiecki",
-                    "french": "Francuski",
-                    "italian": "W\u0142oski"
-                }
+            "radar_version": {
+                "name": "Wersja modu\u0142u radaru"
             }
         },
         "switch": {
@@ -1317,6 +1315,9 @@
             },
             "night_light": {
                 "name": "\u015awiat\u0142o nocne"
+            },
+            "quick_unlock": {
+                "name": "Szybkie odblokowanie"
             }
         },
         "vacuum": {

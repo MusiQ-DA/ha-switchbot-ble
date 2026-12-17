@@ -48,7 +48,7 @@ The model byte is service data byte 0 & 0x7F:
 | `570f520102 1/2` | keypad enabled / disabled |
 | `570f520103 1/2/3` | tamper alarm off / on / clear the active alarm |
 | `570f520104 MODE LEVEL SOUND` | backlight 1 off / 2 auto / 3 on, then level, then sound 1 off / 2 on |
-| `570f520105 1/2/3` | lift the lockout for passcodes / NFC / fingerprints |
+| `570f520105 1/2/4` | lift the lockout for passcodes / NFC / fingerprints (bits, as the app sends them) |
 | `570f52010601` | cancel the duress alarm |
 
 ### Passcodes
@@ -99,10 +99,15 @@ The end of the log is a reply of all zeros, or `FF FF FF`.
 
 ## 4. What ha_switchbot_ble does
 
-- Settings of section 3 (lock button, keypad enabled, tamper alarm, backlight and level, key sound) as one entity each, read with `5702` after start-up, every 6 h and with *Refresh settings*; the clock (UTC, then the time zone) is set with that read.
+- Settings of section 3 (lock button, keypad enabled, tamper alarm, backlight and level, key sound) as one entity each, read with `5702` after start-up, every 6 h and with *Refresh settings*; the clock (UTC, then the time zone) is set with the first read after start-up, and the UTC time again on every new connection (the history cursor is "now").
 - Advertisement values (battery, charging, lockout, tamper and duress alarms) as binary sensors; buttons to lift a lockout and cancel the duress alarm.
 - The history as an event entity; a new event counter starts a history read.
 - Passcodes (all types) and NFC cards are added, given a validity and deleted from the panel.
+- Keypad Touch: fingerprints in the panel tab *Biometrics* (enrollment wizard, permanent / time-limited / duress, delete; no *Check keypad*, see `docs/keypad-vision.md` section 2.4). The frames are the Vision's (`docs/keypad-vision.md`, section 2.4): the app's fingerprint use cases (`KeypadAddFingerCase`, `KeypadConfirmFingerCase`, `KeypadSetFingerTimeCase`, `KeypadDeleteFingerCase`, `KeypadCheckExistFingerCase`) are shared by every keypad and send the same bytes for every model and firmware. Not yet tested on a Keypad Touch **(?)**.
+- Where credentials are managed is chosen once per keypad (store section `panel`, `credentials_manager`): until *Home Assistant* is chosen, the *Passcodes*, *NFC cards* and *Biometrics* tabs show only the explanation (the keypad keeps slot numbers, the app its own list in the cloud, neither sees the other's changes) and the panel refuses every credential operation. A keypad with names stored before 1.1.3 counts as managed in Home Assistant.
+- When a keypad is added with a sign-in (OAuth or e-mail and password, for the key), the same list is fetched right away, kept in the entry data until the entry first starts, then merged into the store and removed from the entry. If the fetch fails, the keypad is added without it. Names imported this way don't count as choosing Home Assistant: the panel still asks where the credentials are managed.
+- *Reconfigure* on a keypad's entry imports the app's credential list from the account (OAuth or e-mail and password, used for this import only): `POST wonder/deviceInfo/v1/keypad/listKey` `{deviceID: MAC upper-case without colons, keyCategory: password | nfc | fingerprint | face | vein}` → `passwordList` / `nfcList` / `fingerprintList` / `faceList` / `veinList`, each entry `id` (= slot), `name`, `keyType` (`permanent`, `timeLimit`, `disposable`, `urgent`, `cycle`), `startTime` / `endTime` / `createTime` (seconds or milliseconds), `repeatWeekdays` (bit 0 = Monday) with `cycleBeginMinute` / `cycleEndMinute`, `enhancedId` (a fingerprint's second sample, its own slot), `nfcCardType`, `creator`, and `value`, the passcode itself, which the client drops before anything else sees it. Names given in HA win, a slot HA added itself keeps its type and validity, slots missing from the app's list are left alone.
+- *Check keypad* (passcodes, cards) reads the counts (`570f530100`), then checks slots from 0 with `570f530201 idx 00` / `570f530301 idx` until the count is reached (without a count: slots 0–99). When every checked slot answers "in use" nothing is changed and the panel warns. Slots the keypad holds are listed (unnamed when added in the app), names of slots it no longer holds are dropped. A slot not listed yet can be named only after the same check says the keypad holds it.
 
 ## 5. Not implemented
 
@@ -110,4 +115,4 @@ The end of the log is a reply of all zeros, or `FF FF FF`.
 
 **Reading the passcode list from the device.** The app reads the list only from the cloud. The firmware has `570F5302 00/02..06` for this, but their layout is unknown.
 
-**Names.** The keypad stores only numbers. Home Assistant keeps the names locally (`.storage/ha_switchbot_ble.entries`, sections `passcodes` and `cards`) and never stores the codes themselves.
+**Names, types and validity.** The keypad stores only numbers; a slot found by *Check keypad* has an unknown type and validity. Home Assistant keeps the names locally (`.storage/ha_switchbot_ble.entries`, sections `passcodes` and `cards`) and never stores the codes themselves.
