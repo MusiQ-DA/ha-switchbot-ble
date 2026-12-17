@@ -99,7 +99,7 @@ The end of the log is a reply of all zeros, or `FF FF FF`.
 
 ## 4. What ha_switchbot_ble does
 
-- Settings of section 3 (lock button, keypad enabled, tamper alarm, backlight and level, key sound) as one entity each, read with `5702` after start-up, every 6 h and with *Refresh settings*; the clock (UTC, then the time zone) is set with that read.
+- Settings of section 3 (lock button, keypad enabled, tamper alarm, backlight and level, key sound) as one entity each, read with `5702` after start-up, every 6 h and with *Refresh settings*; the clock (UTC, then the time zone) is set with the first read after start-up, and the UTC time again on every new connection (the history cursor is "now").
 - Advertisement values (battery, charging, lockout, tamper and duress alarms) as binary sensors; buttons to lift a lockout and cancel the duress alarm.
 - The history as an event entity; a new event counter starts a history read.
 - Passcodes (all types) and NFC cards are added, given a validity and deleted from the panel.

@@ -162,6 +162,7 @@ def make(cls, replies=(), data: dict[str, Any] | None = None, *, encrypted: bool
     device = cls(BLE, key_id="ab", encryption_key="00" * 16) if encrypted else cls(BLE)
     side_effect = replies if callable(replies) else list(replies)
     device._exchange = AsyncMock(side_effect=side_effect)
+    device._sync_clock = AsyncMock()  # the clock frame is covered in test_transport.py
     device.update = AsyncMock()  # operations read the state afterwards
     device.data = dict(data or {})
     return device
@@ -1302,7 +1303,6 @@ def test_trv_heat_resumes_previous_mode() -> None:
 
 def _cover(cls, replies=(b"\x01",), data=None):
     device = make(cls, replies, data, encrypted=cls is CurtainTrack4)
-    device._sync_clock = AsyncMock()
     device.follow_motion = Mock()
     return device
 

@@ -123,6 +123,9 @@ class KeypadBase(EncryptedDevice):
     """Keypad / Keypad Touch."""
 
     parse = staticmethod(parse_keypad)
+    # the history records carry the keypad's clock, read with the cursor "now"; set it on
+    # every connection, as for the locks (a lock with an unset clock returned an empty log)
+    sync_clock_on_connect = True
 
     @property
     def passcode_types(self) -> tuple[str, ...]:

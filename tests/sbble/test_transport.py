@@ -82,6 +82,8 @@ LOCK_STATUS = bytes.fromhex("01" + "08" + "10" + "00" * 4 + "2d")  # unlocked, d
 
 
 def _lock_device(plain: bytes) -> bytes:
+    if plain[:4] == bytes.fromhex("57000501"):  # clock, first on every connection
+        return b"\x01"
     assert plain[:4] == bytes.fromhex("570f4f81")
     return LOCK_STATUS
 
@@ -94,8 +96,8 @@ def test_encrypted_status_read_and_reconnect() -> None:
             data = await lock.refresh_status()
             assert data["status"] is LockStatus.UNLOCKED
             assert data["door_open"] and data["knob_angle"] == 90
-            await lock.refresh_status()  # same connection, same session
-            assert len(first.written) == 3
+            await lock.refresh_status()  # same connection, same session, clock set once
+            assert len(first.written) == 4
             await lock.disconnect()
             await lock.refresh_status()  # new connection: new session request
             assert second.written[0].startswith(bytes.fromhex("570000000f2103ab"))
@@ -605,6 +607,8 @@ def _vision_keypad(seen: list[str], records: list[bytes]):
 
     def respond(plain: bytes) -> bytes:
         cmd = plain.hex()
+        if cmd.startswith("57000501"):  # clock, first on every connection
+            return b"\x01"
         seen.append(cmd)
         if cmd.startswith("57001401"):
             cursor = int(cmd[8:16], 16)

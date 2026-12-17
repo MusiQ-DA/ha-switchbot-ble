@@ -6,8 +6,8 @@ app 10.10.
 * ``570f4f81 <info>``                   status (``info`` per model)
 * ``570e01001e000081 <info>``           status notifications on
 * ``570e00``                             notifications off (after a calibration)
-* ``570f4e0101 10 <action>``            lock / unlock, first-generation layout
-* ``570f4e0101 0000 <action>``          lock / unlock, later models
+* ``570f4e0101 10 <action>``            lock / unlock, first generation (source 1 << 4 | device 0)
+* ``570f4e0101 00 01 <action>``         lock / unlock, later models (device 0, source 1)
 
 Notifications starting with ``0f`` are unsolicited encrypted status updates.
 """
@@ -237,7 +237,9 @@ class LockBase(EncryptedDevice):
         if self.status in done:
             return True
         await self.enable_notifications()
-        layout = "10" if self.classic else "0000"
+        # source 1 ("app"), as the app sends it: with source 0 the lock logs the
+        # operation without a source, or not at all (Lock Ultra, 2026-12-17)
+        layout = "10" if self.classic else "0001"
         reply = await self.command(f"{WRITE}0101{layout}{action:02x}", "lock command",
                                    ok=range(256))
         try:  # battery and firmware, as the app does
