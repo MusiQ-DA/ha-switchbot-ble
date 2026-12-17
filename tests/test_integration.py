@@ -554,6 +554,30 @@ def test_multiple_history_records_are_individually_published(tmp_path: Path) -> 
     asyncio.run(run())
 
 
+def test_keypad_history_names_every_credential_kind() -> None:
+    from custom_components.ha_switchbot_ble.catalog import keypad
+
+    store = EntryStore(MagicMock())
+    store.data = {"k": {"passcodes": {"12": {"name": "Courier"}},
+                        "fingerprints": {"2": {"name": "Anna's thumb"}},
+                        "palm_veins": {"1": {"name": ""}}}}
+    entity = SimpleNamespace(hass=MagicMock(), coordinator=SimpleNamespace(
+        config_entry=SimpleNamespace(entry_id="k")))
+
+    def name(source: str, slot: int | None) -> dict:
+        attrs: dict = {}
+        keypad._credential_name(entity, {"source": source, "credential_id": slot}, attrs)
+        return attrs
+
+    with patch.object(keypad, "entry_store", return_value=store):
+        assert name("passcode", 12) == {"credential_name": "Courier"}
+        assert name("fingerprint", 2) == {"credential_name": "Anna's thumb"}
+        assert name("palm_vein", 1) == {"credential_name": ""}  # known slot, no name
+        assert name("face", 4) == {"credential_name": None}  # slot unknown to HA
+        assert name("lock_button", 0) == {}
+        assert name("nfc", None) == {}
+
+
 def test_lock_history_names_the_keypad_credential() -> None:
     """The lock logs a keypad credential by key id and slot; the name comes from the keypad
     paired under that key id (from the account), or from the only keypad."""

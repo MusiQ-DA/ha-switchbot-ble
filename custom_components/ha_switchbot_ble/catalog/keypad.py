@@ -64,11 +64,16 @@ def _action(key: str, press) -> ButtonDesc:
                       add="always", press_fn=press)
 
 
+# store section (storage.py) of each credential source in the history
+CREDENTIAL_SECTIONS = {"passcode": "passcodes", "nfc": "cards", "fingerprint": "fingerprints",
+                       "face": "faces", "palm_vein": "palm_veins"}
+
+
 def _credential_name(entity: Any, record: dict[str, Any], attrs: dict[str, Any]) -> None:
-    kind = {"passcode": "passcodes", "nfc": "cards"}.get(record["source"])
-    if kind and record.get("credential_id") is not None:
+    section = CREDENTIAL_SECTIONS.get(record["source"])
+    if section and record.get("credential_id") is not None:
         item = entry_store(entity.hass).section(
-            entity.coordinator.config_entry.entry_id, kind
+            entity.coordinator.config_entry.entry_id, section
         ).get(str(record["credential_id"]), {})
         attrs["credential_name"] = item.get("name", "") if item else None
 

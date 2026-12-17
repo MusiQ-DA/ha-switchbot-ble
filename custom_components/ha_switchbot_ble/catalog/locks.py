@@ -54,6 +54,7 @@ from .base import (
     setting_select,
     setting_switch,
 )
+from .keypad import CREDENTIAL_SECTIONS as KEYPAD_SECTIONS
 
 # --- status (advertisement / notifications), shared with the common set ----------
 
@@ -148,9 +149,8 @@ SETTINGS = (
 
 # --- history: one event per new record, read after the lock comes to rest ----------
 
-# keypad store section of each credential the lock logs (storage.py)
-CREDENTIAL_SECTIONS = {"passcode": "passcodes", "nfc_card": "cards", "fingerprint": "fingerprints",
-                       "face": "faces", "palm_vein": "palm_veins"}
+# keypad store section of each credential the lock logs (the lock says "nfc_card")
+CREDENTIAL_SECTIONS = KEYPAD_SECTIONS | {"nfc_card": "cards"}
 
 
 def _keypad_entry(hass: Any, lock_entry: Any, key_id: int | None) -> Any:
