@@ -149,6 +149,7 @@ interface DemoEntity {
   state: string;
   attributes: Record<string, any>;
   labels?: Record<string, Text>;
+  key?: string; // translation key in the entity registry
 }
 
 const now = iso(Date.now());
@@ -159,6 +160,12 @@ function entity(id: string, device: string, name: Text, state: string, attribute
   ENTITIES[id] = { device, name, category, state, attributes, labels };
 }
 
+/** The history event of a lock or keypad, found by its translation key like the real one. */
+function historyEvent(id: string, device: string, state: string, attributes: Record<string, any>, key: string) {
+  entity(id, device, ["History", "Historia"], state, attributes);
+  ENTITIES[id].key = key;
+}
+
 const VOLUME = { min: 0, max: 4, step: 1, mode: "slider" };
 for (const [dev, slug, model] of LOCK_SLUGS) {
   entity(`lock.${slug}`, dev, "", "locked");
@@ -166,7 +173,7 @@ for (const [dev, slug, model] of LOCK_SLUGS) {
   if (model !== "Lock Lite") entity(`binary_sensor.${slug}_door`, dev, ["Door", "Drzwi"], "off", { device_class: "door" });
   // the first-generation locks have no settings, history or firmware entities (catalog/locks.py _basic)
   if (model === "WoLock" || model === "Lock Lite") continue;
-  entity(`event.${slug}_history`, dev, ["History", "Historia"], now, { event_type: "locked", event_types: ["locked", "unlocked"] });
+  historyEvent(`event.${slug}_history`, dev, now, { event_type: "locked", event_types: ["locked", "unlocked"] }, "history");
   entity(`switch.${slug}_led`, dev, ["LED", "Dioda LED"], "on", {}, "config");
   entity(`switch.${slug}_sound`, dev, ["Sound", "Dźwięk"], "on", {}, "config");
   entity(`switch.${slug}_auto_lock`, dev, ["Auto-lock", "Autozamykanie"], "on", {}, "config");
@@ -178,7 +185,7 @@ entity("select.lock_ultra_demo_motor_speed", "demo-lock", ["Motor speed", "Pręd
   { options: ["standard", "gentle", "fast"] }, "config", { standard: ["Standard", "Standardowa"], gentle: ["Gentle", "Łagodna"], fast: ["Fast", "Szybka"] });
 entity("number.lock_ultra_demo_beep_volume", "demo-lock", ["Beep volume", "Głośność sygnałów"], "2", VOLUME, "config");
 entity("sensor.keypad_demo_battery", "demo-keypad", ["Battery", "Bateria"], "76", { device_class: "battery", unit_of_measurement: "%" });
-entity("event.keypad_demo_keypad_history", "demo-keypad", ["History", "Historia"], now, { event_type: "unlocked", event_types: ["unlocked", "locked"] });
+historyEvent("event.keypad_demo_keypad_history", "demo-keypad", now, { event_type: "unlocked", event_types: ["unlocked", "locked"] }, "keypad_history");
 entity("switch.keypad_demo_keypad_enabled", "demo-keypad", ["Keypad enabled", "Klawiatura włączona"], "on", {}, "config");
 entity("switch.keypad_demo_tamper_alarm_enabled", "demo-keypad", ["Tamper alarm", "Alarm sabotażu"], "on", {}, "config");
 entity("switch.keypad_demo_sound_enabled", "demo-keypad", ["Sound", "Dźwięk"], "on", {}, "config");
@@ -193,7 +200,9 @@ const VISION_HISTORY_TYPES = ["unlocked", "unlock_failed", "verification_failed"
   "lock_failed", "low_battery", "locked_out", "tamper", "doorbell", "doorbell_scene", "unknown"];
 const LEVELS: Record<string, [string, string]> = { mute: ["Mute", "Wyciszona"], low: ["Low", "Niska"], medium: ["Medium", "Średnia"], high: ["High", "Wysoka"] };
 entity("sensor.keypad_vision_demo_battery", "demo-keypad-vision", ["Battery", "Bateria"], "64", { device_class: "battery", unit_of_measurement: "%" });
-entity("event.keypad_vision_demo_keypad_history", "demo-keypad-vision", ["History", "Historia"], now, { event_type: "unlocked", event_types: VISION_HISTORY_TYPES });
+// the doorbell event sorts before the history event: the History tab must not pick it
+entity("event.keypad_vision_demo_doorbell", "demo-keypad-vision", ["Doorbell", "Dzwonek"], "unknown", { device_class: "doorbell", event_types: ["ring"] });
+historyEvent("event.keypad_vision_demo_keypad_history", "demo-keypad-vision", now, { event_type: "unlocked", event_types: VISION_HISTORY_TYPES }, "keypad_history");
 entity("binary_sensor.keypad_vision_demo_lockout", "demo-keypad-vision", ["Lockout", "Blokada"], "off", { device_class: "problem" });
 entity("binary_sensor.keypad_vision_demo_high_temperature", "demo-keypad-vision", ["High temperature", "Wysoka temperatura"], "off", { device_class: "heat" }, "diagnostic");
 entity("select.keypad_vision_demo_voice_volume", "demo-keypad-vision", ["Voice volume", "Głośność głosu"], "medium",
@@ -214,7 +223,7 @@ entity("sensor.keypad_vision_demo_face_module_version", "demo-keypad-vision", ["
 entity("button.keypad_vision_demo_sync_time", "demo-keypad-vision", ["Set clock", "Ustaw zegar"], now, {}, "config");
 // Keypad Vision Pro: palm vein reader and radar; the same settings as the Vision
 entity("sensor.keypad_vision_pro_demo_battery", "demo-keypad-vision-pro", ["Battery", "Bateria"], "88", { device_class: "battery", unit_of_measurement: "%" });
-entity("event.keypad_vision_pro_demo_keypad_history", "demo-keypad-vision-pro", ["History", "Historia"], now, { event_type: "unlocked", event_types: VISION_HISTORY_TYPES });
+historyEvent("event.keypad_vision_pro_demo_keypad_history", "demo-keypad-vision-pro", now, { event_type: "unlocked", event_types: VISION_HISTORY_TYPES }, "keypad_history");
 entity("binary_sensor.keypad_vision_pro_demo_lockout", "demo-keypad-vision-pro", ["Lockout", "Blokada"], "off", { device_class: "problem" });
 entity("binary_sensor.keypad_vision_pro_demo_high_temperature", "demo-keypad-vision-pro", ["High temperature", "Wysoka temperatura"], "off", { device_class: "heat" }, "diagnostic");
 entity("select.keypad_vision_pro_demo_voice_volume", "demo-keypad-vision-pro", ["Voice volume", "Głośność głosu"], "high",
@@ -1001,7 +1010,8 @@ export function demoHass(real: HomeAssistant): HomeAssistant {
   const states: Record<string, HassEntityState> = { ...real.states };
   for (const [id, e] of Object.entries(ENTITIES)) {
     states[id] = toState(id, e);
-    entities[id] = { entity_id: id, device_id: e.device, platform: WS, entity_category: e.category };
+    entities[id] = { entity_id: id, device_id: e.device, platform: WS, entity_category: e.category,
+      translation_key: e.key };
   }
 
   const formatEntityState = (stateObj: HassEntityState, state?: string): string => {

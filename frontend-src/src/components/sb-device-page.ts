@@ -14,7 +14,7 @@ import {
 } from "@mdi/js";
 
 import { SbElement, safeElement } from "../base";
-import { deviceEntities, deviceIcon, findEntity } from "../devices";
+import { deviceEntities, deviceIcon, historyEntity } from "../devices";
 import { pageStyles, sharedStyles } from "../styles";
 import type { SwitchbotDevice } from "../types";
 import "./sb-icon";
@@ -52,7 +52,7 @@ export function deviceSections(hass: SbElement["hass"], device: SwitchbotDevice)
     (e) => e.category === "config" && ["switch", "select", "number", "time", "button"].includes(e.domain),
   );
   if (hasSettings) sections.push("settings");
-  if (["lock", "keypad"].includes(device.kind) && findEntity(hass, device, (e) => e.domain === "event"))
+  if (["lock", "keypad"].includes(device.kind) && historyEntity(hass, device))
     sections.push("history");
   return sections;
 }

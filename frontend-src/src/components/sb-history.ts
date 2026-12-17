@@ -16,7 +16,7 @@ import {
 
 import { fetchEventHistory } from "../api";
 import { SbElement, errorMessage, safeElement } from "../base";
-import { findEntity } from "../devices";
+import { historyEntity } from "../devices";
 import { formatDateTime, type StringKey } from "../localize";
 import { sharedStyles } from "../styles";
 import type { HistoryRecord, SwitchbotDevice } from "../types";
@@ -69,7 +69,7 @@ export class SbHistory extends SbElement {
   }
 
   private get _entityId(): string | undefined {
-    return findEntity(this.hass, this.device, (e) => e.domain === "event")?.entity_id;
+    return historyEntity(this.hass, this.device)?.entity_id;
   }
 
   protected override updated(): void {

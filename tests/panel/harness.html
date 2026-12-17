@@ -61,10 +61,10 @@
   const st = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes, last_changed: "", last_updated: "" });
   const states = {};
   const entities = {};
-  const add = (id, device, name, state, attrs = {}, category = null) => {
+  const add = (id, device, name, state, attrs = {}, category = null, key = undefined) => {
     const dev = devices.find((d) => d.device_id === device);
     states[id] = st(id, state, { friendly_name: `${dev.name} ${name}`.trim(), ...attrs });
-    entities[id] = { entity_id: id, device_id: device, platform: "ha_switchbot_ble", entity_category: category };
+    entities[id] = { entity_id: id, device_id: device, platform: "ha_switchbot_ble", entity_category: category, translation_key: key };
   };
   add("sensor.thermo_salon_temperatura", "d-e1", "Temperatura", "21.4", { device_class: "temperature", unit_of_measurement: "°C" });
   add("sensor.thermo_salon_bateria", "d-e1", "Bateria", "64", { device_class: "battery", unit_of_measurement: "%" });
@@ -73,14 +73,14 @@
   add("lock.drzwi_wejsciowe", "d-l1", "", "locked");
   add("sensor.drzwi_wejsciowe_bateria", "d-l1", "Bateria", "87", { device_class: "battery", unit_of_measurement: "%" });
   add("binary_sensor.drzwi_wejsciowe_drzwi", "d-l1", "Drzwi", "off", { device_class: "door" });
-  add("event.drzwi_wejsciowe_historia", "d-l1", "Historia", "2026-11-16T10:00:00+00:00", { event_type: "locked" });
+  add("event.drzwi_wejsciowe_historia", "d-l1", "Historia", "2026-11-16T10:00:00+00:00", { event_type: "locked" }, null, "history");
   add("switch.drzwi_wejsciowe_led", "d-l1", "Dioda LED", "on", {}, "config");
   add("select.drzwi_wejsciowe_predkosc", "d-l1", "Prędkość silnika", "standard", { options: ["standard", "gentle", "fast"] }, "config");
   add("number.drzwi_wejsciowe_glosnosc", "d-l1", "Głośność sygnałów", "2", { min: 0, max: 4, step: 1, mode: "slider" }, "config");
   add("number.drzwi_wejsciowe_opoznienie", "d-l1", "Opóźnienie autozamykania", "30", { min: 0, max: 3659, step: 1, mode: "box", unit_of_measurement: "s" }, "config");
   add("sensor.drzwi_wejsciowe_firmware", "d-l1", "Firmware", "1.4", {}, "diagnostic");
   add("sensor.keypad_wejscie_bateria", "d-k1", "Bateria", "76", { device_class: "battery", unit_of_measurement: "%" });
-  add("event.keypad_wejscie_historia", "d-k1", "Historia", "2026-11-16T09:00:00+00:00", { event_type: "unlocked" });
+  add("event.keypad_wejscie_historia", "d-k1", "Historia", "2026-11-16T09:00:00+00:00", { event_type: "unlocked" }, null, "keypad_history");
   add("switch.keypad_wejscie_dzwiek", "d-k1", "Dźwięk klawiszy", "off", {}, "config");
   add("select.keypad_wejscie_podswietlenie", "d-k1", "Podświetlenie", "auto", { options: ["off", "auto", "on"] }, "config");
   add("switch.gniazdko_biuro", "d-p1", "", "unavailable");
