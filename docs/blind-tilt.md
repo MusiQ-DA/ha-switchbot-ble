@@ -142,7 +142,7 @@ The user turns the tilt wand **by hand**; the device only records positions. The
 
 Steps 2-4: **Next is enabled only after a notification with "enable next" set.**
 
-Each `570f450509` must return `01`, otherwise the page shows "Failed, Please try again" and stays.
+Each `570f450509` must return `01` (the reply is 4 bytes, `01000000`, the same length as a notification; seen on firmware 2.3), otherwise the page shows "Failed, Please try again" and stays.
 
 **Notification** (4 bytes, the `0x46 0x09` read): byte 1:
 - bits 0-3: current step code on the device;

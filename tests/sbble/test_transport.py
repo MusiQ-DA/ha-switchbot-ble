@@ -297,9 +297,10 @@ def test_blind_tilt_calibration_notifications_and_exit() -> None:
     def respond(plain: bytes) -> bytes:
         seen.append(plain.hex())
         if plain.hex() == "570f450509" "01":
+            return bytes.fromhex("01 00 00 00")  # the reply has a notification's length
+        if plain.hex() == "570f460100":
             # the user turned the wand far enough: the device notifies (not a reply)
             holder[0].push(bytes.fromhex("01 11 00 00"))
-        if plain.hex() == "570f460100":
             return bytes.fromhex("01 00 00 00 00 00 0a 00")
         return b"\x01"
 
@@ -310,8 +311,9 @@ def test_blind_tilt_calibration_notifications_and_exit() -> None:
         with _connect([client]):
             await device.calibration_command("start")
             assert device.data["calibration_next"] is False
+            device.merge({"calibration_next": True})
             await device.calibration_command("save", 1)
-            await asyncio.sleep(0)
+            assert device.data["calibration_next"] is False
             await device.calibration_poll()
             assert device.data["calibration_next"] is True and device.data["calibration_step"] == 1
             assert device.data["tilt"] == 10

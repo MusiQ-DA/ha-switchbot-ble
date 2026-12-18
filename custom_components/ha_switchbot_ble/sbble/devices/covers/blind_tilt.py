@@ -24,8 +24,9 @@ the device records four points in this order: ``570f450509 01`` closed down,
 the calibration notifications ``570e01000affff460900``; always end with
 ``570f450502`` and ``570e00``. Notification byte 1: bits 0-3 device step,
 bit 4 "turned far enough" (Next allowed), bit 5 left calibration, bit 6
-turned the wrong way. That the notification is the only 4-byte frame is
-assumed (?).
+turned the wrong way. The reply to a saved point is 4 bytes as well
+(``01000000``), so a 4-byte frame is a notification only while no save waits
+for its reply.
 """
 
 from __future__ import annotations
@@ -75,6 +76,7 @@ CALIBRATION = {
     "exit": ("570f450502", NOTIFY_OFF),
 }
 CALIBRATION_POINTS = (1, 2, 3, 5)  # closed down, open, closed up, open (from above)
+SAVE_POINT = bytes.fromhex("570f450509")
 
 
 def parse_calibration_notification(payload: bytes) -> dict[str, Any]:
@@ -102,6 +104,7 @@ class BlindTilt(CoverBase):
         super().__init__(*args, **kwargs)
         self._ble_version: int | None = None
         self._calibrating = False
+        self._saving = False
 
     def calibration_abort_frames(self) -> tuple[str, ...]:
         return CALIBRATION["exit"]
@@ -111,6 +114,8 @@ class BlindTilt(CoverBase):
             self._calibrating = True
             self.merge({"calibration_step": 0, "calibration_next": False,
                         "calibration_exited": False, "calibration_wrong_way": False})
+        elif step == "save":  # the device allows Next again for the following point
+            self.merge({"calibration_next": False})
         try:
             await super().calibration_command(step, value)
         finally:
@@ -125,8 +130,16 @@ class BlindTilt(CoverBase):
         """Keeps the link up for the notifications and shows the live tilt."""
         self.merge(await self.read_motion_state())
 
+    async def _exchange(self, payload: bytes) -> bytes:
+        # 2026-12-18 (issue #20, firmware 2.3): the save reply is 4 bytes, like a notification
+        self._saving = payload.startswith(SAVE_POINT)
+        try:
+            return await super()._exchange(payload)
+        finally:
+            self._saving = False
+
     def _on_notification(self, payload: bytes) -> bool:
-        if not self._calibrating or len(payload) != 4:
+        if not self._calibrating or self._saving or len(payload) != 4:
             return False
         self.merge(parse_calibration_notification(payload))
         self._conn.keep_alive()
