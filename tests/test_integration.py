@@ -578,6 +578,18 @@ def test_keypad_history_names_every_credential_kind() -> None:
         assert name("nfc", None) == {}
 
 
+def test_lock_type_and_latch_state_are_named() -> None:
+    """The status codes of the door lock type and the EU latch show as enum states;
+    a code with no name (0 = latch not detected yet, or a new one) shows as unknown."""
+    from custom_components.ha_switchbot_ble.catalog import locks
+
+    lock_type = locks.STATUS_SENSORS["lock_type"].value_fn
+    latch = locks.STATUS_SENSORS["latch_state"].value_fn
+    assert [lock_type(None, v) for v in (0, 1, 2, 3)] == [
+        "standard", "europe", "north_america", None]
+    assert [latch(None, v) for v in (0, 1, 2)] == [None, "one_piece", "night_latch"]
+
+
 def test_lock_history_names_the_keypad_credential() -> None:
     """The lock logs a keypad credential by key id and slot; the name comes from the keypad
     paired under that key id (from the account), or from the only keypad."""
