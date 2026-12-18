@@ -32,6 +32,8 @@ from ..sbble.devices.locks.lock_base import REST_STATUSES
 from ..sbble.devices.locks.lock_extended import (
     BUTTON_ACTIONS,
     BUTTON_TRIGGERS,
+    LATCH_STATES,
+    LOCK_TYPES,
     MAX_TIMER_DELAY,
     ExtendedLock,
 )
@@ -82,10 +84,11 @@ STATUS_SENSORS = keyed(
     battery("right_pack_battery"),
     diag("power_supply_mode", on=False),
     diag("battery_status"),
-    diag("lock_type"),
+    enum("lock_type", LOCK_TYPES.values(), value_fn=lambda _d, v: LOCK_TYPES.get(v)),
     diag("action_source", on=False),
     diag("door_status_source", on=False),
-    diag("latch_state", on=False),
+    enum("latch_state", LATCH_STATES.values(), on=False,
+         value_fn=lambda _d, v: LATCH_STATES.get(v)),
     diag("rotation_direction", on=False),
     # settings shown read-only
     duration("night_auto_lock_delay", "s"),

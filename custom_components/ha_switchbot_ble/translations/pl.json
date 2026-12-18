@@ -988,7 +988,12 @@
                 "name": "Tryb zasilania z baterii"
             },
             "lock_type": {
-                "name": "Typ wk\u0142adki"
+                "name": "Typ wk\u0142adki",
+                "state": {
+                    "standard": "Standardowy",
+                    "europe": "Europejski (wk\u0142adka)",
+                    "north_america": "Ameryka\u0144ski (rygiel)"
+                }
             },
             "action_source": {
                 "name": "\u0179r\u00f3d\u0142o ostatniej akcji"
@@ -997,7 +1002,11 @@
                 "name": "\u0179r\u00f3d\u0142o stanu drzwi"
             },
             "latch_state": {
-                "name": "Stan zapadki"
+                "name": "Stan zapadki",
+                "state": {
+                    "one_piece": "Zamek jednocz\u0119\u015bciowy",
+                    "night_latch": "Zatrzask nocny"
+                }
             },
             "rotation_direction": {
                 "name": "Kierunek obrotu"

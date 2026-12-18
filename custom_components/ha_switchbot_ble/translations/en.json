@@ -997,7 +997,12 @@
                 "name": "Battery supply mode"
             },
             "lock_type": {
-                "name": "Lock type"
+                "name": "Lock type",
+                "state": {
+                    "standard": "Standard",
+                    "europe": "European (euro cylinder)",
+                    "north_america": "North American (deadbolt)"
+                }
             },
             "action_source": {
                 "name": "Last action source"
@@ -1006,7 +1011,11 @@
                 "name": "Door status source"
             },
             "latch_state": {
-                "name": "Latch state"
+                "name": "Latch state",
+                "state": {
+                    "one_piece": "One-piece lock",
+                    "night_latch": "Night latch"
+                }
             },
             "rotation_direction": {
                 "name": "Rotation direction"

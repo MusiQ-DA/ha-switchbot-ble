@@ -23,6 +23,9 @@ _LOGGER = logging.getLogger(__name__)
 
 BUTTON_ACTIONS = {0: "lock", 1: "unlock", 2: "toggle"}
 BUTTON_TRIGGERS = {0: "single_press", 1: "double_press"}
+# status d[4]: the door lock the unit is fitted to and, on an EU lock, its latch
+LOCK_TYPES = {0: "standard", 1: "europe", 2: "north_america"}
+LATCH_STATES = {1: "one_piece", 2: "night_latch"}  # 0: not detected yet
 MAX_TIMER_DELAY = 60 * 60 + 59  # minutes 0-60, seconds 0-59
 # timer prefix -> sub-command
 TIMERS = {"auto_lock": "0402", "force_auto_lock": "0403",

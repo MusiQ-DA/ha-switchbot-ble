@@ -62,7 +62,7 @@ Action byte: `00` lock, `80` unlock (EU locks with a latch also release it), `A0
 
 Status reply (`d` = the payload after the status byte):
 - First generation: `d[0]` bit 7 calibrated, bits 6–4 status, bit 2 door open (Lock); `d[1]` bit 5 door left open, bit 4 left unlocked; `d[2]` × 2 knob angle; `d[10]` & 3 latch type (0 not reported, 1 normal, 2 latch), bit 7 motor self-adjusting after a jam.
-- Later (Lock Pro, Lock 2): `d[0]` bit 7 calibrated, bits 6–3 status; `d[1]` bit 4 door open, bits 7–6 door status source; `d[2]` bit 7 charging; `d[3]` bit 3 rotation direction; `d[4]` bits 5–0 lock type, bits 7–6 latch state; `d[5]` bit 7 door left open, bit 6 left unlocked, bit 3 magnet alarm; `d[6]` × 2 knob angle.
+- Later (Lock Pro, Lock 2): `d[0]` bit 7 calibrated, bits 6–3 status; `d[1]` bit 4 door open, bits 7–6 door status source; `d[2]` bit 7 charging; `d[3]` bit 3 rotation direction; `d[4]` bits 5–0 lock type (0 standard, 1 European euro-cylinder lock, 2 North American deadbolt), bits 7–6 latch state of an EU lock (0 not detected, 1 one-piece lock, 2 night latch); `d[5]` bit 7 door left open, bit 6 left unlocked, bit 3 magnet alarm; `d[6]` × 2 knob angle.
 - Lock Pro adds: `d[1]` bits 1–0 power supply mode; `d[5]` bits 5 / 4 / 2 / 1 low temperature, power, left pack, right pack alarm.
 - Lock 2 adds: `d[1]` bit 1 on the backup battery; `d[3]` bit 2 night mode active, bit 1 power alarm, bit 0 half lock enabled; `d[5]` bit 5 half-lock calibration done, bit 4 auto calibration done, bits 2–0 battery status.
 
