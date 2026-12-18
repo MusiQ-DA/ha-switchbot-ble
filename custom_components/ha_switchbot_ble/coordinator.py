@@ -177,20 +177,22 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
 
         Not without a connectable path, and not when every setting entity is
         disabled (Meter Pro CO2: its display settings are off by default and a
-        read costs battery). The refresh button still reads on demand.
+        read costs battery). Before the first read there are no setting
+        entities yet: they are created from what it reports, so read then.
+        The refresh button still reads on demand.
         """
         address = self.ble_device.address
         if bluetooth.async_ble_device_from_address(self.hass, address, connectable=True) is None:
             _LOGGER.debug("%s: no connectable path, settings not read", self.device_name)
             return False
-        return any(
-            entry.entity_category is EntityCategory.CONFIG
-            and entry.domain in SETTING_PLATFORMS
-            and not entry.disabled
+        settings = [
+            entry
             for entry in er.async_entries_for_config_entry(
                 er.async_get(self.hass), self.config_entry.entry_id
             )
-        )
+            if entry.entity_category is EntityCategory.CONFIG and entry.domain in SETTING_PLATFORMS
+        ]
+        return not settings or any(not entry.disabled for entry in settings)
 
     async def async_wait_ready(self) -> bool:
         """Wait for the device to be ready."""

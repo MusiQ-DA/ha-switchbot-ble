@@ -393,8 +393,11 @@ def test_operation_error_with_key_gets_its_own_translation() -> None:
     [
         (True, [("switch", "config", False)], True),
         (True, [("number", "config", True), ("button", "config", False)], False),
-        (True, [("sensor", None, False)], False),
+        (True, [("sensor", None, False)], True),
         (False, [("switch", "config", False)], False),
+        # settings not created yet: the first read creates them
+        (True, [], True),
+        (False, [], False),
     ],
 )
 def test_periodic_settings_read_needs_a_path_and_an_enabled_setting(
