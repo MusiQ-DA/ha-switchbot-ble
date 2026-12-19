@@ -337,6 +337,9 @@
             },
             "toggle": {
                 "name": "Prze\u0142\u0105cz (otw\u00f3rz / stop / zamknij)"
+            },
+            "press": {
+                "name": "Naci\u015bnij"
             }
         },
         "climate": {
@@ -710,6 +713,9 @@
             },
             "bead_count": {
                 "name": "Liczba diod"
+            },
+            "hold_duration": {
+                "name": "Czas przytrzymania"
             }
         },
         "select": {
@@ -926,6 +932,13 @@
                     "low": "Niska",
                     "medium": "\u015arednia",
                     "high": "Wysoka"
+                }
+            },
+            "operating_mode": {
+                "name": "Tryb pracy",
+                "state": {
+                    "press": "Chwilowy",
+                    "switch": "Wci\u015bnij/zwolnij"
                 }
             }
         },
@@ -1225,6 +1238,9 @@
             },
             "radar_version": {
                 "name": "Wersja modu\u0142u radaru"
+            },
+            "motor_strength": {
+                "name": "Si\u0142a silnika (surowa warto\u015b\u0107)"
             }
         },
         "switch": {
@@ -1327,6 +1343,9 @@
             },
             "quick_unlock": {
                 "name": "Szybkie odblokowanie"
+            },
+            "reverse_direction": {
+                "name": "Odwr\u00f3cony kierunek"
             }
         },
         "vacuum": {
@@ -1359,6 +1378,9 @@
         },
         "value_error": {
             "message": "Inicjalizacja urz\u0105dzenia Switchbot nie powiod\u0142a si\u0119 z powodu nieprawid\u0142owych parametr\u00f3w konfiguracji: {error}"
+        },
+        "bot_not_in_press_mode": {
+            "message": "Bot jest w trybie \u201eWci\u015bnij/zwolnij\u201d. Najpierw zmie\u0144 tryb na \u201eChwilowy\u201d."
         }
     },
     "options": {

@@ -46,9 +46,9 @@ state comes from the advertisement. The inactive control is hidden.
 The settings refresh reads basic info after startup, every six hours and on
 request. Operating mode, motor strength, reverse direction and hold duration
 are created when reported. Mode is a select and hold time is a number (0–60 s).
-Motor strength is the raw byte value. Its scale and meaning have not been
-confirmed on hardware. Customise mode (byte 9 bits 4–5 = 2) is shown as Press;
-selecting a mode exits Customise mode. Short replies
+Motor strength is the raw byte value, a diagnostic sensor disabled by default. Its scale and meaning have not been
+confirmed on hardware. Custom mode (byte 9 bits 4–5 = 2) is shown as Press;
+selecting a mode exits custom mode. Short replies
 without byte 10 do not report a hold duration.
 
 ## 6. Writes and hardware checks

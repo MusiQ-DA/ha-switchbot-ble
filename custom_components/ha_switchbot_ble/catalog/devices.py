@@ -50,7 +50,7 @@ POWER = (
                            data_key="switchMode", value_fn=lambda _d, v: "switch" if v else "press"),
             setting_number("hold_duration", 0, 60, lambda d, v: d.set_hold_duration(v)),
             setting_switch("reverse_direction", lambda d, v: d.set_reverse_direction(v)),
-            *dynamic(diag("motor_strength")),
+            *dynamic(diag("motor_strength", on=False)),
         ),
         refresh=_read_bot_settings,
     ),

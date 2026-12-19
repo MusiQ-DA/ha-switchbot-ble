@@ -80,7 +80,7 @@ class Bot(Device):
     async def set_reverse_direction(self, enabled: bool) -> None:
         reply = await self.read(BASIC_INFO, "reading basic info", 10)
         if reply[9] & 0x30 not in (0, 0x10):
-            raise OperationError("Bot direction cannot be set in Customise mode")
+            raise OperationError("Bot direction cannot be set in custom mode")
         flags = (reply[9] & 0x30) | int(enabled)
         await self.command(f"5703{reply[3]:02x}{flags:02x}", "setting Bot direction", ok={0x01})
         self.merge({"reverse_direction": enabled})

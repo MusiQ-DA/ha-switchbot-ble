@@ -903,7 +903,7 @@
   {
    "class": "DescribedSensor",
    "entity_category": "diagnostic",
-   "entity_registry_enabled_default": true,
+   "entity_registry_enabled_default": false,
    "key": "motor_strength",
    "platform": "sensor",
    "translation_key": "motor_strength",
