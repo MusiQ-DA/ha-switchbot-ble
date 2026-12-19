@@ -747,9 +747,3 @@ export const en = {
 };
 
 export type Strings = typeof en;
-
-// Missing translations fall back to English.
-type PartialTranslation<T> = T extends string | readonly string[]
-  ? T
-  : { [K in keyof T]?: PartialTranslation<T[K]> };
-export type Translations = PartialTranslation<Strings>;
