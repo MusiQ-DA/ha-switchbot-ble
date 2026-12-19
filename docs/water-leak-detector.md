@@ -2,7 +2,7 @@
 
 Product: SwitchBot Water Leak Detector (battery, Wi-Fi + BLE, built-in buzzer, test button; "Leak alert" or "Dry alert" mode).
 
-Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including its device screens for this detector; the commands are unchanged in app 10.12. On 2026-12-19 a user confirmed on a Water Leak Detector V1.5 that the settings read and the mode, volume, duration and interval writes work over a plain BLE connection, with the device, the app and Home Assistant agreeing afterwards. Mute was not tested on a device. **(?)** marks uncertain items.
+Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including its device screens for this detector; the commands are unchanged in app 10.12. On 2026-12-19 a user confirmed on a Water Leak Detector V1.5 that the settings read, the mode, volume, duration and interval writes and mute (in both alarm modes) work over a plain BLE connection, with the device, the app and Home Assistant agreeing afterwards. **(?)** marks uncertain items.
 
 **Our code:**
 - Library: `sbble/devices/sensors/leak_detector.py` (ids `&` / `\x06`).
@@ -161,7 +161,7 @@ State comes from advertisements. Settings are read with `570f6101` after Home As
 | Alarm volume | adv bits 3–4, read b3; write `570f6001 ff {v} ff ff` | select `alarm_volume`: quiet / low / medium / high | Quiet also clears "buzzer ringing" |
 | Alarm duration | adv b13, read b4; write `570f6001 ff ff {d} ff` | number 1–180 s | |
 | Alarm interval | adv b14, read b5; write `570f6001 ff ff ff {i}` | number 0–60 min | |
-| Mute now | `570f6002` | button `mute_alarm` | Always shown; sent once, without retry. Not yet tested on a device |
+| Mute now | `570f6002` | button `mute_alarm` | Always shown; sent once, without retry. Confirmed in both modes (2026-12-19) |
 | Alarm count | adv bits 0–1 | diagnostic sensor, disabled by default | The app does not show it |
 | Battery | adv b7, read b1 | sensor | |
 | Last alarm time, last test-button press | adv b9–12, b15–18 | no | |
