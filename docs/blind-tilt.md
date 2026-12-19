@@ -146,9 +146,9 @@ Each `570f450509` must return `01` (the reply is 4 bytes, `01000000`, the same l
 
 **Notification** (4 bytes, the `0x46 0x09` read): byte 0 is `0f` (a reply starts with the status `01`); byte 1:
 - bits 0-3: current step code on the device;
-- bit 4: "enable next" (probably: the wand was turned far enough **(?)**);
+- bit 4: "enable next": the wand was turned far enough (confirmed on firmware 2.3, 2026-12-19);
 - bit 5: device left calibration ("exit"); the app then switches notifications off;
-- bit 6: direction error. When set and the page is not on step 1, the app disables Next and shows "Recalibrate your blind tilt: if you turn in the opposite direction the open/closed positions will not match". "Recalibrate" → `570f450501` + notifications again, back to step 1.
+- bit 6: direction error (confirmed on firmware 2.3, 2026-12-19: turning the wrong way made the wizard start again). When set and the page is not on step 1, the app disables Next and shows "Recalibrate your blind tilt: if you turn in the opposite direction the open/closed positions will not match". "Recalibrate" → `570f450501` + notifications again, back to step 1.
 
 **Cancel** (back + confirm): `570f450502`, `570e00`.
 
@@ -202,4 +202,6 @@ One move frame chosen by firmware (`0101` < 20, `05FF` from 20), one stop frame 
 
 Delay, device timers, light rules, constant brightness, chain commands.
 
-Still unproven **(?)**: that the calibration notification is the only 4-byte frame, mfr[8] bit 7 as "moving".
+2026-12-19 (issue #20): the full calibration wizard works on a Blind Tilt with firmware 2.3. The save replies are 4 bytes and start with `01`; bytes 1-3 differ per save and are not used.
+
+Still unproven **(?)**: mfr[8] bit 7 as "moving".
