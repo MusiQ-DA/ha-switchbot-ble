@@ -6,7 +6,8 @@ import { safeElement } from "../../base";
 import { formatDateTime, localizeList } from "../../localize";
 import { sharedStyles } from "../../styles";
 import type { Credential } from "../../types";
-import { KeypadPart, hhmm, localInput, minutes, randomCode } from "./keypad-base";
+import { KeypadPart, localInput, randomCode } from "./keypad-base";
+import { hhmm, minutes } from "../schedules/schedule-time";
 import "../sb-icon";
 
 const PASSCODE_TYPES = ["permanent", "time_limited", "one_time", "emergency", "periodic"];

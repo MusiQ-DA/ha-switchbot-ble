@@ -27,6 +27,7 @@ from typing import Any
 
 from ...core.device import code_of
 from ...core.errors import OperationError
+from ...schedules import DAY_MINUTES, shift_schedule
 from .keypad_base import SETTING, KeypadBase, parse_keypad
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,7 +49,6 @@ SCHEDULE_READ = "57004f"
 SCHEDULE_WRITE = "57004e"
 # the period index is one nibble of the frame; (?) the app's own limit is unknown
 MAX_PERIODS = 16
-DAY_MINUTES = 1440
 # Register 04 values of the Keypad's basic info; the app hides them for Vision.
 HIDDEN_BASIC_INFO = ("backlight_mode", "backlight_level", "sound_enabled")
 
@@ -72,18 +72,11 @@ def _period_frame(header: str, index: int) -> str:
     return f"{header}{index << 4 | 0x02:02x}"
 
 
-def _shift(period: dict[str, Any], start: int) -> dict[str, Any]:
-    """The period moved to ``start`` minutes from its old day: weekdays follow midnight."""
-    days = (start // DAY_MINUTES) % 7
-    return period | {"start": start % DAY_MINUTES,
-                     "days": sorted((d + days) % 7 for d in period["days"])}
-
-
 def schedule_to_local(periods: list[dict[str, Any]], offset: int) -> list[dict[str, Any]]:
     """Device periods (UTC start + duration) as local start / end; ``offset`` in minutes."""
     result = []
     for period in periods:
-        local = _shift(period, period["start"] + offset)
+        local = shift_schedule(period, period["start"] + offset)
         end = (local["start"] + local.pop("duration")) % DAY_MINUTES
         result.append(local | {"end": end})
     return result
@@ -94,8 +87,8 @@ def schedule_to_utc(periods: list[dict[str, Any]], offset: int) -> list[dict[str
     result = []
     for period in periods:
         duration = (period["end"] - period["start"]) % DAY_MINUTES or DAY_MINUTES
-        utc = _shift({k: period[k] for k in ("enabled", "days", "start")},
-                     period["start"] - offset)
+        utc = shift_schedule({k: period[k] for k in ("enabled", "days", "start")},
+                             period["start"] - offset)
         result.append(utc | {"duration": duration})
     return result
 

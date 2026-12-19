@@ -9,6 +9,7 @@ from homeassistant.const import STATE_ON, Platform
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .entity import (
+    BotModeEntity,
     DescribedEntity,
     SwitchbotSwitchedEntity,
     exception_handler,
@@ -85,6 +86,12 @@ class BotSwitch(SwitchbotSwitchedEntity, SwitchEntity, RestoreEntity):
     @override
     def extra_state_attributes(self) -> dict[str, Any]:
         return {**(super().extra_state_attributes or {}), "switch_mode": self._device.switch_mode()}
+
+
+class BotModeSwitch(BotModeEntity, BotSwitch):
+    """The Bot's switch control, also usable in Press Mode."""
+
+    bot_switch_mode = True
 
 
 async_setup_entry = platform_setup(Platform.SWITCH, DescribedSwitch)

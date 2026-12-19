@@ -642,15 +642,15 @@ def test_lock_history_names_the_keypad_credential() -> None:
 
 
 def test_schedule_uses_standard_time() -> None:
-    """The panel converts the schedule like the app: January's offset, no DST shift."""
+    """Schedules use January's offset even during summer."""
+    from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+    from custom_components.ha_switchbot_ble.sbble.schedules import schedule_offset
 
     for zone, offset in (("Europe/Warsaw", 60), ("America/New_York", -300), ("Asia/Kolkata", 330)):
-        with patch.object(panel_keypad.dt_util, "get_default_time_zone",
-                          return_value=ZoneInfo(zone)):
-            assert panel_keypad._schedule_offset() == offset
+        for month in (1, 7):
+            assert schedule_offset(datetime(2026, month, 1, tzinfo=ZoneInfo(zone))) == offset
 
 
 def test_biometric_rename() -> None:
@@ -732,3 +732,79 @@ def test_credentials_manager_choice() -> None:
         assert panel_keypad._manager(None, entry) == "app"
         with pytest.raises(ValueError):
             asyncio.run(panel_keypad.OPS["set_manager"](None, entry, None, {"manager": "x"}))
+
+
+@pytest.mark.parametrize(
+    ("mode", "control", "hidden", "expected"),
+    [
+        (None, False, "integration", None),
+        (None, True, None, "integration"),
+        (False, False, None, None),
+        (False, True, None, "integration"),
+        (True, False, "integration", "integration"),
+        (True, True, "integration", None),
+        (True, False, "user", "user"),
+    ],
+)
+def test_bot_control_visibility(mode, control, hidden, expected) -> None:
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.ha_switchbot_ble.entity import BotModeEntity
+
+    registry = MagicMock()
+    registry.async_get.return_value = SimpleNamespace(
+        hidden_by=er.RegistryEntryHider(hidden) if hidden else None
+    )
+    entity = SimpleNamespace(
+        hass=MagicMock(), entity_id="button.test",
+        bot_switch_mode=control, _device=SimpleNamespace(switch_mode=lambda: mode),
+    )
+    with patch.object(er, "async_get", return_value=registry):
+        BotModeEntity._update_mode_visibility(entity)
+    if expected == hidden:
+        registry.async_update_entity.assert_not_called()
+    else:
+        registry.async_update_entity.assert_called_once_with(
+            "button.test", hidden_by=er.RegistryEntryHider(expected) if expected else None
+        )
+
+
+def test_bot_catalog_preserves_switch_and_adds_press_button() -> None:
+    from homeassistant.const import Platform
+
+    from custom_components.ha_switchbot_ble.button import BotPressButton
+    from custom_components.ha_switchbot_ble.switch import BotModeSwitch
+
+    spec = BY_MODEL[M.BOT]
+    assert spec.items(Platform.SWITCH)[0].cls is BotModeSwitch
+    press = next(item for item in spec.items(Platform.BUTTON) if item.key == "press")
+    assert press.cls is BotPressButton
+    assert press.uid.format(key=press.key) == "-press"
+
+
+def test_bot_mode_select_uses_advertised_mode() -> None:
+    from homeassistant.const import Platform
+
+    select = next(item for item in BY_MODEL[M.BOT].items(Platform.SELECT)
+                  if item.key == "operating_mode")
+    assert select.dkey == "switchMode"
+    assert [select.value_fn(None, value) for value in (None, False, True)] == [
+        "press", "press", "switch"
+    ]
+
+
+@pytest.mark.parametrize("mode", [None, False, True])
+def test_bot_switch_still_operates_in_both_modes(mode) -> None:
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from custom_components.ha_switchbot_ble.switch import BotModeSwitch
+
+    device = SimpleNamespace(switch_mode=lambda: mode, turn_on=AsyncMock(), turn_off=AsyncMock())
+    entity = SimpleNamespace(_device=device, async_write_ha_state=MagicMock(), _attr_is_on=False)
+    asyncio.run(BotModeSwitch.async_turn_on(entity))
+    assert entity._attr_is_on is True
+    asyncio.run(BotModeSwitch.async_turn_off(entity))
+    assert entity._attr_is_on is False
+    device.turn_on.assert_awaited_once()
+    device.turn_off.assert_awaited_once()

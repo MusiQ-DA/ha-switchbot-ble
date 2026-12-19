@@ -50,8 +50,41 @@ class Bot(Device):
 
     async def read_basic_info(self) -> dict[str, Any]:
         reply = await self.read(BASIC_INFO, "reading basic info", 10)
-        return {"battery": reply[1], "firmware": reply[2] / 10.0,
-                "switchMode": bool(reply[9] & 0x10)}
+        return {
+            "battery": reply[1], "firmware": reply[2] / 10.0,
+            "switchMode": bool(reply[9] & 0x10),
+            "motor_strength": reply[3],
+            "reverse_direction": bool(reply[9] & 1),
+            "hold_duration": reply[10] if len(reply) > 10 else None,
+        }
+
+    async def set_operating_mode(self, mode: str) -> None:
+        if mode not in ("press", "switch"):
+            raise OperationError(f"Unknown Bot mode: {mode}")
+        settings = await self.read_basic_info()
+        inverse = settings["reverse_direction"]
+        strength = settings["motor_strength"]
+        flags = (0x10 if mode == "switch" else 0) | int(inverse)
+        await self.command("57090200", "clearing Bot timers", ok={0x01})
+        await self.command(f"5703{strength:02x}{flags:02x}", "setting Bot mode", ok={0x01})
+        self.merge({"switchMode": mode == "switch", "reverse_direction": inverse})
+        await self.update_quietly()
+
+    async def set_hold_duration(self, seconds: float) -> None:
+        if not 0 <= seconds <= 60 or int(seconds) != seconds:
+            raise OperationError("Bot hold time must be a whole number from 0 to 60")
+        await self.command(f"570f08{int(seconds):02x}", "setting Bot hold time", ok={0x01})
+        self.merge({"hold_duration": int(seconds)})
+        await self.update_quietly()
+
+    async def set_reverse_direction(self, enabled: bool) -> None:
+        reply = await self.read(BASIC_INFO, "reading basic info", 10)
+        if reply[9] & 0x30 not in (0, 0x10):
+            raise OperationError("Bot direction cannot be set in custom mode")
+        flags = (reply[9] & 0x30) | int(enabled)
+        await self.command(f"5703{reply[3]:02x}{flags:02x}", "setting Bot direction", ok={0x01})
+        self.merge({"reverse_direction": enabled})
+        await self.update_quietly()
 
     async def press(self) -> bool:
         return await self._operate(PRESS, None)

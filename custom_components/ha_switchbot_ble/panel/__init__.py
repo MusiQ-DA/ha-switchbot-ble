@@ -133,13 +133,13 @@ async def _digest(hass: HomeAssistant, name: str) -> str:
 
 async def async_setup_panel(hass: HomeAssistant) -> None:
     """Static files and websocket commands (once, at integration setup)."""
-    from . import covers, devices, keypad, locks, sensors
+    from . import covers, devices, keypad, locks, purifier, sensors
 
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent.parent / "frontend"), False)]
     )
     add_extra_js_url(hass, f"{STATIC_URL}/{ICONS}?v={await _digest(hass, ICONS)}")
-    for module in (devices, sensors, locks, covers, keypad):
+    for module in (devices, sensors, locks, covers, keypad, purifier):
         for command in module.COMMANDS:
             websocket_api.async_register_command(hass, command)
 

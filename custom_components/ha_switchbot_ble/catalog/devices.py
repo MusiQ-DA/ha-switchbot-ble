@@ -5,16 +5,30 @@ from __future__ import annotations
 from homeassistant.components.switch import SwitchDeviceClass
 from homeassistant.const import Platform
 
-from ..entity import SwitchDesc
+from ..button import BotPressButton
+from ..entity import ButtonDesc, SwitchDesc
 from ..sbble import Model as M
+from ..sbble.devices.buttons.bot import Bot
 from ..sbble.devices.plugs.plug_mini_eu import POWER_ON_STATES, PlugMiniEU
-from ..switch import BotSwitch, ChannelSwitch
+from ..switch import BotModeSwitch, BotSwitch, ChannelSwitch
 from ..vacuum import SwitchbotVacuumEntity
-from .base import ModelSpec, main, setting_select, setting_switch
+from .base import (
+    ModelSpec,
+    diag,
+    dynamic,
+    main,
+    setting_number,
+    setting_select,
+    setting_switch,
+)
 
 
 def _one(type_: str, model: M, platform: Platform, entity, **kw) -> ModelSpec:
     return ModelSpec(type_, model, (main(platform, entity),), **kw)
+
+
+async def _read_bot_settings(device: Bot, _first: bool) -> None:
+    await device.update()
 
 
 async def _read_plug_settings(device: PlugMiniEU, _first: bool) -> None:
@@ -24,10 +38,25 @@ async def _read_plug_settings(device: PlugMiniEU, _first: bool) -> None:
 BOT = main(Platform.SWITCH, BotSwitch)
 
 POWER = (
+    ModelSpec(
+        "bot",
+        M.BOT,
+        (
+            main(Platform.SWITCH, BotModeSwitch),
+            ButtonDesc(key="press", translation_key="press", add="always", cls=BotPressButton,
+                       press_fn=lambda d: d.press()),
+            setting_select("operating_mode", ("press", "switch"),
+                           lambda d, v: d.set_operating_mode(v),
+                           data_key="switchMode", value_fn=lambda _d, v: "switch" if v else "press"),
+            setting_number("hold_duration", 0, 60, lambda d, v: d.set_hold_duration(v)),
+            setting_switch("reverse_direction", lambda d, v: d.set_reverse_direction(v)),
+            *dynamic(diag("motor_strength", on=False)),
+        ),
+        refresh=_read_bot_settings,
+    ),
     *(
         _one(type_, model, Platform.SWITCH, BotSwitch)
         for type_, model in (
-            ("bot", M.BOT),
             ("relay_switch_1", M.RELAY_SWITCH_1),
             ("relay_switch_1pm", M.RELAY_SWITCH_1PM),
         )

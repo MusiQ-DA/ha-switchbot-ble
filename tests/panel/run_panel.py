@@ -1181,8 +1181,59 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await keypad_vision_demo(page, theme)
             await keypad_vision_pro_demo(page, theme)
 
+        async def purifier_demo(page, theme):
+            await open_device(page, "demo_purifier")
+            await tab(page, "purifier_schedule")
+            view = page.locator("#p sb-purifier-schedule")
+            rows = view.locator("[data-schedule]")
+            await rows.first.wait_for()
+            check(await rows.count() == 2, f"{theme}: purifier reads two actions", failures)
+            await view.locator('[data-act="purifier-read"]').click()
+            await page.wait_for_timeout(600)
+            check(await rows.count() == 2, f"{theme}: purifier reloads actions", failures)
+            await view.locator('[data-act="purifier-edit"]').first.click()
+            await view.locator('input[type="time"]').fill("09:15")
+            await view.locator('[data-day="6"]').click()
+            await view.locator('[data-act="purifier-action"]').select_option("on")
+            await view.locator('[data-act="purifier-mode"]').select_option("1")
+            await view.locator('[data-act="purifier-speed"]').fill("25")
+            await view.locator('[data-act="purifier-speed"]').blur()
+            await view.locator('[data-act="purifier-save"]').click()
+            await view.locator('[data-schedule="0"] [data-act="purifier-edit"]').wait_for()
+            check("09:15" in await rows.first.inner_text() and "25%" in await rows.first.inner_text(),
+                  f"{theme}: purifier saves time and speed", failures)
+            await view.locator('[data-act="purifier-edit"]').last.click()
+            check(await view.locator('[data-act="purifier-save"]').is_disabled(),
+                  f"{theme}: unknown repeat requires weekdays", failures)
+            await view.locator('[data-day="0"]').click()
+            check(await view.locator('[data-act="purifier-save"]').is_enabled(),
+                  f"{theme}: selected weekday permits replacement", failures)
+            await view.locator('[data-act="purifier-cancel"]').click()
+            check(await rows.count() == 2, f"{theme}: purifier cancels edit", failures)
+            await view.locator('[data-act="purifier-add"]').click()
+            await view.locator('input[type="time"]').fill("12:34")
+            await view.locator('[data-act="purifier-action"]').select_option("off")
+            await view.locator('[data-act="purifier-save"]').click()
+            await view.locator('[data-schedule="2"] [data-act="purifier-edit"]').wait_for()
+            check(await rows.count() == 3 and "12:34" in await rows.last.inner_text(),
+                  f"{theme}: purifier creates action", failures)
+            await view.locator('[data-act="purifier-read"]').click()
+            await page.wait_for_timeout(600)
+            check(await rows.count() == 3, f"{theme}: purifier reloads created action", failures)
+            await view.locator('[data-act="purifier-delete"]').nth(1).click()
+            await view.locator('[data-schedule="2"]').wait_for(state="detached")
+            check(await rows.count() == 2 and "12:34" in await rows.last.inner_text(),
+                  f"{theme}: purifier deletes middle action", failures)
+            await view.locator('[data-act="purifier-delete"]').last.click()
+            await view.locator('[data-schedule="1"]').wait_for(state="detached")
+            check(await rows.count() == 1, f"{theme}: purifier deletes final removable action", failures)
+            check(await view.locator('[data-act="purifier-delete"]').is_disabled(),
+                  f"{theme}: purifier protects final action", failures)
+            await shot(page, f"55_{theme}_purifier_schedule")
+            await back(page)
+
         sections = {"keypad_vision": keypad_vision_demos, "lights": light_demos,
-                    "locks": lock_wizards, "covers": cover_wizards}
+                    "locks": lock_wizards, "covers": cover_wizards, "purifier": purifier_demo}
         if only:
             for theme, dark, width in (("light", False, 900), ("dark", True, 390)):
                 p = await page_for(dark=dark, width=width)
@@ -1443,6 +1494,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await lock_wizards(p, "light")
         await cover_wizards(p, "light")
         await keypad_vision_demos(p, "light")
+        await purifier_demo(p, "light")
         await p.locator("#p .demo-toggle").click()
         await p.wait_for_timeout(300)
 
@@ -1461,6 +1513,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await cover_wizards(p, "dark")
         await shot(p, "32_dark_narrow_cover_list")
         await keypad_vision_demos(p, "dark")
+        await purifier_demo(p, "dark")
         await p.locator("#p .demo-toggle").click()
         p = await page_for(lang="en")
         await open_device(p, "e2")

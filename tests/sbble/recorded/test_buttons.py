@@ -44,7 +44,13 @@ BASIC = bytes.fromhex("01 5a 45 32 00 00 00 00 03 11 0a 00 01")
 def test_bot_basic_info(reply: bytes) -> None:
     bot = Bot(BLE)
     bot.request = AsyncMock(return_value=reply)
-    check(_run_async(bot.read_basic_info()))
+    result = _run_async(bot.read_basic_info())
+    if reply == BASIC:
+        assert result[1]["switchMode"] is True
+        assert result[1]["motor_strength"] == 50
+        assert result[1]["reverse_direction"] is True
+        assert result[1]["hold_duration"] == 10
+    check(result)
 
 
 @pytest.mark.parametrize("reply", [BASIC, b"\x07"])
@@ -75,3 +81,87 @@ def test_bot_password_frame() -> None:
     frame = bot._conn.exchange.await_args.args[0].hex()
     assert frame.startswith("5711") and frame.endswith("00")
     check(frame)
+
+
+@pytest.mark.parametrize("strength", [50, 100, 155])
+@pytest.mark.parametrize(
+    ("mode", "reverse", "flags"),
+    [("press", False, 0x00), ("press", True, 0x01),
+     ("switch", False, 0x10), ("switch", True, 0x11)],
+)
+def test_bot_set_mode_preserves_strength_and_reverse(
+    mode: str, reverse: bool, flags: int, strength: int
+) -> None:
+    bot = Bot(BLE)
+    reply = bytes.fromhex(f"01 5a 45 {strength:02x} 00 00 00 00 00 {0x10 | int(reverse):02x} 07")
+    bot.request = AsyncMock(side_effect=[reply, b"\x01", b"\x01"])
+    bot.update_quietly = AsyncMock()
+    asyncio.run(bot.set_operating_mode(mode))
+    assert sent(bot.request) == ["5702", "57090200", f"5703{strength:02x}{flags:02x}"]
+    assert bot.data["switchMode"] is (mode == "switch")
+    assert bot.data["reverse_direction"] is reverse
+
+
+@pytest.mark.parametrize("seconds", [0, 3, 7, 16, 60])
+def test_bot_set_hold_time(seconds: int) -> None:
+    bot = Bot(BLE)
+    bot.request = AsyncMock(return_value=b"\x01")
+    bot.update_quietly = AsyncMock()
+    asyncio.run(bot.set_hold_duration(seconds))
+    assert sent(bot.request) == [f"570f08{seconds:02x}"]
+    assert bot.data["hold_duration"] == seconds
+
+
+@pytest.mark.parametrize("mode", [0x00, 0x10])
+@pytest.mark.parametrize("enabled", [False, True])
+def test_bot_set_reverse_direction(mode: int, enabled: bool) -> None:
+    bot = Bot(BLE)
+    reply = bytes.fromhex(f"01 5a 45 64 00 00 00 00 03 {mode | int(not enabled):02x} 00")
+    bot.request = AsyncMock(side_effect=[reply, b"\x01"])
+    bot.update_quietly = AsyncMock()
+    asyncio.run(bot.set_reverse_direction(enabled))
+    assert sent(bot.request) == ["5702", f"570364{mode | int(enabled):02x}"]
+    assert bot.data["reverse_direction"] is enabled
+
+
+def test_bot_failed_reverse_write_keeps_previous_setting() -> None:
+    from custom_components.ha_switchbot_ble.sbble import OperationError
+
+    bot = Bot(BLE)
+    bot.data = {"reverse_direction": False}
+    bot.request = AsyncMock(side_effect=[BASIC, b"\x02"])
+    with pytest.raises(OperationError):
+        asyncio.run(bot.set_reverse_direction(True))
+    assert bot.data["reverse_direction"] is False
+
+
+@pytest.mark.parametrize("seconds", [-1, 61, 1.5, 256])
+def test_bot_rejects_invalid_hold_time(seconds: float) -> None:
+    from custom_components.ha_switchbot_ble.sbble import OperationError
+
+    bot = Bot(BLE)
+    bot.request = AsyncMock()
+    with pytest.raises(OperationError):
+        asyncio.run(bot.set_hold_duration(seconds))
+    bot.request.assert_not_awaited()
+
+
+def test_bot_failed_write_keeps_previous_setting() -> None:
+    from custom_components.ha_switchbot_ble.sbble import OperationError
+
+    bot = Bot(BLE)
+    bot.data = {"hold_duration": 3}
+    bot.request = AsyncMock(return_value=b"\x02")
+    with pytest.raises(OperationError):
+        asyncio.run(bot.set_hold_duration(7))
+    assert bot.data["hold_duration"] == 3
+
+
+def test_bot_mode_change_stops_when_timer_clear_fails() -> None:
+    from custom_components.ha_switchbot_ble.sbble import OperationError
+
+    bot = Bot(BLE)
+    bot.request = AsyncMock(side_effect=[BASIC, b"\x02"])
+    with pytest.raises(OperationError):
+        asyncio.run(bot.set_operating_mode("press"))
+    assert sent(bot.request) == ["5702", "57090200"]

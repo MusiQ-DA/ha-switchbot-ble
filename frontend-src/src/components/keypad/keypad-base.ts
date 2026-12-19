@@ -40,10 +40,3 @@ export function randomCode(len = 6): string {
   crypto.getRandomValues(a);
   return Array.from(a, (x) => x % 10).join("");
 }
-
-export const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-
-export const minutes = (v: string) => {
-  const [h, mm] = (v || "0:0").split(":").map(Number);
-  return h * 60 + mm;
-};
