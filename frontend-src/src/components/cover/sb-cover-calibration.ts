@@ -187,7 +187,7 @@ export class SbCoverCalibration extends SbCalibrationBase<CoverStatus> implement
   private async _fail(err: unknown) {
     this._busy = undefined;
     this.dropWaiters();
-    this._error = errorMessage(err);
+    this._error = errorMessage(err) || this.t("cover.err_command");
     this._retry = err instanceof CoverError && err.recover === "retry";
     if (!this._retry && this._started) await this.act("abort").catch(() => undefined);
   }

@@ -34,6 +34,7 @@ RX_UUID = UUID("cba20003-224d-11e6-9fb8-0002a5d5c51b")  # device notifies
 
 DISCONNECT_DELAY = 8.5
 REPLY_TIMEOUT = 5.0
+NOTIFICATION = 0x0F  # first byte of an unsolicited frame; replies start with a status
 DBUS_BACKOFF = 0.25
 
 # errors after which the connection is dropped and the command retried
@@ -131,7 +132,10 @@ class Connection:
 
     def _on_notification(self, _char: object, data: bytearray) -> None:
         payload = bytes(data)
-        if self._reply is not None and not self._reply.done():
+        # notifications start with 0f, replies with a status: a notification can arrive while
+        # a request waits (2026-12-19, issue #20: Blind Tilt calibration between save and reply)
+        waiting = self._reply is not None and not self._reply.done()
+        if waiting and (not payload or payload[0] != NOTIFICATION):
             if self._hook is None or not self._hook(payload):
                 self._reply.set_result(payload)
             return

@@ -24,8 +24,8 @@ the device records four points in this order: ``570f450509 01`` closed down,
 the calibration notifications ``570e01000affff460900``; always end with
 ``570f450502`` and ``570e00``. Notification byte 1: bits 0-3 device step,
 bit 4 "turned far enough" (Next allowed), bit 5 left calibration, bit 6
-turned the wrong way. That the notification is the only 4-byte frame is
-assumed (?).
+turned the wrong way. Notifications start with ``0f``; the reply to a saved
+point is 4 bytes as well but starts with the status (``01000000``).
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...core.advertisement import device
+from ...core.connection import NOTIFICATION
 from ...core.const import Model
 from ...core.device import OK, REFUSED
 from ...core.errors import OperationError
@@ -116,6 +117,10 @@ class BlindTilt(CoverBase):
         finally:
             if step == "exit":
                 self._calibrating = False
+        if step == "save":
+            # 2026-12-19 (#20): a notification during the save still allows Next for the saved
+            # point; the device allows it again for the following one
+            self.merge({"calibration_next": False})
 
     async def calibration_abort(self) -> None:
         await super().calibration_abort()
@@ -126,7 +131,9 @@ class BlindTilt(CoverBase):
         self.merge(await self.read_motion_state())
 
     def _on_notification(self, payload: bytes) -> bool:
-        if not self._calibrating or len(payload) != 4:
+        # 2026-12-19 (issue #20, firmware 2.3): a notification (0f1000d5) can arrive while a
+        # save waits for its reply (01000000); only the first byte tells them apart
+        if not self._calibrating or len(payload) != 4 or payload[0] != NOTIFICATION:
             return False
         self.merge(parse_calibration_notification(payload))
         self._conn.keep_alive()

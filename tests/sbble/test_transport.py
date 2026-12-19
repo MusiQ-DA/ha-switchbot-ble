@@ -122,6 +122,25 @@ def test_lock_notification_is_not_taken_as_reply() -> None:
     asyncio.run(run())
 
 
+def test_notification_while_waiting_is_not_the_reply() -> None:
+    """A frame starting with 0f is a notification even while a request waits (#20)."""
+    holder: list[FakeClient] = []
+
+    def thermo(frame: bytes) -> bytes:
+        holder[0].push(bytes.fromhex("0f 10 00 d5"))  # arrives before the reply
+        return bytes.fromhex("01 81 03 05")
+
+    async def run() -> None:
+        device = IndoorOutdoorThermoHygrometer(BLE)  # no notification hook
+        client = FakeClient(thermo, False)
+        holder.append(client)
+        with _connect([client]):
+            calibration = await device.get_calibration()
+        assert calibration.as_dict() == {"temperature": 1.5, "humidity": -3}
+        await device.disconnect()
+    asyncio.run(run())
+
+
 def test_plain_device_calibration() -> None:
     def thermo(frame: bytes) -> bytes:
         if frame == bytes.fromhex("570f37"):
@@ -297,9 +316,12 @@ def test_blind_tilt_calibration_notifications_and_exit() -> None:
     def respond(plain: bytes) -> bytes:
         seen.append(plain.hex())
         if plain.hex() == "570f450509" "01":
-            # the user turned the wand far enough: the device notifies (not a reply)
-            holder[0].push(bytes.fromhex("01 11 00 00"))
+            # 2026-12-19 (#20): a notification came before the reply, of the same length
+            holder[0].push(bytes.fromhex("0f 10 00 d5"))
+            return bytes.fromhex("01 00 00 00")
         if plain.hex() == "570f460100":
+            # the user turned the wand far enough: the device notifies (not a reply)
+            holder[0].push(bytes.fromhex("0f 11 00 00"))
             return bytes.fromhex("01 00 00 00 00 00 0a 00")
         return b"\x01"
 
@@ -310,8 +332,9 @@ def test_blind_tilt_calibration_notifications_and_exit() -> None:
         with _connect([client]):
             await device.calibration_command("start")
             assert device.data["calibration_next"] is False
+            device.merge({"calibration_next": True})
             await device.calibration_command("save", 1)
-            await asyncio.sleep(0)
+            assert device.data["calibration_next"] is False
             await device.calibration_poll()
             assert device.data["calibration_next"] is True and device.data["calibration_step"] == 1
             assert device.data["tilt"] == 10
