@@ -330,12 +330,15 @@ function sensorsDemo() {
   const l = "demo-leak";
   entity("binary_sensor.leak_demo_alarm", l, ["Alarm", "Alarm"], "off", PROBLEM);
   entity("binary_sensor.leak_demo_buzzer", l, ["Buzzer", "Brzęczyk"], "off", { device_class: "sound" });
-  entity("sensor.leak_demo_alarm_mode", l, ["Alarm mode", "Tryb alarmu"], "leak", { device_class: "enum", options: ["leak", "dry"] }, null,
+  entity("select.leak_demo_alarm_mode", l, ["Alarm mode", "Tryb alarmu"], "leak", { options: ["leak", "dry"] }, null,
     { leak: ["Leak alert", "Alarm zalania"], dry: ["Dry alert", "Alarm suchości"] });
-  entity("sensor.leak_demo_volume", l, ["Alarm volume", "Głośność alarmu"], "low", { device_class: "enum", options: ["quiet", "low", "medium", "high"] },
-    "diagnostic", { quiet: ["Quiet", "Cichy"], low: ["Low", "Niska"], medium: ["Medium", "Średnia"], high: ["High", "Wysoka"] });
-  entity("sensor.leak_demo_duration", l, ["Alarm duration", "Czas trwania alarmu"], "60", { device_class: "duration", unit_of_measurement: "s" }, "diagnostic");
-  entity("sensor.leak_demo_interval", l, ["Alarm interval", "Odstęp alarmów"], "5", { device_class: "duration", unit_of_measurement: "min" }, "diagnostic");
+  entity("button.leak_demo_mute", l, ["Mute alarm", "Wycisz alarm"], "unknown");
+  entity("select.leak_demo_volume", l, ["Alarm volume", "Głośność alarmu"], "low", { options: ["quiet", "low", "medium", "high"] },
+    "config", { quiet: ["Quiet", "Cichy"], low: ["Low", "Niska"], medium: ["Medium", "Średnia"], high: ["High", "Wysoka"] });
+  entity("number.leak_demo_duration", l, ["Alarm duration", "Czas trwania alarmu"], "60",
+    { min: 1, max: 180, step: 1, mode: "slider", unit_of_measurement: "s", device_class: "duration" }, "config");
+  entity("number.leak_demo_interval", l, ["Alarm interval", "Odstęp alarmów"], "5",
+    { min: 0, max: 60, step: 1, mode: "slider", unit_of_measurement: "min", device_class: "duration" }, "config");
   entity("binary_sensor.leak_demo_wifi", l, ["Wi-Fi fault", "Błąd Wi-Fi"], "off", PROBLEM, "diagnostic");
   // radiator thermostat
   const t = "demo-trv";

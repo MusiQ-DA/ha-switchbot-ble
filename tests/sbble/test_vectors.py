@@ -141,7 +141,10 @@ from custom_components.ha_switchbot_ble.sbble.devices.sensors.contact_sensor imp
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.indoor_outdoor_thermo_hygrometer import (
     IndoorOutdoorThermoHygrometer,
 )
-from custom_components.ha_switchbot_ble.sbble.devices.sensors.leak_detector import parse_leak
+from custom_components.ha_switchbot_ble.sbble.devices.sensors.leak_detector import (
+    LeakDetector,
+    parse_leak,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.motion_sensor import parse_motion
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.presence_sensor import (
     parse_presence,
@@ -1169,6 +1172,69 @@ def test_leak_dry_alert_mode() -> None:
 def test_leak_short_advert() -> None:
     data = parse_leak(None, MAC + bytes([1, 50, 0x40]))
     assert data["leak"] is True and "alarm_duration" not in data
+
+
+# Frames a user confirmed on a Water Leak Detector V1.5 (2026-12-19): each write
+# shows up in the read-back, the app and the device.
+@pytest.mark.parametrize(("method", "value", "frame", "key"), [
+    ("set_alarm_mode", "leak", "570f600101ffffff", "alarm_mode"),
+    ("set_alarm_mode", "dry", "570f600100ffffff", "alarm_mode"),
+    ("set_alarm_volume", "medium", "570f6001ff02ffff", "alarm_volume"),
+    ("set_alarm_duration", 61, "570f6001ffff3dff", "alarm_duration"),
+    ("set_alarm_interval", 6, "570f6001ffffff06", "alarm_interval"),
+])
+def test_leak_settings_write(method: str, value: Any, frame: str, key: str) -> None:
+    device = LeakDetector(BLE)
+    device.request = AsyncMock(return_value=bytes.fromhex("01"))
+    asyncio.run(getattr(device, method)(value))
+    assert device.request.call_args.args[0] == frame
+    assert device.data[key] == value
+
+
+def test_leak_quiet_volume_and_mute_stop_the_buzzer() -> None:
+    device = LeakDetector(BLE)
+    device.request = AsyncMock(return_value=b"\x01")
+    device.merge({"buzzer_ringing": True})
+    asyncio.run(device.set_alarm_volume("quiet"))
+    assert device.request.call_args.args[0] == "570f6001ff00ffff"
+    assert device.data["buzzer_ringing"] is False
+    device.merge({"buzzer_ringing": True})
+    asyncio.run(device.mute())
+    assert device.request.call_args == (("570f6002",), {"retry": 0})
+    assert device.data["buzzer_ringing"] is False
+
+
+def test_leak_read_settings() -> None:
+    device = LeakDetector(BLE)
+    # battery 87, leak mode, medium, 61 s, 6 min, dry, last alarm
+    device.request = AsyncMock(return_value=bytes.fromhex("015701023d06006553f100"))
+    asyncio.run(device.read_settings())
+    assert device.request.call_args.args[0] == "570f6101"
+    assert {k: device.data[k] for k in ("battery", "alarm_mode", "alarm_volume",
+                                         "alarm_duration", "alarm_interval")} == {
+        "battery": 87, "alarm_mode": "leak", "alarm_volume": "medium",
+        "alarm_duration": 61, "alarm_interval": 6,
+    }
+
+
+@pytest.mark.parametrize("reply", ["05", "0157050200050000"])
+def test_leak_read_settings_rejects_bad_reply(reply: str) -> None:
+    device = LeakDetector(BLE)
+    device.request = AsyncMock(return_value=bytes.fromhex(reply))
+    with pytest.raises(OperationError):
+        asyncio.run(device.read_settings())
+    assert "alarm_mode" not in device.data
+
+
+@pytest.mark.parametrize(("method", "value"), [
+    ("set_alarm_duration", 0), ("set_alarm_duration", 181), ("set_alarm_interval", 61),
+])
+def test_leak_settings_out_of_range(method: str, value: int) -> None:
+    device = LeakDetector(BLE)
+    device.request = AsyncMock(return_value=b"\x01")
+    with pytest.raises(ValueError):
+        asyncio.run(getattr(device, method)(value))
+    device.request.assert_not_called()
 
 
 def test_contact() -> None:

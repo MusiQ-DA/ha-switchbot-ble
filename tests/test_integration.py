@@ -469,6 +469,22 @@ def test_vision_catalog_extends_the_keypad() -> None:
         assert refresh.uid.format(key=refresh.key, channel=None).endswith("-refresh_settings")
 
 
+def test_leak_detector_settings_catalog() -> None:
+    """Issue #21: the alarm settings are writable; state still comes from advertisements."""
+    from homeassistant.const import Platform
+
+    from custom_components.ha_switchbot_ble.catalog import needs_connection
+
+    spec = BY_MODEL[M.LEAK]
+    assert spec.passive and not needs_connection(M.LEAK)
+    assert {i.key for i in spec.items(Platform.SELECT)} == {"alarm_mode", "alarm_volume"}
+    assert {i.key for i in spec.items(Platform.NUMBER)} == {"alarm_duration", "alarm_interval"}
+    assert {i.key for i in spec.items(Platform.BUTTON)} == {"mute_alarm", "refresh_settings"}
+    # one setting, one entity: the read-only sensors of 1.1.x are gone
+    assert not {"alarm_mode", "alarm_volume", "alarm_duration", "alarm_interval"} & {
+        i.key for i in spec.items(Platform.SENSOR)}
+
+
 def test_vision_history_follows_the_event_counter(tmp_path: Path) -> None:
     """mfr[6] changes -> one read -> one published state per record (PR #9)."""
     import asyncio
