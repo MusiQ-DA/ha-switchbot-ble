@@ -11,3 +11,4 @@ from .air_purifier_base import AirPurifierBase
 class AirPurifierUS(AirPurifierBase):
     model = Model.AIR_PURIFIER_US
     pm25 = True
+    schedule_supported = True

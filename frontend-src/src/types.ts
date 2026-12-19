@@ -55,6 +55,7 @@ export interface DeviceFeatures {
   cover_calibration?: boolean;
   /** Keypad Vision: recognition schedule ("Custom" trigger) */
   recognition_schedule?: boolean;
+  purifier_schedule?: boolean;
   /** Keypad Vision: fingerprints, faces, palm veins enrolled from the panel */
   biometrics?: boolean;
   /** Night Latch setting of an EU lock when known (true / false); unknown: the wizard asks */
@@ -244,4 +245,13 @@ export interface HistoryRecord {
   credential_id?: number | null;
   credential_name?: string;
   unknown_credential?: boolean;
+}
+
+export interface PurifierSchedule {
+  enabled: boolean;
+  days: number[];
+  start: number;
+  power: boolean;
+  mode: number;
+  speed: number;
 }

@@ -26,6 +26,7 @@ import type {
   HistoryRecord,
   KeypadPayload,
   SchedulePeriod,
+  PurifierSchedule,
   SensorPayload,
   SwitchbotDevice,
 } from "../types";
@@ -115,7 +116,7 @@ const DEVICES: SwitchbotDevice[] = [
   ).map(([id, name, type, kind], i) =>
     device({
       entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`,
-      address: `DE:MO:00:00:01:${String(i).padStart(2, "0")}`, available: true, kind, features: FEATURES,
+      address: `DE:MO:00:00:01:${String(i).padStart(2, "0")}`, available: true, kind, features: id === "purifier" ? { ...FEATURES, purifier_schedule: true } : FEATURES,
     }, type),
   ),
   ...COVER_DEVICES,
@@ -133,6 +134,11 @@ const DEVICES: SwitchbotDevice[] = [
     entry_id: "demo_co2", device_id: "demo-co2", name: "Meter Pro CO2 (demo)",
     address: "DE:MO:00:00:00:06", available: true, kind: "sensor", features: { ...FEATURES, correction: true },
   }, "meter_pro_co2"),
+];
+
+const purifierSchedules: PurifierSchedule[] = [
+  { enabled: true, days: [0, 1, 2, 3, 4], start: 480, power: true, mode: 2, speed: 0 },
+  { enabled: false, days: [], start: 703, power: true, mode: 1, speed: 0 },
 ];
 
 const OFFSET_LIMITS: Record<string, [number, number]> = { temperature: [-10, 10], humidity: [-20, 20], co2: [-500, 500] };
@@ -946,6 +952,25 @@ export function demoHass(real: HomeAssistant): HomeAssistant {
       case `${WS}/calibration/action`:
         await delay(250);
         return demoLockAction(msg as any);
+      case `${WS}/purifier/schedules`:
+        await delay(250);
+        if (msg.delete) {
+          if (purifierSchedules.length <= 1 || JSON.stringify(purifierSchedules) !== JSON.stringify(msg.delete.expected)
+              || !purifierSchedules[msg.delete.index]) throw new Error("Schedules changed");
+          const last = purifierSchedules.pop()!;
+          if (msg.delete.index < purifierSchedules.length) purifierSchedules[msg.delete.index] = last;
+        } else if (msg.create) {
+          if (purifierSchedules.length >= 5 || JSON.stringify(purifierSchedules) !== JSON.stringify(msg.create.expected)) {
+            throw new Error("Schedules changed or limit reached");
+          }
+          purifierSchedules.push(structuredClone(msg.create.schedule));
+        } else if (msg.update) {
+          if (JSON.stringify(purifierSchedules[msg.update.index]) !== JSON.stringify(msg.update.expected)) {
+            throw new Error("Schedule changed");
+          }
+          purifierSchedules[msg.update.index] = structuredClone(msg.update.schedule);
+        }
+        return structuredClone(purifierSchedules);
       case `${WS}/keypad/op`: {
         await delay(msg.op === "nfc_status" || msg.op === "rename" ? 50 : 450);
         const sim = KEYPADS[msg.entry_id] ?? kp;

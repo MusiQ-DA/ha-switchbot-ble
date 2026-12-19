@@ -17,6 +17,7 @@ from . import WS, loaded_entries
 from .covers import is_calibratable_cover
 from .keypad import has_biometrics, is_keypad, supports_schedule
 from .locks import has_auto_calibration, is_calibratable_lock, supports_half_lock
+from .purifier import supports_schedule as supports_purifier_schedule
 from .sensors import has_correction, supports_device_calibration
 
 OFFSET_LIMITS = {k: [lo, hi] for k, (lo, hi, _) in OFFSET_KEYS.items()}
@@ -68,6 +69,7 @@ def _device(entry: ConfigEntry, devices: dr.DeviceRegistry) -> dict[str, Any]:
             "auto_calibration": has_auto_calibration(entry),
             "keypad": kind == "keypad",
             "recognition_schedule": supports_schedule(entry),
+            "purifier_schedule": supports_purifier_schedule(entry),
             "biometrics": has_biometrics(entry),
             "cover_calibration": is_calibratable_cover(entry),
         },

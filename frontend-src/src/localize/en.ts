@@ -1,5 +1,31 @@
 export const en = {
   title: "SwitchBot",
+  purifier_schedule: {
+    title: "Timed actions",
+    explain: "Create, edit or remove actions stored on the purifier. Times use standard time.",
+    delete: "Delete action",
+    confirm_delete: "Delete the action at {time}? The last action may move into its place.",
+    add: "Add action",
+    edit: "Edit existing action",
+    time: "Time",
+    action: "Action",
+    mode: "Mode",
+    speed: "Speed (%)",
+    final_slot: "Remove the final action in the SwitchBot app.",
+    deleted: "Schedule deleted.",
+    saved: "Schedule saved.",
+    empty: "No timed actions.",
+    on: "Turn on",
+    off: "Turn off",
+    disabled: "Disabled",
+    manual: "Manual",
+    auto: "Auto",
+    sleep: "Sleep",
+    pet: "Pet",
+    unknown: "Unknown mode",
+    unknown_repeat: "Unknown repeat",
+    choose_days: "Choose weekdays to replace the unknown repeat before saving.",
+  },
   common: {
     back: "Back",
     save: "Save",
@@ -46,6 +72,7 @@ export const en = {
     passcodes: "Passcodes",
     cards: "NFC cards",
     biometrics: "Biometrics",
+    purifier_schedule: "Timed actions",
     schedule: "Schedule",
   },
   overview: {
@@ -720,3 +747,9 @@ export const en = {
 };
 
 export type Strings = typeof en;
+
+// Missing translations fall back to English.
+type PartialTranslation<T> = T extends string | readonly string[]
+  ? T
+  : { [K in keyof T]?: PartialTranslation<T[K]> };
+export type Translations = PartialTranslation<Strings>;

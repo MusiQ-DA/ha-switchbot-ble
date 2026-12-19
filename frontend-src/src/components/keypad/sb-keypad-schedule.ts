@@ -3,10 +3,10 @@ import { state } from "lit/decorators.js";
 import { mdiDeleteOutline, mdiPlus, mdiRefresh } from "@mdi/js";
 
 import { safeElement } from "../../base";
-import { localizeList } from "../../localize";
 import { sharedStyles } from "../../styles";
 import type { SchedulePeriod } from "../../types";
-import { KeypadPart, hhmm, minutes } from "./keypad-base";
+import { KeypadPart } from "./keypad-base";
+import { scheduleStyles, timeInput, weekdayButtons } from "../schedules/schedule-time";
 import "../sb-icon";
 import "../sb-switch";
 
@@ -93,26 +93,19 @@ export class SbKeypadSchedule extends KeypadPart {
   }
 
   private _row(p: SchedulePeriod, i: number) {
-    const names = localizeList(this.hass, "keypad.weekdays");
     const once = p.days.length === 0;
     return html`<div class="item period" data-period=${i}>
       <sb-switch .checked=${p.enabled} label=${this.t("keypad.schedule.enabled")} data-act="period-enabled"
         @change=${(e: CustomEvent<{ checked: boolean }>) => this._edit(i, { enabled: e.detail.checked })}></sb-switch>
       <div class="text">
         <div class="row times">
-          <input type="time" aria-label=${this.t("keypad.schedule.from")} .value=${hhmm(p.start)}
-            @change=${(e: Event) => this._edit(i, { start: minutes((e.target as HTMLInputElement).value) })} />
+          ${timeInput(p.start, this.t("keypad.schedule.from"), (start) => this._edit(i, { start }))}
           –
-          <input type="time" aria-label=${this.t("keypad.schedule.to")} .value=${hhmm(p.end)}
-            @change=${(e: Event) => this._edit(i, { end: minutes((e.target as HTMLInputElement).value) })} />
+          ${timeInput(p.end, this.t("keypad.schedule.to"), (end) => this._edit(i, { end }))}
           ${p.end <= p.start ? html`<span class="supporting">${this.t("keypad.schedule.next_day")}</span>` : nothing}
         </div>
         <div class="row days">
-          ${names.map(
-            (d, day) => html`<button class="chip ${p.days.includes(day) ? "on" : ""}" data-day=${day}
-              aria-pressed=${p.days.includes(day)}
-              @click=${() => this._edit(i, { days: p.days.includes(day) ? p.days.filter((x) => x !== day) : [...p.days, day].sort() })}>${d}</button>`,
-          )}
+          ${weekdayButtons(this.hass, p.days, (days) => this._edit(i, { days }))}
           <span class="supporting">${once ? this.t("keypad.schedule.once") : nothing}</span>
         </div>
       </div>
@@ -123,6 +116,7 @@ export class SbKeypadSchedule extends KeypadPart {
 
   static override styles = [
     sharedStyles,
+    scheduleStyles,
     css`
       .intro {
         display: flex;
@@ -148,27 +142,6 @@ export class SbKeypadSchedule extends KeypadPart {
         display: flex;
         flex-direction: column;
         gap: 8px;
-      }
-      .row {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
-      .chip {
-        border: 1px solid var(--divider-color);
-        background: none;
-        color: var(--primary-text-color);
-        border-radius: 16px;
-        padding: 4px 10px;
-        font: inherit;
-        font-size: 13px;
-        cursor: pointer;
-      }
-      .chip.on {
-        background: color-mix(in srgb, var(--primary-color) 18%, transparent);
-        border-color: var(--primary-color);
-        color: var(--primary-color);
       }
       .icon-btn {
         color: var(--secondary-text-color);

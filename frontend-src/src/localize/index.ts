@@ -1,8 +1,8 @@
 import type { HomeAssistant } from "../types";
-import { en, type Strings } from "./en";
+import { en, type Strings, type Translations } from "./en";
 import { pl } from "./pl";
 
-const LANGUAGES: Record<string, Strings> = { en, pl };
+const LANGUAGES: Record<string, Translations> = { en, pl };
 
 /** Dotted key paths of the string tree, e.g. "lock.modes" or "common.save". */
 type Leaves<T, P extends string = ""> = {

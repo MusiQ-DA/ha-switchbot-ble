@@ -104,6 +104,7 @@ class AirPurifierBase(Operated, EncryptedDevice):
     parse = staticmethod(parse_purifier)
     pm25: ClassVar[bool] = False  # US models measure PM2.5
     wireless_charging: ClassVar[bool] = False  # table models
+    schedule_supported: ClassVar[bool] = False
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -218,6 +219,81 @@ class AirPurifierBase(Operated, EncryptedDevice):
     async def open_light_sensitive_switch(self) -> None:
         """The light follows the ambient light sensor."""
         await self.operate(f"{HEAD}0702", "light sensor on")
+
+    # --- schedules -------------------------------------------------------------------
+
+    async def read_schedules(self) -> list[dict[str, Any]]:
+        """Read the timed actions, in UTC minutes and weekdays."""
+        if not self.schedule_supported:
+            raise OperationError(f"{self.name}: schedules are not supported")
+        status = await self.command(READ_STATUS, "reading the status", ok={1}, min_length=16)
+        schedules = []
+        for index in range(status[4] >> 4):
+            reply = await self.command(f"5708{index << 4 | 5:02x}", "reading a schedule",
+                                       ok={1}, min_length=8)
+            schedules.append({
+                "enabled": bool(reply[1] & 0x80),
+                "days": [] if reply[2] & 0x80 else [d for d in range(7) if reply[2] >> ((d + 1) % 7) & 1],
+                "start": reply[3] * 60 + reply[4],
+                "power": bool(reply[5]), "mode": reply[6], "speed": reply[7],
+            })
+        self.merge({"schedules": schedules})
+        return schedules
+
+    async def update_schedule(self, index: int, expected: dict[str, Any],
+                              item: dict[str, Any]) -> list[dict[str, Any]]:
+        """Update one existing slot without replacing the other schedules."""
+        current = await self.read_schedules()
+        if not 0 <= index < len(current) or current[index] != expected:
+            raise OperationError(f"{self.name}: schedule changed, reload before editing")
+        frame = self._schedule_frame(index, item)
+        await self.command(frame, "updating a schedule", ok={1})
+        return await self.read_schedules()
+
+    def _schedule_frame(self, index: int, item: dict[str, Any]) -> str:
+        """Encode a schedule with a supported repeat and mode."""
+        start, days = item["start"], item["days"]
+        mode, speed = item["mode"], item["speed"]
+        if (not 0 <= start < 1440 or not days or days != sorted(set(days))
+                or any(d not in range(7) for d in days)
+                or not (mode in (1, 2) or (mode == 0 and not item["power"] and speed == 0))
+                or not 0 <= speed <= 100):
+            raise OperationError(f"{self.name}: invalid schedule")
+        repeat = sum(1 << ((d + 1) % 7) for d in days)
+        return (f"5709{index << 4 | 5:02x}{int(item['enabled']) << 7:02x}"
+                 f"{repeat:02x}{start // 60:02x}{start % 60:02x}"
+                 f"{int(item['power']):02x}{mode:02x}{speed:02x}")
+
+    async def create_schedule(self, expected: list[dict[str, Any]],
+                              item: dict[str, Any]) -> list[dict[str, Any]]:
+        """Append a slot only if the current schedules still match."""
+        current = await self.read_schedules()
+        if current != expected:
+            raise OperationError(f"{self.name}: schedules changed, reload before adding")
+        if len(current) >= 5:
+            raise OperationError(f"{self.name}: schedule limit reached")
+        frame = self._schedule_frame(len(current), item)
+        await self.command(frame, "creating a schedule", ok={1})
+        return await self.read_schedules()
+
+    async def delete_schedule(self, index: int, expected: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Remove a slot by truncating the list and moving the last slot if needed."""
+        current = await self.read_schedules()
+        if current != expected or not 0 <= index < len(current):
+            raise OperationError(f"{self.name}: schedules changed, reload before deleting")
+        if len(current) == 1:
+            raise OperationError(f"{self.name}: removing the final schedule is not yet supported")
+        # Only the last slot needs to be rewritten when moving it. Other slots
+        # may have repeat values we cannot encode.
+        move_frame = None
+        if index < len(current) - 1:
+            if not current[-1]["days"]:
+                raise OperationError(f"{self.name}: last schedule has an unknown repeat; edit it or remove it first")
+            move_frame = self._schedule_frame(index, current[-1])
+        await self.command(f"570902{len(current) - 1:02x}", "reducing schedule count", ok={1})
+        if move_frame is not None:
+            await self.command(move_frame, "moving the last schedule", ok={1})
+        return await self.read_schedules()
 
     # --- filter and settings ----------------------------------------------------------------
 

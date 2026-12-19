@@ -1,6 +1,6 @@
-import type { Strings } from "./en";
+import type { Translations } from "./en";
 
-export const pl: Strings = {
+export const pl: Translations = {
   title: "SwitchBot",
   common: {
     back: "Wróć",

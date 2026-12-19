@@ -642,15 +642,15 @@ def test_lock_history_names_the_keypad_credential() -> None:
 
 
 def test_schedule_uses_standard_time() -> None:
-    """The panel converts the schedule like the app: January's offset, no DST shift."""
+    """Schedules use January's offset even during summer."""
+    from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    from custom_components.ha_switchbot_ble.panel import keypad as panel_keypad
+    from custom_components.ha_switchbot_ble.sbble.schedules import schedule_offset
 
     for zone, offset in (("Europe/Warsaw", 60), ("America/New_York", -300), ("Asia/Kolkata", 330)):
-        with patch.object(panel_keypad.dt_util, "get_default_time_zone",
-                          return_value=ZoneInfo(zone)):
-            assert panel_keypad._schedule_offset() == offset
+        for month in (1, 7):
+            assert schedule_offset(datetime(2026, month, 1, tzinfo=ZoneInfo(zone))) == offset
 
 
 def test_biometric_rename() -> None:
