@@ -846,6 +846,50 @@
  ],
  "bot": [
   {
+   "class": "BotPressButton",
+   "entity_registry_enabled_default": true,
+   "key": "press",
+   "platform": "button",
+   "translation_key": "press",
+   "unique_id": "aabbccddeeff-press"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "hold_duration",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "hold_duration",
+   "unique_id": "aabbccddeeff-hold_duration"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "operating_mode",
+   "options": [
+    "press",
+    "switch"
+   ],
+   "platform": "select",
+   "translation_key": "operating_mode",
+   "unique_id": "aabbccddeeff-operating_mode"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "battery",
    "entity_category": "diagnostic",
@@ -855,6 +899,15 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "motor_strength",
+   "platform": "sensor",
+   "translation_key": "motor_strength",
+   "unique_id": "aabbccddeeff-motor_strength"
   },
   {
    "class": "RssiSensor",
@@ -872,12 +925,21 @@
    "attributes": [
     "switch_mode"
    ],
-   "class": "BotSwitch",
+   "class": "BotModeSwitch",
    "device_class": "switch",
    "entity_registry_enabled_default": true,
    "platform": "switch",
    "translation_key": "bot",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "reverse_direction",
+   "platform": "switch",
+   "translation_key": "reverse_direction",
+   "unique_id": "aabbccddeeff-reverse_direction"
   }
  ],
  "bulb": [

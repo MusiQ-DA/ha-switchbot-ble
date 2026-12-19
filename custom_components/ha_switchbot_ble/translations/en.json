@@ -311,6 +311,9 @@
             }
         },
         "button": {
+            "press": {
+                "name": "Press"
+            },
             "half_lock": {
                 "name": "Half lock"
             },
@@ -651,6 +654,9 @@
             "lock": {}
         },
         "number": {
+            "hold_duration": {
+                "name": "Hold duration"
+            },
             "display_time_offset": {
                 "name": "Display time offset"
             },
@@ -722,6 +728,13 @@
             }
         },
         "select": {
+            "operating_mode": {
+                "name": "Operating mode",
+                "state": {
+                    "press": "Press",
+                    "switch": "Switch"
+                }
+            },
             "night_light": {
                 "name": "Night light",
                 "state": {
@@ -1234,9 +1247,15 @@
             },
             "radar_version": {
                 "name": "Radar module version"
+            },
+            "motor_strength": {
+                "name": "Motor strength (raw)"
             }
         },
         "switch": {
+            "reverse_direction": {
+                "name": "Reverse direction"
+            },
             "bot": {
                 "state_attributes": {
                     "switch_mode": {
@@ -1356,6 +1375,9 @@
         },
         "device_not_found_error": {
             "message": "Could not find Switchbot {sensor_type} with address {address}: {reason}"
+        },
+        "bot_not_in_press_mode": {
+            "message": "The Bot is in Switch mode. Change it to Press mode first."
         },
         "half_lock_from_full_lock": {
             "message": "The lock is fully locked. Unlock it first, then use Half lock."

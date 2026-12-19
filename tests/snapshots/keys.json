@@ -92,7 +92,12 @@
  ],
  "bot": [
   "battery",
+  "hold_duration",
   "isOn",
+  "motor_strength",
+  "operating_mode",
+  "press",
+  "reverse_direction",
   "switchMode"
  ],
  "bulb": [

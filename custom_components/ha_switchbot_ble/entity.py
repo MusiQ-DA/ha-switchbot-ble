@@ -25,7 +25,7 @@ from homeassistant.components.time import TimeEntityDescription
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity, EntityDescription, ToggleEntity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -145,6 +145,39 @@ class SwitchbotSwitchedEntity(SwitchbotEntity, ToggleEntity):
         await self._device.turn_off()
         self._attr_is_on = False
         self.async_write_ha_state()
+
+
+class BotModeEntity(SwitchbotEntity):
+    """Show the Bot control appropriate to its current mode."""
+
+    bot_switch_mode: ClassVar[bool]
+
+    @property
+    @override
+    def available(self) -> bool:
+        return super().available and (self.bot_switch_mode or not self._device.switch_mode())
+
+    @callback
+    def _update_mode_visibility(self) -> None:
+        registry = er.async_get(self.hass)
+        entry = registry.async_get(self.entity_id)
+        if entry is None or entry.hidden_by is er.RegistryEntryHider.USER:
+            return
+        active = bool(self._device.switch_mode()) is self.bot_switch_mode
+        hidden_by = None if active else er.RegistryEntryHider.INTEGRATION
+        if entry.hidden_by != hidden_by:
+            registry.async_update_entity(self.entity_id, hidden_by=hidden_by)
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._update_mode_visibility()
+
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        self._update_mode_visibility()
+        super()._handle_coordinator_update()
 
 
 # --- descriptions ---------------------------------------------------------------
