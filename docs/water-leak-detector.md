@@ -2,11 +2,11 @@
 
 Product: SwitchBot Water Leak Detector (battery, Wi-Fi + BLE, built-in buzzer, test button; "Leak alert" or "Dry alert" mode).
 
-Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including its device screens for this detector. Nothing was tested on a device. **(?)** marks uncertain items.
+Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including its device screens for this detector; the commands are unchanged in app 10.12. On 2026-12-19 a user confirmed on a Water Leak Detector V1.5 that the settings read and the mode, volume, duration and interval writes work over a plain BLE connection, with the device, the app and Home Assistant agreeing afterwards. Mute was not tested on a device. **(?)** marks uncertain items.
 
 **Our code:**
 - Library: `sbble/devices/sensors/leak_detector.py` (ids `&` / `\x06`).
-- Integration: `catalog/sensors.py` (passive, advertisements only), `catalog/common.py` (`leak` moisture sensor, battery).
+- Integration: `catalog/sensors.py` (passive advertisements; settings and mute over a connection), `catalog/common.py` (`leak` moisture sensor, battery).
 
 ## 0. Type codes and ids
 
@@ -16,9 +16,9 @@ Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including
 | Service-data byte 0 (& 0x7F) | `0x26` "&" = normal; `0x06` = pairing mode |
 | Manufacturer id | 2409 (0x0969). The app reads the state **only from manufacturer data**. |
 | Modes and states | mode 1 = leak alert ("soaking"), 0 = dry alert; state 1 = wet, 0 = dry |
-| Encryption | The app sends the alarm commands without encryption, so they are probably **plaintext** **(?)**: a lower layer could still add the key. Encryption is used only for Wi-Fi provisioning. |
+| Encryption | None: the alarm commands are **plaintext** (confirmed on a V1.5, 2026-12-19). Encryption is used only for Wi-Fi provisioning. |
 | Transports | BLE, Wi-Fi/IoT cloud, and LAN through a Hub (the Hub relays the same BLE command; the reply gets an extra 2-byte header). |
-| ha_switchbot_ble | passive (non-connectable) |
+| ha_switchbot_ble | passive advertisements; connects only to read and write the alarm settings and to mute |
 
 ## 1. App BLE commands
 
@@ -149,7 +149,7 @@ With a Hub online, the Hub relays the alarm at once. Without a Hub, the device s
 
 ## 6. What ha_switchbot_ble does
 
-Advertisements only: the detector is passive in HA and no command is sent.
+State comes from advertisements. Settings are read with `570f6101` after Home Assistant starts and every 6 h (or with the refresh button), and written with `570f6001`; both need a connectable Bluetooth path.
 
 | App feature | Source | Entity | Notes |
 |---|---|---|---|
@@ -157,13 +157,14 @@ Advertisements only: the detector is passive in HA and no command is sent.
 | Alarm active | derived: bit 6 == bit 7 | problem binary sensor | The app's "Water leak" / "Dry" status (§5a) |
 | Buzzer ringing | adv bit 5 | binary sensor (sound) | The app shows the mute button only then |
 | Wi-Fi fault | adv bit 2 | diagnostic problem binary sensor | App banner "Network connection error" |
-| Alarm mode (leak / dry) | adv bit 7 | enum sensor | |
-| Alarm volume | adv bits 3–4 | enum sensor: quiet / low / medium / high | |
+| Alarm mode (leak / dry) | adv bit 7, read b2; write `570f6001 {m} ff ff ff` | select `alarm_mode` | |
+| Alarm volume | adv bits 3–4, read b3; write `570f6001 ff {v} ff ff` | select `alarm_volume`: quiet / low / medium / high | Quiet also clears "buzzer ringing" |
+| Alarm duration | adv b13, read b4; write `570f6001 ff ff {d} ff` | number 1–180 s | |
+| Alarm interval | adv b14, read b5; write `570f6001 ff ff ff {i}` | number 0–60 min | |
+| Mute now | `570f6002` | button `mute_alarm` | Always shown; sent once, without retry. Not yet tested on a device |
 | Alarm count | adv bits 0–1 | diagnostic sensor, disabled by default | The app does not show it |
-| Alarm duration / interval | adv b13 / b14 | sensors (s / min) | Need ≥ 15 bytes of manufacturer data |
-| Battery | adv b7 | sensor | |
+| Battery | adv b7, read b1 | sensor | |
 | Last alarm time, last test-button press | adv b9–12, b15–18 | no | |
-| Mode, volume, duration, interval writes; mute now | `570f6001`, `570f6002` | no | Need a connection; whether the commands are plaintext is unknown |
 | Firmware versions | `5702` b2 / b10 | no | Low value |
 
 ## 7. Notes
@@ -183,9 +184,8 @@ Advertisements only: the detector is passive in HA and no command is sent.
 ## 9. Open questions
 
 - Volume, units and ranges are now known (§4). The factory default duration is unknown: one part of the app assumes 60 s, another 10 s **(?)**.
-- Are commands really plaintext over BLE, or does a lower layer add the device key **(?)**?
 - Meaning of the `570e01 00 20 00 00 81 04` payload **(?)**.
 - How the alarm count (bits 0–1) changes during an alarm and when it resets **(?)**. This only matters for a diagnostic sensor now.
 - Is there a "test button count"? It never appears in BLE data; maybe it is cloud-only **(?)**.
 - What the "last time the user left the screen" value is used for **(?)**.
-- Does the device advertise as connectable? HA treats it as passive.
+- Does the device always advertise as connectable? It accepts connections (2026-12-19); HA still takes its state from advertisements.

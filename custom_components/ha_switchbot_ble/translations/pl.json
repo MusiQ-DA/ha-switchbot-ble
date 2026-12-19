@@ -340,6 +340,9 @@
             },
             "press": {
                 "name": "Naci\u015bnij"
+            },
+            "mute_alarm": {
+                "name": "Wycisz alarm"
             }
         },
         "climate": {
@@ -716,6 +719,12 @@
             },
             "hold_duration": {
                 "name": "Czas przytrzymania"
+            },
+            "alarm_duration": {
+                "name": "Czas trwania alarmu"
+            },
+            "alarm_interval": {
+                "name": "Odst\u0119p alarm\u00f3w"
             }
         },
         "select": {
@@ -940,6 +949,22 @@
                     "press": "Chwilowy",
                     "switch": "Wci\u015bnij/zwolnij"
                 }
+            },
+            "alarm_mode": {
+                "name": "Tryb alarmu",
+                "state": {
+                    "leak": "Alarm zalania",
+                    "dry": "Alarm sucho\u015bci"
+                }
+            },
+            "alarm_volume": {
+                "name": "G\u0142o\u015bno\u015b\u0107 alarmu",
+                "state": {
+                    "quiet": "Cichy",
+                    "low": "Niska",
+                    "medium": "\u015arednia",
+                    "high": "Wysoka"
+                }
             }
         },
         "sensor": {
@@ -1109,30 +1134,8 @@
                     "short": "Bliski (2 m)"
                 }
             },
-            "alarm_mode": {
-                "name": "Tryb alarmu",
-                "state": {
-                    "leak": "Alarm zalania",
-                    "dry": "Alarm sucho\u015bci"
-                }
-            },
-            "alarm_volume": {
-                "name": "G\u0142o\u015bno\u015b\u0107 alarmu",
-                "state": {
-                    "quiet": "Cichy",
-                    "low": "Niska",
-                    "medium": "\u015arednia",
-                    "high": "Wysoka"
-                }
-            },
             "alarm_count": {
                 "name": "Licznik alarm\u00f3w"
-            },
-            "alarm_duration": {
-                "name": "Czas trwania alarmu"
-            },
-            "alarm_interval": {
-                "name": "Odst\u0119p alarm\u00f3w"
             },
             "charge_status": {
                 "name": "Stan \u0142adowania",

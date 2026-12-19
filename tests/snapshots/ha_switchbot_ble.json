@@ -4289,53 +4289,65 @@
    "unique_id": "aabbccddeeff-wifi_fault"
   },
   {
-   "class": "DescribedSensor",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "alarm_count",
-   "platform": "sensor",
-   "translation_key": "alarm_count",
-   "unique_id": "aabbccddeeff-alarm_count"
+   "class": "DescribedButton",
+   "entity_registry_enabled_default": true,
+   "key": "mute_alarm",
+   "platform": "button",
+   "translation_key": "mute_alarm",
+   "unique_id": "aabbccddeeff-mute_alarm"
   },
   {
-   "class": "DescribedSensor",
-   "device_class": "duration",
+   "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
    "key": "alarm_duration",
+   "native_max_value": 180,
+   "native_min_value": 1,
+   "native_step": 1,
    "native_unit_of_measurement": "s",
-   "platform": "sensor",
+   "platform": "number",
    "translation_key": "alarm_duration",
    "unique_id": "aabbccddeeff-alarm_duration"
   },
   {
-   "class": "DescribedSensor",
+   "class": "DescribedNumber",
    "device_class": "duration",
-   "entity_category": "diagnostic",
+   "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "alarm_interval",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
    "native_unit_of_measurement": "min",
-   "platform": "sensor",
+   "platform": "number",
    "translation_key": "alarm_interval",
    "unique_id": "aabbccddeeff-alarm_interval"
   },
   {
-   "class": "DescribedSensor",
-   "device_class": "enum",
+   "class": "DescribedSelect",
    "entity_registry_enabled_default": true,
    "key": "alarm_mode",
    "options": [
     "dry",
     "leak"
    ],
-   "platform": "sensor",
+   "platform": "select",
    "translation_key": "alarm_mode",
    "unique_id": "aabbccddeeff-alarm_mode"
   },
   {
-   "class": "DescribedSensor",
-   "device_class": "enum",
-   "entity_category": "diagnostic",
+   "class": "DescribedSelect",
+   "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "alarm_volume",
    "options": [
@@ -4344,9 +4356,18 @@
     "medium",
     "quiet"
    ],
-   "platform": "sensor",
+   "platform": "select",
    "translation_key": "alarm_volume",
    "unique_id": "aabbccddeeff-alarm_volume"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "alarm_count",
+   "platform": "sensor",
+   "translation_key": "alarm_count",
+   "unique_id": "aabbccddeeff-alarm_count"
   },
   {
    "class": "DescribedSensor",

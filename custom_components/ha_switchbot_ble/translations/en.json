@@ -349,6 +349,9 @@
             },
             "toggle": {
                 "name": "Toggle (open / stop / close)"
+            },
+            "mute_alarm": {
+                "name": "Mute alarm"
             }
         },
         "climate": {
@@ -725,6 +728,12 @@
             },
             "bead_count": {
                 "name": "LED count"
+            },
+            "alarm_duration": {
+                "name": "Alarm duration"
+            },
+            "alarm_interval": {
+                "name": "Alarm interval"
             }
         },
         "select": {
@@ -949,6 +958,22 @@
                     "medium": "Medium",
                     "high": "High"
                 }
+            },
+            "alarm_mode": {
+                "name": "Alarm mode",
+                "state": {
+                    "leak": "Leak alert",
+                    "dry": "Dry alert"
+                }
+            },
+            "alarm_volume": {
+                "name": "Alarm volume",
+                "state": {
+                    "quiet": "Quiet",
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
+                }
             }
         },
         "sensor": {
@@ -1118,30 +1143,8 @@
                     "short": "Short (2 m)"
                 }
             },
-            "alarm_mode": {
-                "name": "Alarm mode",
-                "state": {
-                    "leak": "Leak alert",
-                    "dry": "Dry alert"
-                }
-            },
-            "alarm_volume": {
-                "name": "Alarm volume",
-                "state": {
-                    "quiet": "Quiet",
-                    "low": "Low",
-                    "medium": "Medium",
-                    "high": "High"
-                }
-            },
             "alarm_count": {
                 "name": "Alarm count"
-            },
-            "alarm_duration": {
-                "name": "Alarm duration"
-            },
-            "alarm_interval": {
-                "name": "Alarm interval"
             },
             "charge_status": {
                 "name": "Charging state",
