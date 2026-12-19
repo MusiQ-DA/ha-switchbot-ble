@@ -85,8 +85,10 @@ def entry_command(name: str, schema: dict, wanted: EntryFilter | None = None):
             except (KeyError, TypeError, ValueError) as err:
                 connection.send_error(msg["id"], "invalid", f"{type(err).__name__}: {err}")
             except BLE_ERRORS as err:
-                _LOGGER.warning("%s: %s failed: %s", entry.title, name, err)
-                connection.send_error(msg["id"], "device_error", str(err))
+                # a timeout has no text; the panel shows the message and needs one
+                text = str(err) or type(err).__name__
+                _LOGGER.warning("%s: %s failed: %s", entry.title, name, text)
+                connection.send_error(msg["id"], "device_error", text)
             else:
                 connection.send_result(msg["id"], result)
 
