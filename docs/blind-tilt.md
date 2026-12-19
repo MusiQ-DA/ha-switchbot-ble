@@ -142,9 +142,9 @@ The user turns the tilt wand **by hand**; the device only records positions. The
 
 Steps 2-4: **Next is enabled only after a notification with "enable next" set.**
 
-Each `570f450509` must return `01` (the reply is 4 bytes, `01000000`, the same length as a notification; seen on firmware 2.3), otherwise the page shows "Failed, Please try again" and stays.
+Each `570f450509` must return `01` (the reply is 4 bytes, `01000000`, the same length as a notification; seen on firmware 2.3), otherwise the page shows "Failed, Please try again" and stays. A notification can arrive between the save and its reply (`0f1000d5` on firmware 2.3), so the two are told apart by the first byte only.
 
-**Notification** (4 bytes, the `0x46 0x09` read): byte 1:
+**Notification** (4 bytes, the `0x46 0x09` read): byte 0 is `0f` (a reply starts with the status `01`); byte 1:
 - bits 0-3: current step code on the device;
 - bit 4: "enable next" (probably: the wand was turned far enough **(?)**);
 - bit 5: device left calibration ("exit"); the app then switches notifications off;

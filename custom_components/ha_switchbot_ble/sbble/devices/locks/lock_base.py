@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Any, ClassVar
 
+from ...core.connection import NOTIFICATION
 from ...core.const import LockStatus
 from ...core.device import READ_ERRORS, EncryptedDevice
 from ...core.errors import OperationError
@@ -25,7 +26,6 @@ _LOGGER = logging.getLogger(__name__)
 
 LOCK_OK = frozenset({0x01, 0x06})
 SETTINGS_OK = frozenset({0x01, 0x06, 0x0E})
-NOTIFICATION = 0x0F
 READ = "570f4f"
 WRITE = "570f4e"
 
