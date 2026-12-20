@@ -1,4 +1,4 @@
-"""Bot, Remote, Universal Remote: advertisement parsers, basic info, commands.
+"""Bot, Remote, Universal Remote: advertisement parsers; Bot basic info and commands.
 
 Results for generated inputs are pinned in data/ (record.py).
 """
@@ -51,13 +51,6 @@ def test_bot_basic_info(reply: bytes) -> None:
         assert result[1]["reverse_direction"] is True
         assert result[1]["hold_duration"] == 10
     check(result)
-
-
-@pytest.mark.parametrize("reply", [BASIC, b"\x07"])
-def test_universal_remote_basic_info(reply: bytes) -> None:
-    remote = UniversalRemote(BLE)
-    remote.request = AsyncMock(return_value=reply)
-    check(_run_async(remote.read_basic_info()))
 
 
 @pytest.mark.parametrize("method", ["press", "turn_on", "turn_off"])

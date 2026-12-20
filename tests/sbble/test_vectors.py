@@ -2736,6 +2736,41 @@ def test_bulb_never_sends_unsafe_frames() -> None:
     assert not [c for c in sent(dev) if c.startswith("570f4704")]
 
 
+# ============================================================================
+# Remotes (docs/remotes.md; app 10.12, no remote tested)
+# ============================================================================
+
+
+def _remote_adv(service: str, mfr: str | None = None):
+    return parse(BLE, AdvertisementData(
+        None, {2409: bytes.fromhex(mfr)} if mfr else {},
+        {"0000fd3d-0000-1000-8000-00805f9b34fb": bytes.fromhex(service)}, [], None, -60, ()))
+
+
+@pytest.mark.parametrize(("service", "battery"), [
+    ("27 00 5a", 90),  # normal
+    ("07 00 d5", 85),  # pair mode; bit 7 of [2] is not battery
+    ("27 20 3c", 60),  # encrypted (svc[1] bit 5): same advertisement layout
+])
+def test_universal_remote_advertisement(service: str, battery: int) -> None:
+    # manufacturer data is ignored, as in the app: its [7] once gave a wrong battery
+    adv = _remote_adv(service, "aabbccddeeff 0000 ff 00")
+    assert adv is not None and adv.model is Model.UNIVERSAL_REMOTE
+    assert adv.data == {"battery": battery}
+
+
+@pytest.mark.parametrize(("service", "battery"), [
+    ("62 00 5a", 90),  # normal
+    ("42 00 d5", 85),  # pair mode
+    ("e2 00 3c", 60),  # encrypted: svc[0] bit 7
+    ("62 20 3c", 60),  # encrypted: svc[1] bit 5
+])
+def test_remote_advertisement(service: str, battery: int) -> None:
+    adv = _remote_adv(service)
+    assert adv is not None and adv.model is Model.REMOTE
+    assert adv.data == {"battery": battery}
+
+
 # --- hubs (docs/hubs.md; SwitchBot app 10.12, no hub tested) --------------------------
 
 

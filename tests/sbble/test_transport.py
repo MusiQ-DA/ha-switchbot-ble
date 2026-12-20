@@ -170,6 +170,34 @@ def test_humidifier_found_by_manufacturer_data_length() -> None:
     assert result is not None and result.model is Model.HUMIDIFIER
 
 
+def test_universal_remote_never_connects() -> None:
+    """Battery from service data [2]; new advertisements start no read."""
+    from bleak.backends.scanner import AdvertisementData
+
+    from custom_components.ha_switchbot_ble.sbble.devices.buttons.universal_remote import (
+        UniversalRemote,
+    )
+
+    async def refuse(*_args, **_kwargs):
+        raise AssertionError("the Universal Remote must not be connected to")
+
+    async def run() -> None:
+        remote = UniversalRemote(BLE)
+        with patch.object(conn_mod, "establish_connection", refuse):
+            for battery in (90, 0x80 | 85, 84):
+                service = bytes((0x27, 0x00, battery))
+                adv = AdvertisementData(
+                    None, {}, {"0000fd3d-0000-1000-8000-00805f9b34fb": service}, [], None, -60, ()
+                )
+                parsed = remote.parse_advertisement(BLE, adv)
+                assert parsed is not None
+                remote.update_from_advertisement(parsed)
+                await asyncio.sleep(0)
+            assert remote.data == {"battery": 84}
+            assert not remote._tasks
+    asyncio.run(run())
+
+
 def _curtain(seen: list[str], moving_polls: int = 2, home: str = "01 50 16 00 80 00 00 1e 00 00 00 00 00 10 00"):
     """A Curtain 3 / Track 4 that moves for ``moving_polls`` motion reads."""
     left = [moving_polls]

@@ -11,8 +11,32 @@ on a device; the maintainer owns neither remote. **(?)** marks items that are no
 **Our code:**
 - Library: `sbble/devices/buttons/remote.py` (`Remote`),
   `sbble/devices/buttons/universal_remote.py` (`UniversalRemote`).
-- Integration: `catalog/sensors.py`: `remote` is passive (advertisements only: battery, RSSI);
-  `universal_remote` is connectable and polled with `5702` (at startup, then every 24 h).
+- Integration: `catalog/sensors.py`: both are passive (advertisements only: battery, RSSI);
+  we never connect to either.
+- Panel: `frontend-src/src/components/remote/` (a drawing of each remote and the battery),
+  demo devices "Remote (demo)" and "Universal Remote (demo)".
+
+## Status (2026-12-20)
+
+Done:
+- Universal Remote bugs 1-4: battery from service data `[2]` & 0x7F, no "charging", no
+  manufacturer data, no connection and no `5702` (passive, like the Remote). An entry added
+  before keeps its battery entity (same unique id); its "charging" entity is no longer
+  provided and can be deleted.
+- Tests for both remotes' advertisements (normal, pair mode, encryption flag).
+
+Not done, on purpose:
+- **Remote connected mode** (items 5-8): left out until someone with a remote can test it.
+  The frames fit our existing encrypted transport (the Keypad scheme), but in this integration
+  encryption is a property of the model, not of one device: a key would be required for every
+  Remote, existing entries without one would stop loading, and adding a remote would need a
+  connection to check the key, while it is unknown whether a sleeping remote accepts one
+  **(?)**. Making the key optional per device is a change to the shared setup and config flow,
+  worth doing only with a remote to test on. "Find remote" (`570103`) and the LED / beep write
+  (`5703`) wait for the same.
+- **Button events** (item 9): need a capture first, see section 8.
+- **Universal Remote** beyond the battery: out of scope.
+
 
 ## Summary: our code against the app
 
@@ -154,9 +178,10 @@ The app reads no manufacturer data for either remote.
 | --- | --- | --- | --- |
 | Remote battery | `svc[2]` | sensor | matches the app |
 | Remote RSSI | advertisement | sensor (disabled) | |
-| Universal Remote battery | `mfr[7]` | sensor | wrong source, bug 1 |
-| Universal Remote charging | `mfr[7]` bit 7 / `5702 [12]` | — | wrong bytes, bug 2; no entity is created today |
-| Universal Remote poll | plain `5702` | — | bug 3 and 4 |
+| Universal Remote battery | `svc[2]` | sensor | matches the app (fixed 2026-12-20) |
+| Universal Remote RSSI | advertisement | sensor (disabled) | |
+| Universal Remote charging | — | — | not in the advertisement as far as known; dropped |
+| Connection to either remote | — | — | none: both are passive |
 
 Left out on purpose: writing bindings (needs copying lock / device keys onto the remote and
 registering it with the account), the Universal Remote's remotes, scenes and screen.
@@ -183,6 +208,22 @@ registering it with the account), the Universal Remote's remotes, scenes and scr
 ## 8. Open questions
 
 - What a Remote press looks like on the air, if anything (a capture while pressing a
-  scene-bound button, and a button bound to a Bot).
+  scene-bound button, and a button bound to a Bot). How to record it:
+  1. Have the remote seen by Home Assistant (added to this integration, or just discovered).
+     Pair it in the SwitchBot app and bind button 1 to a scene and button 2 to a Bot.
+  2. In Home Assistant open the Bluetooth integration's advertisement monitor
+     (*Settings → Devices & services → Bluetooth*), filter by the remote's address and keep
+     the page open.
+     Better still, download the Bluetooth integration's diagnostics before and after.
+  3. Leave the remote idle for a minute, then press button 1 once, wait 10 s, press it again,
+     then do the same with button 2. Write down the time of each press.
+  4. Save every advertisement of the remote between the first and the last press: time,
+     service data (`fd3d`), manufacturer data (company id and bytes), RSSI and which adapter
+     or proxy heard it. Keep idle advertisements from before the first press for comparison.
+  5. Before sharing, replace the remote's address with `AA:BB:CC:DD:EE:FF` everywhere,
+     including inside the manufacturer data (its first 6 bytes are usually the address),
+     and the bound Bot's address with `11:22:33:44:55:66`.
+  Event entities are added only after such a capture shows a press.
+- Whether a sleeping Remote accepts a connection without a button press first.
 - Whether the Universal Remote's charging state is in the advertisement.
 - Which firmware the remotes in the field run, and whether old plain-text units still exist.

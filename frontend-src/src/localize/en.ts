@@ -137,6 +137,11 @@ export const en = {
     mode_breath: "Breath",
     mode_flash: "Flash",
   },
+  remote: {
+    battery: "Battery",
+    note: "Its buttons send their commands straight to the bound devices. Home Assistant reads only the battery, from the remote's advertisements.",
+    universal_note: "Home Assistant reads only the battery, from the remote's advertisements, and never connects to it.",
+  },
   sensor: {
     intro:
       "Correct readings that differ from a trusted reference. The offset is added in Home Assistant to the value the sensor sends; the device and the SwitchBot app are not changed.",

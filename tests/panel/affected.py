@@ -32,6 +32,7 @@ PATHS: list[tuple[str, tuple[str, ...]]] = [
     ("components/light/", ("lights",)),
     ("components/sensor/", ("sensors",)),
     ("components/climate/", ("climate",)),
+    ("components/remote/", ("buttons",)),
     ("components/schedules/sb-purifier-schedule.ts", ("air",)),
     ("components/schedules/schedule-time.ts", ("air", "keypads")),
     ("components/calibration-base.ts", ("covers", "locks")),
@@ -57,6 +58,7 @@ TEXT_SECTIONS: dict[str, tuple[str, ...]] = {
     "history": ("locks", "keypads"),
     "keypad": ("keypads",),
     "cover": ("covers",),
+    "remote": ("buttons",),
 }
 
 

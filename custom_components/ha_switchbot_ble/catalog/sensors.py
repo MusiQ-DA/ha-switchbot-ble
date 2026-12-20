@@ -84,6 +84,6 @@ SPECS = (
         refresh=_read_leak_settings,
     ),
     _passive("remote", M.REMOTE),
-    ModelSpec("universal_remote", M.UNIVERSAL_REMOTE),
+    _passive("universal_remote", M.UNIVERSAL_REMOTE),
 )
 

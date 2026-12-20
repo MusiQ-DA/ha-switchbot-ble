@@ -138,6 +138,11 @@ export const pl: Strings = {
     mode_breath: "Oddychanie",
     mode_flash: "Błysk",
   },
+  remote: {
+    battery: "Bateria",
+    note: "Przyciski wysyłają swoje polecenia prosto do powiązanych urządzeń. Home Assistant odczytuje tylko baterię, z ogłoszeń pilota.",
+    universal_note: "Home Assistant odczytuje tylko baterię, z ogłoszeń pilota, i nigdy się z nim nie łączy.",
+  },
   sensor: {
     intro:
       "Popraw odczyty, które różnią się od zaufanego wzorca. Offset jest dodawany w Home Assistant do wartości wysyłanej przez czujnik; urządzenie i aplikacja SwitchBot się nie zmieniają.",

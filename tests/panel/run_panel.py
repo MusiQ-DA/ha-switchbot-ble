@@ -1527,6 +1527,22 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await shot(p, "18h3_demo_bot_settings")
             await back(p)
 
+        async def remote_demos(p, theme):  # both remotes: drawing, battery, no settings or controls
+            for entry, art, battery in (("demo_remote", "remote", "80%"),
+                                        ("demo_universal_remote", "universal_remote", "12%")):
+                await open_device(p, entry)
+                card = p.locator("#p sb-remote-card")
+                check(await card.locator(f"svg.remoteart.{art}").count() == 1
+                      and await card.locator(".meta").first.inner_text() == battery,
+                      f"{entry}: own drawing and battery {battery}", failures)
+                low = await card.locator("svg .led.alarm").count()
+                check(low == (1 if battery == "12%" else 0), f"{entry}: low-battery light ({low})", failures)
+                check(await p.locator('#p a.tab[data-section="settings"]').count() == 0
+                      or await p.locator("#p sb-entity-settings sb-entity-row").count() == 0,
+                      f"{entry}: no settings", failures)
+                await shot(p, f"18h4_{entry}_{theme}")
+                await back(p)
+
         async def demo_appliances(p):  # humidifier DND time, purifier off-timer, Fan 2 Pro
             await open_device(p, "demo_humidifier")
             await shot(p, "18a_demo_humidifier_overview")
@@ -1598,7 +1614,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
                       "dark": [dark_lock_auto]},
             "keypads": {"harness": [harness_keypad], "themed": [keypad_vision_demos]},
             "plugs": {"harness": [harness_plug], "demo": [demo_plug]},
-            "buttons": {"demo": [demo_bot]},
+            "buttons": {"demo": [demo_bot], "themed": [remote_demos]},
             "covers": {"demo": [demo_covers], "themed": [cover_wizards]},
             "lights": {"themed": [light_demos]},
             "air": {"demo": [demo_appliances], "themed": [purifier_demo]},

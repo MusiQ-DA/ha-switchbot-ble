@@ -1,4 +1,9 @@
-"""Universal Remote: battery (mfr[7] bits 0-6) and charging (bit 7); 5702 [1] / [12]."""
+"""Universal Remote (the remote with a screen): battery from advertisements only.
+
+The app reads the battery from service data [2] and no manufacturer data.
+Its remotes, scenes and screen pages are out of scope, so we never connect:
+a connection would only wake the remote for what the advertisement carries.
+"""
 
 from __future__ import annotations
 
@@ -6,20 +11,16 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import BASIC_INFO, Device
+from ...core.device import Device
 
 
 def parse_universal_remote(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
-    if mfr is None or len(mfr) < 8:
-        return {"battery": None, "battery_charging": None}
-    return {"battery": mfr[7] & 0x7F, "battery_charging": bool(mfr[7] & 0x80)}
+    if service is None or len(service) < 3:
+        return {"battery": None}
+    return {"battery": service[2] & 0x7F}
 
 
 @device("Universal Remote", b"\x07", "'")
 class UniversalRemote(Device):
     model = Model.UNIVERSAL_REMOTE
     parse = staticmethod(parse_universal_remote)
-
-    async def read_basic_info(self) -> dict[str, Any]:
-        reply = await self.read(BASIC_INFO, "reading basic info", 13)
-        return {"battery": reply[1], "battery_charging": bool(reply[12])}

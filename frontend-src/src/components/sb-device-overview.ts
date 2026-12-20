@@ -8,6 +8,8 @@ import type { SwitchbotDevice } from "../types";
 import "./sb-entity-row";
 import "./keypad/sb-keypad-view";
 import "./light/sb-light-card";
+import { REMOTE_TYPES } from "./remote/remote-art";
+import "./remote/sb-remote-card";
 
 const CONTROL_DOMAINS = ["lock", "cover", "light", "fan", "humidifier", "climate", "switch", "button", "select", "number"];
 
@@ -26,6 +28,7 @@ export class SbDeviceOverview extends SbElement {
         ? html`<sb-keypad-view .hass=${this.hass} .device=${this.device} section="status"></sb-keypad-view>`
         : nothing}
       ${this.device.kind === "light" ? html`<sb-light-card .hass=${this.hass} .device=${this.device}></sb-light-card>` : nothing}
+      ${REMOTE_TYPES.has(this.device.type) ? html`<sb-remote-card .hass=${this.hass} .device=${this.device}></sb-remote-card>` : nothing}
       ${this._card("overview.controls", controls)} ${this._card("overview.status", status)}
       ${this._card("overview.diagnostics", diagnostics)}
       ${!all.length ? html`<div class="card"><div class="card-content">${this.t("common.no_entities")}</div></div>` : nothing}

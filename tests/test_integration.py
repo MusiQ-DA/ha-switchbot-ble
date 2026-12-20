@@ -447,6 +447,25 @@ def test_periodic_settings_read_needs_a_path_and_an_enabled_setting(
         assert coord.SwitchbotDataUpdateCoordinator._settings_wanted(fake) is expected
 
 
+def test_universal_remote_is_never_polled() -> None:
+    """Advertisements carry all we show, so the coordinator never connects."""
+    from homeassistant.core import CoreState
+
+    from custom_components.ha_switchbot_ble import coordinator as coord
+
+    spec = MODELS["universal_remote"]
+    assert spec.passive and not spec.connectable and spec.refresh is None
+    fake = SimpleNamespace(
+        hass=SimpleNamespace(state=CoreState.running),
+        connectable=spec.connectable and not spec.passive,  # as async_setup_entry passes it
+        device=spec.device_cls(BLEDevice("AA:BB:CC:DD:EE:FF", "remote", {})),
+    )
+    info = SimpleNamespace(device=fake.device.ble_device)
+    with patch.object(coord.bluetooth, "async_ble_device_from_address", return_value=object()):
+        assert not coord.SwitchbotDataUpdateCoordinator._needs_poll(fake, info, None)
+        assert not coord.SwitchbotDataUpdateCoordinator._needs_poll(fake, info, 10**9)
+
+
 def test_vision_catalog_extends_the_keypad() -> None:
     from homeassistant.const import Platform
 
