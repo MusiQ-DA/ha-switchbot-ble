@@ -6,10 +6,6 @@
   <b>SwitchBot devices in Home Assistant, locally over Bluetooth, with the settings and wizards of the SwitchBot app.</b>
 </p>
 
-<p align="center">
-  <b>English</b> · <a href="README.pl.md">Polski</a>
-</p>
-
 ---
 
 **SwitchBot BLE (extended)** (domain `ha_switchbot_ble`) is a standalone Bluetooth integration for SwitchBot devices. It supports 73 models: sensors, locks and keypads, curtains and shades, plugs and relays, lights, air purifiers, fans, humidifiers, radiator thermostats, hubs and robot vacuums.

@@ -28,7 +28,7 @@ Before writing code, read `CONTRIBUTING.md`: "How it fits together", "Adding a m
 ## Tests, docs, texts
 - Tests go into the existing files listed in `CONTRIBUTING.md`. Do not add a new test file per feature. Regenerate the entity snapshot only for intended entity changes.
 - One protocol note per device or family, `docs/<device>.md`, following the outline in `CONTRIBUTING.md`.
-- New strings only in `translations/en.json`; update the device's row in both READMEs.
+- New strings only in `translations/en.json`; update the device's row in the README.
 
 ## Reverse engineering and private data
 - No app internals in code, comments, tests or docs: no APK file or asset names, decompiled class, method or function names, plugin names or versions, internal service ids, or quoted app source. Describe behaviour in plain words; frames and byte layouts are fine.

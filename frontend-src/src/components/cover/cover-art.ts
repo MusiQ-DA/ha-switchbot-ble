@@ -311,13 +311,15 @@ function rollerFront(s: CoverScene, dim = false) {
   const top = 34;
   const h = 148;
   const down = 1 - open;
+  // never scaleY(0): a fully rolled-up shade crashed headless Chromium's renderer (2026-12-20)
+  const fabric = Math.max(down, 0.001);
   const marks = (s.marks ?? []).map((m) => {
     const my = top + clamp01(m.at, 0) * h;
     return svg`<g class="mark ${m.cls}"><line x1="44" y1=${my} x2="276" y2=${my}/><path d="M36 ${my - 5} L44 ${my} L36 ${my + 5} Z"/></g>`;
   });
   return svg`<g class=${dim ? "dim" : ""}>${windowArt(50, top, 220, h)}
     <g class="shade ${s.stuck ? "stuck" : ""}">
-      <rect x="54" y=${top} width="212" height=${h} class="fabric roller" style="transform: scaleY(${down}); transform-origin: 0px ${top}px"/>
+      <rect x="54" y=${top} width="212" height=${h} class="fabric roller" style="transform: scaleY(${fabric}); transform-origin: 0px ${top}px"/>
       <g class="slide" style="transform: translateY(${down * h}px)"><rect x="50" y=${top - 2} width="220" height="7" rx="3" class="bar"/></g>
     </g>
     <rect x="40" y="16" width="240" height="20" rx="6" class="cassette"/>

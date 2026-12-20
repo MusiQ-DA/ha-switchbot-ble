@@ -1,12 +1,14 @@
 """Drive the SwitchBot panel bundle against harness.html and save screenshots.
 
-Usage: python3 run_panel.py OUT_DIR [--only SECTION ...]
---only walks just those demo sections (keypad_vision, lights, locks, covers) in the
-light and the dark theme, for a quick check while working on one view; run the
-whole thing before a commit.
-(needs Playwright + Chromium; on this box run with the extracted libs and a
-fonts.conf, see the headless Chromium notes). Build the bundle first:
-``cd frontend-src && npm run build``.
+Usage: python3 run_panel.py OUT_DIR [--only FAMILY ...]
+
+Without --only every family runs. --only runs just the given device families, for
+a quick check while working on one of them: panel (device lists, layout, Polish),
+sensors, locks, keypads, plugs, buttons, covers, lights, air, climate (the names of
+the "device: ..." labels). Run the whole thing before a commit that touches shared
+panel code.
+
+Needs Playwright with Chromium. Build the bundle first: ``cd frontend-src && npm run build``.
 """
 
 import asyncio
@@ -33,7 +35,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
 
-        async def page_for(lang: str = "pl", dark: bool = False, width: int = 900):
+        async def page_for(lang: str = "en", dark: bool = False, width: int = 900):
             page = await browser.new_page(viewport={"width": width, "height": 1000})
             page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
             page.on("console", lambda m: m.type == "error" and errors.append(m.text))
@@ -72,6 +74,9 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         async def back(page):
             await page.locator("#p .toolbar .icon-btn").click()
             await page.wait_for_timeout(200)
+
+        def entity_row(page, name):
+            return page.locator("#p sb-entity-row", has_text=name)
 
 
         # ------------------------------------------------- cover calibration wizards
@@ -185,7 +190,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             # scenes: Strip Light 3 list and names
             await open_device(page, "demo_striplight3")
             labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
-            check(labels[1] == "Boże Narodzenie" and len(labels) == 17, f"scenes labelled in Polish ({labels[:3]})", failures)
+            check(labels[1] == "Christmas" and len(labels) == 17, f"scenes labelled ({labels[:3]})", failures)
             await back(page)
             await ceiling_demos(page, theme)
 
@@ -195,9 +200,9 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             card = "#p sb-light-card"
             await open_device(page, "demo_bulb")
             labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
-            check(labels[1:] == ["Tęcza · Rozjaśnianie", "Preset 1 · Oddychanie, Błysk",
-                                 "Preset 2 · Rozjaśnianie, Ściemnianie", "Pętla"],
-                  f"bulb presets with their modes, Polish ({labels})", failures)
+            check(labels[1:] == ["Rainbow · Fade in", "Preset 1 · Breath, Flash",
+                                 "Preset 2 · Fade in, Fade out", "Loop"],
+                  f"bulb presets with their modes ({labels})", failures)
             check(await page.locator(f"{card} input.kelvin").count() == 1, "bulb: colour temperature slider", failures)
             for eid in ("select.bulb_demo_power_on_state", "number.bulb_demo_off_timer",
                         "sensor.bulb_demo_usage_day_time", "sensor.bulb_demo_usage_day_energy"):
@@ -230,8 +235,8 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             card = "#p sb-light-card"
             await open_device(page, "demo_ceiling")
             labels = await page.locator(f"{card} select option").evaluate_all("els => els.map(e => e.textContent)")
-            check(labels[1:] == ["Pełne światło", "Północ", "Zasypianie", "Czytanie", "Odpoczynek", "Posiłek"],
-                  f"ceiling scenes in app order, Polish ({labels})", failures)
+            check(labels[1:] == ["Full light", "Midnight", "Sleeping", "Reading", "Leisure", "Dining"],
+                  f"ceiling scenes in app order ({labels})", failures)
             check(await page.locator(f"{card} input.kelvin").count() == 1, "ceiling: colour temperature slider", failures)
             await page.locator(f"{card} select").select_option("leisure")
             await page.wait_for_timeout(400)
@@ -301,6 +306,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await finish_home(page, "demo_c3u", "correction", theme)
             await back(page)
             if theme != "light":
+                await shot(page, "32_dark_narrow_cover_list")
                 return
             # Curtain 3, I rail: Custom with jogs
             await open_wizard(page, "demo_c3i", "custom", theme)
@@ -515,7 +521,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             check(await page.locator("#p sb-keypad-status .key").count() == 12,
                   f"{theme}: Vision art has the 4 x 3 keys", failures)
             text = await page.locator("#p sb-keypad-status .list").inner_text()
-            check("rozpoznawania" in text.lower() or "recognition" in text.lower(),
+            check("recognition" in text.lower(),
                   f"{theme}: frequent wake-ups row ({text!r})", failures)
             await shot(page, f"50_{theme}_vision_overview")
             await tab(page, "passcodes")
@@ -539,7 +545,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             found = page.locator(f'{C} .item[data-index="4"] .supporting')
             text = (await found.inner_text()).lower() if await found.count() else ""
             check(await page.locator(f"{C} .item").count() == before + 1
-                  and "always" not in text and "zawsze" not in text and text,
+                  and "always" not in text and text,
                   f"{theme}: check keypad lists the app's passcode, validity unknown ({text!r})", failures)
             await page.locator('#p [data-act="new"]').click()
             options = await page.locator('#p [data-f="type"] option').evaluate_all("o => o.map(x => x.value)")
@@ -561,7 +567,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await page.locator(f'{S} [data-act="schedule-use"]').click()
             await page.locator("#p sb-keypad-view .alert.success").wait_for(timeout=5000)
             head = (await page.locator(f"{S} .intro .headline").inner_text()).lower()
-            check("według" in head or "follows" in head, f"{theme}: schedule in use after save ({head!r})", failures)
+            check("follows" in head, f"{theme}: schedule in use after save ({head!r})", failures)
             check(await page.locator(f"{S} .period").count() == 3, f"{theme}: three periods saved", failures)
             await shot(page, f"54_{theme}_vision_schedule")
             await tab(page, "biometrics")
@@ -602,8 +608,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             rows = await page.locator("#p sb-history .item").count()
             check(rows == 7, f"{theme}: Vision demo history rows ({rows})", failures)
             sources = await page.locator("#p sb-history .supporting").all_inner_texts()
-            check(any("twarz" in t or "face" in t for t in sources)
-                  and any("dzwonek" in t or "doorbell" in t for t in sources),
+            check(any("face" in t for t in sources) and any("doorbell" in t for t in sources),
                   f"{theme}: face and doorbell sources ({sources})", failures)
             await shot(page, f"53_{theme}_vision_history")
             await back(page)
@@ -623,7 +628,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await page.wait_for_timeout(300)
             S = "#p sb-keypad-schedule"
             head = (await page.locator(f"{S} .intro .headline").inner_text()).lower()
-            check(("według" in head or "follows" in head) and await page.locator(f"{S} .period").count() == 1,
+            check("follows" in head and await page.locator(f"{S} .period").count() == 1,
                   f"{theme}: Pro schedule in use with one period ({head!r})", failures)
             await tab(page, "biometrics")
             await page.wait_for_timeout(200)
@@ -641,7 +646,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await palm.locator('.wizard[data-phase="enroll"]').wait_for(timeout=5000)
             await page.wait_for_timeout(1600)
             hint = await palm.locator('[data-f="enroll-text"]').inner_text()
-            check("dłoń" in hint.lower() or "palm" in hint.lower(), f"{theme}: palm enrollment hint ({hint!r})", failures)
+            check("palm" in hint.lower(), f"{theme}: palm enrollment hint ({hint!r})", failures)
             await shot(page, f"60_{theme}_vision_pro_palm_enroll")
             await palm.locator('.wizard[data-phase="name"]').wait_for(timeout=10000)
             await palm.locator('[data-f="name"]').fill("Guest palm")
@@ -651,7 +656,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await tab(page, "history")
             await page.wait_for_timeout(300)
             sources = await page.locator("#p sb-history .supporting").all_inner_texts()
-            check(any("dłoń" in t or "palm" in t for t in sources), f"{theme}: palm vein history source ({sources})", failures)
+            check(any("palm" in t for t in sources), f"{theme}: palm vein history source ({sources})", failures)
             await shot(page, f"61_{theme}_vision_pro_history")
             await back(page)
 
@@ -1232,325 +1237,362 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await shot(page, f"55_{theme}_purifier_schedule")
             await back(page)
 
-        sections = {"keypad_vision": keypad_vision_demos, "lights": light_demos,
-                    "locks": lock_wizards, "covers": cover_wizards, "purifier": purifier_demo}
-        if only:
-            for theme, dark, width in (("light", False, 900), ("dark", True, 390)):
-                p = await page_for(dark=dark, width=width)
-                await p.locator("#p .demo-toggle").click()
-                await p.wait_for_timeout(300)
-                for name in only:
-                    await sections[name](p, theme)
-            await browser.close()
-            print("errors:", json.dumps(errors, indent=1))
-            return 1 if failures or errors else 0
+        # ------------------------------------------- harness devices (real-HA mode)
+        async def panel_list(p):
+            await shot(p, "01_devices")
+            groups = await p.locator("#p h2.card-header").all_inner_texts()
+            check(groups == ["Locks", "Keypads", "Plugs", "Sensors"], f"device groups {groups}", failures)
+            check(await p.locator("#p a.item").count() == 5, "five devices listed", failures)
 
-        # ---------------------------------------------------------------- list
-        p = await page_for()
-        await shot(p, "01_devices")
-        groups = await p.locator("#p h2.card-header").all_inner_texts()
-        check(groups == ["Zamki", "Klawiatury", "Gniazdka", "Czujniki"], f"device groups {groups}", failures)
-        check(await p.locator("#p a.item").count() == 5, "five devices listed", failures)
-
-        # ------------------------------------------- sensor stored in the sensor
-        await open_device(p, "e1")
-        title = await p.locator("#p .main-title").inner_text()
-        check(title == "Thermo Salon", f"title is the device name ({title})", failures)
-        await shot(p, "02_sensor_overview")
-        await tab(p, "correction")
-        await p.wait_for_timeout(300)
-        reads = [m for m in await ws(p, "ha_switchbot_ble/sensors/device_calibration") if m["action"] == "read"]
-        check(len(reads) == 1, "stored correction read automatically once", failures)
-        row = p.locator('#p .corr-row[data-key="temperature"]')
-        raw = await row.locator('[data-f="raw"]').inner_text()
-        check(raw == "21.1", f"measured = advertised - stored ({raw})", failures)
-        await row.locator('[data-f="ref"]').fill("21.5")
-        await row.locator('[data-act="ref"]').click()
-        await row.locator('[data-act="save"]').click()
-        await p.wait_for_timeout(400)
-        sets = [m for m in await ws(p, "ha_switchbot_ble/sensors/device_calibration") if m["action"] == "set"]
-        check(sets and sets[-1].get("temperature") == 0.4, f"saved correction 0.4 to the sensor ({sets})", failures)
-        await shot(p, "03_sensor_devcal_saved")
-
-        # --------------------------------------------------- sensor with HA offset
-        await back(p)
-        await open_device(p, "e2")
-        await tab(p, "correction")
-        hrow = p.locator('#p .corr-row[data-key="humidity"]')
-        for _ in range(3):
-            await hrow.locator('[data-step="1"]').click()
-        await p.evaluate("pushRaw('e2', 'humidity', 50)")
-        await p.wait_for_timeout(100)
-        await shot(p, "04_sensor_offset_draft")
-        await hrow.locator('[data-act="save"]').click()
-        await p.wait_for_timeout(200)
-        offs = await ws(p, "ha_switchbot_ble/sensors/set_offset")
-        check(offs and offs[-1]["offset"] == 2.3 and offs[-1]["key"] == "humidity", f"HA offset saved ({offs})", failures)
-
-        # ----------------------------------------------------------------- lock
-        await back(p)
-        await open_device(p, "l1")
-        tabs = await p.locator("#p a.tab").evaluate_all("els => els.map(e => e.dataset.section)")
-        check(tabs == ["overview", "calibration", "settings", "history"], f"lock tabs {tabs}", failures)
-        await shot(p, "05_lock_overview")
-        await tab(p, "settings")
-        await shot(p, "06_lock_settings")
-        await p.locator("#p sb-switch").first.click()
-        await p.locator("#p select").first.select_option("fast")
-        await p.wait_for_timeout(100)
-        svc = await ws(p, "call_service")
-        check(
-            [(m["domain"], m["service"]) for m in svc] == [("switch", "turn_off"), ("select", "select_option")],
-            f"settings call services ({svc})",
-            failures,
-        )
-        await tab(p, "history")
-        await p.wait_for_timeout(200)
-        await shot(p, "07_lock_history")
-        first = await p.locator("#p sb-history .item .headline").first.inner_text()
-        check(first == "Zamknięto", f"newest history record first ({first})", failures)
-        rows = await p.locator("#p sb-history .item").count()
-        check(rows == 3, f"lock history without the restored duplicate ({rows})", failures)
-        await tab(p, "calibration")
-        await p.wait_for_timeout(200)
-        await shot(p, "08_lock_calibration_home")
-        modes = await p.locator("#p [data-mode]").evaluate_all("els => els.map(e => e.dataset.mode)")
-        # the harness lock reports a non-EU lock type: no half-lock (EU only, as in the app)
-        check(modes == ["auto", "manual", "door"], f"Lock Ultra modes {modes}", failures)
-        # manual calibration end to end
-        await p.locator('#p [data-mode="manual"]').click()
-        await p.wait_for_timeout(300)
-        await p.locator('#p [data-act="next"]').click()  # g1: locked position
-        await p.wait_for_timeout(300)
-        disabled = await p.locator('#p [data-act="next"]').is_disabled()
-        check(disabled, "g2 waits for the knob to turn", failures)
-        await shot(p, "09_lock_manual_g2")
-        await p.evaluate("setLock({ knob_angle: 30, lock_state: 1 })")
-        await p.wait_for_timeout(100)
-        await p.locator('#p [data-act="next"]').click()  # g2 -> test lock
-        await p.wait_for_timeout(600)
-        await p.locator('#p [data-act="next"]').click()  # g3 -> test unlock + complete
-        await p.wait_for_timeout(600)
-        await shot(p, "10_lock_manual_done")
-        actions = [m["action"] for m in await ws(p, "ha_switchbot_ble/calibration/action")]
-        check(
-            actions == ["start", "set_lock_position", "set_unlock_position", "test_lock", "test_unlock", "complete"],
-            f"manual calibration actions {actions}",
-            failures,
-        )
-
-        # --------------------------------------------------------------- keypad
-        await back(p)
-        await open_device(p, "k1")
-        await shot(p, "11_keypad_overview")
-        await p.locator('#p [data-action="cancel_passcode_lockout"]').click()
-        await p.wait_for_timeout(200)
-        check(await p.locator('#p [data-action="cancel_passcode_lockout"]').count() == 0, "lockout lifted", failures)
-        await tab(p, "passcodes")
-        await p.locator('#p [data-act="new"]').click()
-        await p.locator('#p [data-f="name"]').fill("Gość")
-        await p.locator('#p [data-f="type"]').select_option("time_limited")
-        await shot(p, "12_keypad_passcode_form")
-        await p.locator('#p [data-act="passcode-save"]').click()
-        await p.wait_for_timeout(200)
-        added = [m for m in await ws(p, "ha_switchbot_ble/keypad/op") if m["op"] == "add_passcode"]
-        check(added and added[-1]["data"]["type"] == "time_limited" and added[-1]["data"]["end"], f"passcode added ({added})", failures)
-        msg = await p.locator("#p .alert.success").inner_text()
-        check("Kod nr 7" in msg, f"saved code shown once ({msg})", failures)
-        await shot(p, "13_keypad_passcodes")
-        await tab(p, "settings")
-        before_svc = len(await ws(p, "call_service"))
-        await p.locator("#p sb-switch").first.click()
-        await p.wait_for_timeout(100)
-        svc = (await ws(p, "call_service"))[before_svc:]
-        check([(m["domain"], m["service"], m["entity_id"]) for m in svc]
-              == [("switch", "turn_on", "switch.keypad_wejscie_dzwiek")], f"keypad setting entity ({svc})", failures)
-        await shot(p, "14_keypad_settings")
-        await tab(p, "history")
-        await p.wait_for_timeout(200)
-        rows = await p.locator("#p sb-history .item").count()
-        check(rows > 0, f"keypad history from the event entity ({rows})", failures)
-        await shot(p, "15_keypad_history")
-
-        # ----------------------------------------------------- unavailable plug
-        await back(p)
-        await open_device(p, "p1")
-        await tab(p, "settings")
-        await shot(p, "16_plug_settings_unavailable")
-
-        # ----------------------------------------------------------------- demo
-        await back(p)
-        await p.locator("#p .demo-toggle").click()
-        await p.wait_for_timeout(300)
-        await shot(p, "17_demo_devices")
-        names = await p.locator("#p a.item .headline").all_inner_texts()
-        check(all(n.endswith("(demo)") for n in names) and len(names) == 55, f"demo shows only demo devices ({len(names)})", failures)
-        groups = await p.locator("#p h2.card-header").all_inner_texts()
-        check(groups == ["Zamki", "Klawiatury", "Zasłony i rolety", "Oświetlenie", "Przełączniki", "Gniazdka",
-                         "Urządzenia domowe", "Czujniki"], f"demo groups {groups}", failures)
-        # every cover model / variant: overview (moving), settings
-        for entry in ("demo_c3u", "demo_c3i", "demo_c3rod", "demo_t4solar", "demo_t4bat", "demo_t4pair",
-                      "demo_roller", "demo_blindh", "demo_blindv"):
-            await open_device(p, entry)
-            await p.locator('#p sb-entity-row button[aria-label="Zamknij"]').first.click()
-            await p.wait_for_timeout(700)
-            state = await p.locator("#p sb-entity-row .state").first.inner_text()
-            check("Zamyka" in state or "closing" in state.lower(), f"{entry} closes ({state})", failures)
-            await shot(p, f"17a_{entry}_overview")
-            await p.locator('#p sb-entity-row button[aria-label="Zatrzymaj"]').first.click()
-            await tab(p, "settings")
-            await shot(p, f"17b_{entry}_settings")
+        async def sensor_corrections(p):
+            # sensor that stores the correction itself
+            await open_device(p, "e1")
+            title = await p.locator("#p .main-title").inner_text()
+            check(title == "Thermo Salon", f"title is the device name ({title})", failures)
+            await shot(p, "02_sensor_overview")
+            await tab(p, "correction")
+            await p.wait_for_timeout(300)
+            reads = [m for m in await ws(p, "ha_switchbot_ble/sensors/device_calibration") if m["action"] == "read"]
+            check(len(reads) == 1, "stored correction read automatically once", failures)
+            row = p.locator('#p .corr-row[data-key="temperature"]')
+            raw = await row.locator('[data-f="raw"]').inner_text()
+            check(raw == "21.1", f"measured = advertised - stored ({raw})", failures)
+            await row.locator('[data-f="ref"]').fill("21.5")
+            await row.locator('[data-act="ref"]').click()
+            await row.locator('[data-act="save"]').click()
+            await p.wait_for_timeout(400)
+            sets = [m for m in await ws(p, "ha_switchbot_ble/sensors/device_calibration") if m["action"] == "set"]
+            check(sets and sets[-1].get("temperature") == 0.4, f"saved correction 0.4 to the sensor ({sets})", failures)
+            await shot(p, "03_sensor_devcal_saved")
             await back(p)
-        before = len(await p.evaluate("window.wsLog"))
-        await open_device(p, "demo_thermo")
-        await tab(p, "correction")
-        await p.wait_for_timeout(1200)
-        drow = p.locator('#p .corr-row[data-key="temperature"]')
-        await drow.locator('[data-step="1"]').click()
-        await drow.locator('[data-act="save"]').click()
-        await p.wait_for_timeout(1200)
-        await shot(p, "17b_demo_thermo_saved")
-        flash = await drow.locator(".ok-text").count()
-        check(flash == 1, "demo sensor correction saved", failures)
-        await back(p)
-        await open_device(p, "demo_co2")
-        await shot(p, "17c_demo_co2_overview")
-        await back(p)
-        leaked = [m for m in (await p.evaluate("window.wsLog"))[before:] if str(m.get("type", "")).startswith("ha_switchbot_ble/")]
-        check(not leaked, f"nothing of the demo reaches the real HA ({leaked})", failures)
-        await open_device(p, "demo_plug")
-        await tab(p, "settings")
-        await p.locator("#p select").first.select_option("off")
-        await p.wait_for_timeout(500)
-        val = await p.locator("#p select").first.input_value()
-        check(val == "off", f"demo plug select kept its value ({val})", failures)
-        await shot(p, "18_demo_plug_settings")
-        await back(p)
-        # appliances: humidifier DND time, purifier off-timer, Fan 2 Pro
-        await open_device(p, "demo_humidifier")
-        await shot(p, "18a_demo_humidifier_overview")
-        await tab(p, "settings")
-        times = p.locator('#p input[type="time"]')
-        check(await times.count() == 2, f"humidifier DND start/end time inputs ({await times.count()})", failures)
-        await times.first.fill("21:30")
-        await times.first.dispatch_event("change")
-        await p.wait_for_timeout(500)
-        check(await times.first.input_value() == "21:30", "demo DND start kept its value", failures)
-        await shot(p, "18b_demo_humidifier_settings")
-        await back(p)
-        await open_device(p, "demo_purifier")
-        await shot(p, "18c_demo_purifier_overview")
-        box = p.locator('#p input[type="number"]').first
-        await box.fill("90")
-        await box.dispatch_event("change")
-        await p.wait_for_timeout(500)
-        check(await box.input_value() == "90", "demo purifier off-timer set", failures)
-        await tab(p, "settings")
-        await shot(p, "18d_demo_purifier_settings")
-        await back(p)
-        await open_device(p, "demo_fanpro")
-        await tab(p, "settings")
-        await shot(p, "18e_demo_fanpro_settings")
-        await back(p)
-        # radiator thermostat, water leak detector, presence sensor
-        await open_device(p, "demo_trv")
-        await p.locator('#p button[aria-label="+"]').first.click()
-        await p.wait_for_timeout(500)
-        txt = await p.locator("#p sb-entity-row .temp").first.inner_text()
-        check("22.5" in txt, f"demo TRV target raised to 22.5 ({txt!r})", failures)
-        await shot(p, "18f_demo_trv_overview")
-        await tab(p, "settings")
-        await shot(p, "18g_demo_trv_settings")
-        await back(p)
-        await open_device(p, "demo_leak")
-        # alarm mode and mute are controls; volume, duration, interval and refresh are settings (#21)
-        def erow(name):
-            return p.locator("#p sb-entity-row", has_text=name)
+            # sensor with an offset in Home Assistant
+            await open_device(p, "e2")
+            await tab(p, "correction")
+            hrow = p.locator('#p .corr-row[data-key="humidity"]')
+            for _ in range(3):
+                await hrow.locator('[data-step="1"]').click()
+            await p.evaluate("pushRaw('e2', 'humidity', 50)")
+            await p.wait_for_timeout(100)
+            await shot(p, "04_sensor_offset_draft")
+            await hrow.locator('[data-act="save"]').click()
+            await p.wait_for_timeout(200)
+            offs = await ws(p, "ha_switchbot_ble/sensors/set_offset")
+            check(offs and offs[-1]["offset"] == 2.3 and offs[-1]["key"] == "humidity", f"HA offset saved ({offs})", failures)
+            await back(p)
 
-        check(await p.locator('#p select[aria-label="Tryb alarmu"]').count() == 1
-              and await erow("Wycisz alarm").locator("button.btn").count() == 1,
-              "leak overview: alarm mode select and mute button", failures)
-        await shot(p, "18h_demo_leak_overview")
-        await tab(p, "settings")
-        volume = p.locator('#p select[aria-label="Głośność alarmu"]')
-        check(await volume.count() == 1 and await p.locator('#p input[type="range"]').count() == 2
-              and await erow("Odśwież ustawienia").locator("button.btn").count() == 1,
-              "leak settings: volume, duration and interval sliders, refresh", failures)
-        await volume.select_option("high")
-        await p.wait_for_timeout(500)
-        check(await volume.input_value() == "high", "demo leak volume kept its value", failures)
-        await shot(p, "18h2_demo_leak_settings")
-        await back(p)
-        await open_device(p, "demo_bot")
-        check(await erow("Naciśnij").locator("button.btn").count() == 1, "bot overview: press button", failures)
-        await tab(p, "settings")
-        mode = p.locator('#p select[aria-label="Tryb pracy"]')
-        hold = p.locator('#p input[type="number"]')
-        check(await mode.count() == 1 and await hold.count() == 1
-              and await erow("Odwrócony kierunek").locator("sb-switch").count() == 1,
-              "bot settings: operating mode, hold duration, reverse direction (#16)", failures)
-        await mode.select_option("switch")
-        await hold.fill("5")
-        await hold.dispatch_event("change")
-        await p.wait_for_timeout(500)
-        check(await mode.input_value() == "switch" and await hold.input_value() == "5",
-              "demo bot settings kept their values", failures)
-        await shot(p, "18h3_demo_bot_settings")
-        await back(p)
-        await open_device(p, "demo_presence")
-        await shot(p, "18i_demo_presence_overview")
-        await back(p)
-        await open_device(p, "demo_plug")
-        geo = await p.evaluate("""() => {
-            const r = document.getElementById('p').shadowRoot;
-            const bar = r.querySelector('.toolbar').getBoundingClientRect();
-            const tabs = r.querySelector('.tabs').getBoundingClientRect();
-            const demo = r.querySelector('.demo-toggle').getBoundingClientRect();
-            return { gap: tabs.top - bar.bottom, overflow: document.documentElement.scrollWidth - innerWidth,
-                     demoRight: innerWidth - demo.right };
-        }""")
-        check(geo["gap"] == 0 and geo["overflow"] <= 0 and geo["demoRight"] >= 8,
-              f"tabs sit under the toolbar, nothing overflows ({geo})", failures)
-        await back(p)
-        await open_device(p, "demo_lockpro")
-        await tab(p, "calibration")
-        modes = await p.locator("#p [data-mode]").evaluate_all("els => els.map(e => e.dataset.mode)")
-        check(modes == ["pro"], f"Lock Pro has only the Pro wizard ({modes})", failures)
-        await p.locator('#p [data-mode="pro"]').click()
-        await p.wait_for_timeout(600)
-        await shot(p, "19_demo_lockpro_p1")
-        await p.locator('#p sb-lock-calibration [data-act="cancel"]').click()
-        await p.wait_for_timeout(400)
-        await back(p)
-        await light_demos(p, "light")
-        await lock_wizards(p, "light")
-        await cover_wizards(p, "light")
-        await keypad_vision_demos(p, "light")
-        await purifier_demo(p, "light")
-        await p.locator("#p .demo-toggle").click()
-        await p.wait_for_timeout(300)
+        async def harness_lock(p):
+            await open_device(p, "l1")
+            tabs = await p.locator("#p a.tab").evaluate_all("els => els.map(e => e.dataset.section)")
+            check(tabs == ["overview", "calibration", "settings", "history"], f"lock tabs {tabs}", failures)
+            await shot(p, "05_lock_overview")
+            await tab(p, "settings")
+            await shot(p, "06_lock_settings")
+            before_svc = len(await ws(p, "call_service"))
+            await p.locator("#p sb-switch").first.click()
+            await p.locator("#p select").first.select_option("fast")
+            await p.wait_for_timeout(100)
+            svc = (await ws(p, "call_service"))[before_svc:]
+            check(
+                [(m["domain"], m["service"]) for m in svc] == [("switch", "turn_off"), ("select", "select_option")],
+                f"settings call services ({svc})",
+                failures,
+            )
+            await tab(p, "history")
+            await p.wait_for_timeout(200)
+            await shot(p, "07_lock_history")
+            first = await p.locator("#p sb-history .item .headline").first.inner_text()
+            check(first == "Locked", f"newest history record first ({first})", failures)
+            rows = await p.locator("#p sb-history .item").count()
+            check(rows == 3, f"lock history without the restored duplicate ({rows})", failures)
+            await tab(p, "calibration")
+            await p.wait_for_timeout(200)
+            await shot(p, "08_lock_calibration_home")
+            modes = await p.locator("#p [data-mode]").evaluate_all("els => els.map(e => e.dataset.mode)")
+            # the harness lock reports a non-EU lock type: no half-lock (EU only, as in the app)
+            check(modes == ["auto", "manual", "door"], f"Lock Ultra modes {modes}", failures)
+            # manual calibration end to end
+            await p.locator('#p [data-mode="manual"]').click()
+            await p.wait_for_timeout(300)
+            await p.locator('#p [data-act="next"]').click()  # g1: locked position
+            await p.wait_for_timeout(300)
+            disabled = await p.locator('#p [data-act="next"]').is_disabled()
+            check(disabled, "g2 waits for the knob to turn", failures)
+            await shot(p, "09_lock_manual_g2")
+            await p.evaluate("setLock({ knob_angle: 30, lock_state: 1 })")
+            await p.wait_for_timeout(100)
+            await p.locator('#p [data-act="next"]').click()  # g2 -> test lock
+            await p.wait_for_timeout(600)
+            await p.locator('#p [data-act="next"]').click()  # g3 -> test unlock + complete
+            await p.wait_for_timeout(600)
+            await shot(p, "10_lock_manual_done")
+            actions = [m["action"] for m in await ws(p, "ha_switchbot_ble/calibration/action")]
+            check(
+                actions == ["start", "set_lock_position", "set_unlock_position", "test_lock", "test_unlock", "complete"],
+                f"manual calibration actions {actions}",
+                failures,
+            )
+            await back(p)
 
-        # ------------------------------------------------- dark / narrow / english
+        async def harness_keypad(p):
+            await open_device(p, "k1")
+            await shot(p, "11_keypad_overview")
+            await p.locator('#p [data-action="cancel_passcode_lockout"]').click()
+            await p.wait_for_timeout(200)
+            check(await p.locator('#p [data-action="cancel_passcode_lockout"]').count() == 0, "lockout lifted", failures)
+            await tab(p, "passcodes")
+            await p.locator('#p [data-act="new"]').click()
+            await p.locator('#p [data-f="name"]').fill("Guest")
+            await p.locator('#p [data-f="type"]').select_option("time_limited")
+            await shot(p, "12_keypad_passcode_form")
+            await p.locator('#p [data-act="passcode-save"]').click()
+            await p.wait_for_timeout(200)
+            added = [m for m in await ws(p, "ha_switchbot_ble/keypad/op") if m["op"] == "add_passcode"]
+            check(added and added[-1]["data"]["type"] == "time_limited" and added[-1]["data"]["end"], f"passcode added ({added})", failures)
+            msg = await p.locator("#p .alert.success").inner_text()
+            check("Passcode #7" in msg, f"saved code shown once ({msg})", failures)
+            await shot(p, "13_keypad_passcodes")
+            await tab(p, "settings")
+            before_svc = len(await ws(p, "call_service"))
+            await p.locator("#p sb-switch").first.click()
+            await p.wait_for_timeout(100)
+            svc = (await ws(p, "call_service"))[before_svc:]
+            check([(m["domain"], m["service"], m["entity_id"]) for m in svc]
+                  == [("switch", "turn_on", "switch.keypad_wejscie_dzwiek")], f"keypad setting entity ({svc})", failures)
+            await shot(p, "14_keypad_settings")
+            await tab(p, "history")
+            await p.wait_for_timeout(200)
+            rows = await p.locator("#p sb-history .item").count()
+            check(rows > 0, f"keypad history from the event entity ({rows})", failures)
+            await shot(p, "15_keypad_history")
+            await back(p)
+
+        async def harness_plug(p):  # unavailable plug
+            await open_device(p, "p1")
+            await tab(p, "settings")
+            await shot(p, "16_plug_settings_unavailable")
+            await back(p)
+
+        async def dark_list(p):
+            await shot(p, "20_dark_narrow_devices")
+
+        async def dark_lock_auto(p):
+            await open_device(p, "l1")
+            await tab(p, "calibration")
+            await p.locator('#p [data-mode="auto"]').click()
+            await p.wait_for_timeout(400)
+            await shot(p, "21_dark_narrow_auto")
+            await back(p)
+
+        # ------------------------------------------------------------ demo devices
+        async def demo_list(p):
+            await shot(p, "17_demo_devices")
+            names = await p.locator("#p a.item .headline").all_inner_texts()
+            check(all(n.endswith("(demo)") for n in names) and len(names) == 55, f"demo shows only demo devices ({len(names)})", failures)
+            groups = await p.locator("#p h2.card-header").all_inner_texts()
+            check(groups == ["Locks", "Keypads", "Curtains and blinds", "Lights", "Switches", "Plugs",
+                             "Appliances", "Sensors"], f"demo groups {groups}", failures)
+
+        async def demo_layout(p):
+            await open_device(p, "demo_plug")
+            geo = await p.evaluate("""() => {
+                const r = document.getElementById('p').shadowRoot;
+                const bar = r.querySelector('.toolbar').getBoundingClientRect();
+                const tabs = r.querySelector('.tabs').getBoundingClientRect();
+                const demo = r.querySelector('.demo-toggle').getBoundingClientRect();
+                return { gap: tabs.top - bar.bottom, overflow: document.documentElement.scrollWidth - innerWidth,
+                         demoRight: innerWidth - demo.right };
+            }""")
+            check(geo["gap"] == 0 and geo["overflow"] <= 0 and geo["demoRight"] >= 8,
+                  f"tabs sit under the toolbar, nothing overflows ({geo})", failures)
+            await back(p)
+
+        async def demo_covers(p):  # every cover model / variant: overview (moving), settings
+            for entry in ("demo_c3u", "demo_c3i", "demo_c3rod", "demo_t4solar", "demo_t4bat", "demo_t4pair",
+                          "demo_roller", "demo_blindh", "demo_blindv"):
+                await open_device(p, entry)
+                await p.locator('#p sb-entity-row button[aria-label="Close"]').first.click()
+                await p.wait_for_timeout(700)
+                state = await p.locator("#p sb-entity-row .state").first.inner_text()
+                check("closing" in state.lower(), f"{entry} closes ({state})", failures)
+                await shot(p, f"17a_{entry}_overview")
+                await p.locator('#p sb-entity-row button[aria-label="Stop"]').first.click()
+                await tab(p, "settings")
+                await shot(p, f"17b_{entry}_settings")
+                await back(p)
+
+        async def demo_sensors(p):
+            before = len(await p.evaluate("window.wsLog"))
+            await open_device(p, "demo_thermo")
+            await tab(p, "correction")
+            await p.wait_for_timeout(1200)
+            drow = p.locator('#p .corr-row[data-key="temperature"]')
+            await drow.locator('[data-step="1"]').click()
+            await drow.locator('[data-act="save"]').click()
+            await p.wait_for_timeout(1200)
+            await shot(p, "17b_demo_thermo_saved")
+            flash = await drow.locator(".ok-text").count()
+            check(flash == 1, "demo sensor correction saved", failures)
+            await back(p)
+            await open_device(p, "demo_co2")
+            await shot(p, "17c_demo_co2_overview")
+            await back(p)
+            leaked = [m for m in (await p.evaluate("window.wsLog"))[before:] if str(m.get("type", "")).startswith("ha_switchbot_ble/")]
+            check(not leaked, f"nothing of the demo reaches the real HA ({leaked})", failures)
+            # water leak detector: alarm mode and mute are controls; volume, duration, interval and refresh are settings (#21)
+            await open_device(p, "demo_leak")
+            check(await p.locator('#p select[aria-label="Alarm mode"]').count() == 1
+                  and await entity_row(p, "Mute alarm").locator("button.btn").count() == 1,
+                  "leak overview: alarm mode select and mute button", failures)
+            await shot(p, "18h_demo_leak_overview")
+            await tab(p, "settings")
+            volume = p.locator('#p select[aria-label="Alarm volume"]')
+            check(await volume.count() == 1 and await p.locator('#p input[type="range"]').count() == 2
+                  and await entity_row(p, "Refresh settings").locator("button.btn").count() == 1,
+                  "leak settings: volume, duration and interval sliders, refresh", failures)
+            await volume.select_option("high")
+            await p.wait_for_timeout(500)
+            check(await volume.input_value() == "high", "demo leak volume kept its value", failures)
+            await shot(p, "18h2_demo_leak_settings")
+            await back(p)
+            await open_device(p, "demo_presence")
+            await shot(p, "18i_demo_presence_overview")
+            await back(p)
+
+        async def demo_plug(p):
+            await open_device(p, "demo_plug")
+            await tab(p, "settings")
+            await p.locator("#p select").first.select_option("off")
+            await p.wait_for_timeout(500)
+            val = await p.locator("#p select").first.input_value()
+            check(val == "off", f"demo plug select kept its value ({val})", failures)
+            await shot(p, "18_demo_plug_settings")
+            await back(p)
+
+        async def demo_bot(p):
+            await open_device(p, "demo_bot")
+            check(await entity_row(p, "Press").locator("button.btn").count() == 1, "bot overview: press button", failures)
+            await tab(p, "settings")
+            mode = p.locator('#p select[aria-label="Operating mode"]')
+            hold = p.locator('#p input[type="number"]')
+            check(await mode.count() == 1 and await hold.count() == 1
+                  and await entity_row(p, "Reverse direction").locator("sb-switch").count() == 1,
+                  "bot settings: operating mode, hold duration, reverse direction (#16)", failures)
+            await mode.select_option("switch")
+            await hold.fill("5")
+            await hold.dispatch_event("change")
+            await p.wait_for_timeout(500)
+            check(await mode.input_value() == "switch" and await hold.input_value() == "5",
+                  "demo bot settings kept their values", failures)
+            await shot(p, "18h3_demo_bot_settings")
+            await back(p)
+
+        async def demo_appliances(p):  # humidifier DND time, purifier off-timer, Fan 2 Pro
+            await open_device(p, "demo_humidifier")
+            await shot(p, "18a_demo_humidifier_overview")
+            await tab(p, "settings")
+            times = p.locator('#p input[type="time"]')
+            check(await times.count() == 2, f"humidifier DND start/end time inputs ({await times.count()})", failures)
+            await times.first.fill("21:30")
+            await times.first.dispatch_event("change")
+            await p.wait_for_timeout(500)
+            check(await times.first.input_value() == "21:30", "demo DND start kept its value", failures)
+            await shot(p, "18b_demo_humidifier_settings")
+            await back(p)
+            await open_device(p, "demo_purifier")
+            await shot(p, "18c_demo_purifier_overview")
+            box = p.locator('#p input[type="number"]').first
+            await box.fill("90")
+            await box.dispatch_event("change")
+            await p.wait_for_timeout(500)
+            check(await box.input_value() == "90", "demo purifier off-timer set", failures)
+            await tab(p, "settings")
+            await shot(p, "18d_demo_purifier_settings")
+            await back(p)
+            await open_device(p, "demo_fanpro")
+            await tab(p, "settings")
+            await shot(p, "18e_demo_fanpro_settings")
+            await back(p)
+
+        async def demo_trv(p):
+            await open_device(p, "demo_trv")
+            await p.locator('#p button[aria-label="+"]').first.click()
+            await p.wait_for_timeout(500)
+            txt = await p.locator("#p sb-entity-row .temp").first.inner_text()
+            check("22.5" in txt, f"demo TRV target raised to 22.5 ({txt!r})", failures)
+            await shot(p, "18f_demo_trv_overview")
+            await tab(p, "settings")
+            await shot(p, "18g_demo_trv_settings")
+            await back(p)
+
+        async def demo_lockpro(p):
+            await open_device(p, "demo_lockpro")
+            await tab(p, "calibration")
+            modes = await p.locator("#p [data-mode]").evaluate_all("els => els.map(e => e.dataset.mode)")
+            check(modes == ["pro"], f"Lock Pro has only the Pro wizard ({modes})", failures)
+            await p.locator('#p [data-mode="pro"]').click()
+            await p.wait_for_timeout(600)
+            await shot(p, "19_demo_lockpro_p1")
+            await p.locator('#p sb-lock-calibration [data-act="cancel"]').click()
+            await p.wait_for_timeout(400)
+            await back(p)
+
+        async def polish(_p):  # the panel's second language, on a page of its own
+            p = await page_for(lang="pl")
+            groups = await p.locator("#p h2.card-header").all_inner_texts()
+            check(groups == ["Zamki", "Klawiatury", "Gniazdka", "Czujniki"], f"Polish device groups {groups}", failures)
+            await open_device(p, "e2")
+            await tab(p, "correction")
+            await shot(p, "22_pl_correction")
+
+        # ------------------------------------------------------------------ families
+        # Each part starts and ends on the device list. Per family:
+        #   harness: real-HA mode, light theme   demo: demo mode, light theme
+        #   themed:  demo mode, light then dark (narrow)   dark: real-HA mode, dark (narrow)
+        #   last:    after everything else
+        families = {
+            "panel": {"harness": [panel_list], "demo": [demo_list, demo_layout], "dark": [dark_list],
+                      "last": [polish]},
+            "sensors": {"harness": [sensor_corrections], "demo": [demo_sensors]},
+            "locks": {"harness": [harness_lock], "demo": [demo_lockpro], "themed": [lock_wizards],
+                      "dark": [dark_lock_auto]},
+            "keypads": {"harness": [harness_keypad], "themed": [keypad_vision_demos]},
+            "plugs": {"harness": [harness_plug], "demo": [demo_plug]},
+            "buttons": {"demo": [demo_bot]},
+            "covers": {"demo": [demo_covers], "themed": [cover_wizards]},
+            "lights": {"themed": [light_demos]},
+            "air": {"demo": [demo_appliances], "themed": [purifier_demo]},
+            "climate": {"demo": [demo_trv]},
+        }
+        unknown = set(only or ()) - set(families)
+        if unknown:
+            print(f"unknown families {sorted(unknown)}; choose from {sorted(families)}")
+            return 2
+        chosen = [families[name] for name in (only or families)]
+
+        def parts(stage):
+            return [part for family in chosen for part in family.get(stage, [])]
+
+        async def demo_mode(p):
+            await p.locator("#p .demo-toggle").click()
+            await p.wait_for_timeout(300)
+
+        p = await page_for()
+        for part in parts("harness"):
+            await part(p)
+        await demo_mode(p)
+        for part in parts("demo"):
+            await part(p)
+        for part in parts("themed"):
+            await part(p, "light")
         p = await page_for(dark=True, width=390)
-        await shot(p, "20_dark_narrow_devices")
-        await open_device(p, "l1")
-        await tab(p, "calibration")
-        await p.locator('#p [data-mode="auto"]').click()
-        await p.wait_for_timeout(400)
-        await shot(p, "21_dark_narrow_auto")
-        await p.locator("#p .demo-toggle").click()
-        await p.wait_for_timeout(300)
-        await light_demos(p, "dark")
-        await lock_wizards(p, "dark")
-        await cover_wizards(p, "dark")
-        await shot(p, "32_dark_narrow_cover_list")
-        await keypad_vision_demos(p, "dark")
-        await purifier_demo(p, "dark")
-        await p.locator("#p .demo-toggle").click()
-        p = await page_for(lang="en")
-        await open_device(p, "e2")
-        await tab(p, "correction")
-        await shot(p, "22_en_correction")
+        for part in parts("dark"):
+            await part(p)
+        if parts("themed"):
+            await demo_mode(p)
+            for part in parts("themed"):
+                await part(p, "dark")
+        for part in parts("last"):
+            await part(p)
         await browser.close()
 
     print("errors:", json.dumps(errors, indent=1))

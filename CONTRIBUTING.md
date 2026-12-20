@@ -36,7 +36,7 @@ If you work with an AI coding agent, point it at [`AGENTS.md`](AGENTS.md) as wel
 
 1. `sbble/devices/<family>/<device>.py`: a class with `model`, `parse` and `@device("Name", *codes)`. Put what it shares with its siblings into the family's `*_base.py`. Add the `Model` member in `sbble/core/const.py`.
 2. `catalog/<family>.py`: a `ModelSpec(type, model, entities, refresh=...)`. `type` is the config entry's `sensor_type` and never changes once released.
-3. Texts in `translations/en.json`, the README row (both READMEs), `docs/<device>.md`.
+3. Texts in `translations/en.json`, the README row, `docs/<device>.md`.
 4. Tests (see below), then regenerate the entity snapshot.
 
 ### Adding a setting
@@ -149,7 +149,7 @@ Write frames in backticks as hex (`570F5201 08 02`), byte positions as `reply[3]
 ## Texts
 
 - **Translations:** new keys go into `translations/en.json` (`entity.<platform>.<translation_key>.name` / `.state.<option>`, errors under `exceptions`). Other languages are optional; the maintainer completes them. The files are JSON with 4-space indentation and non-ASCII characters escaped (`ensure_ascii`), without a trailing newline.
-- **README:** update the device's row in the feature table of both `README.md` and `README.pl.md`: what the device gets, in the same terse style as the other rows. If you cannot write Polish, say so in the pull request.
+- **README:** update the device's row in the feature table of `README.md`: what the device gets, in the same terse style as the other rows.
 - **Panel texts** live in `frontend-src/src/localize/en.ts` (the source of keys) and `pl.ts`.
 
 ## Panel
@@ -160,7 +160,7 @@ cd frontend-src && npm ci && npm run build
 
 The built bundle (`custom_components/ha_switchbot_ble/frontend/switchbot-panel.js`) is committed: the integration is installed from the repository as it is. CI fails when it is not rebuilt after a change in `frontend-src/`.
 
-End-to-end test with Playwright, driving every demo device and wizard: `python3 tests/panel/run_panel.py <screenshot directory>`.
+End-to-end test with Playwright, driving every demo device and wizard: `python3 tests/panel/run_panel.py <screenshot directory>`. Add `--only <family> ...` (`sensors`, `locks`, `keypads`, `plugs`, `buttons`, `covers`, `lights`, `air`, `climate`, `panel`) to run only the devices you changed; run it whole when you touch shared panel code.
 
 Conventions (layout in `frontend-src/README.md`):
 
