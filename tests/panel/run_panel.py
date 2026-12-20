@@ -1463,7 +1463,39 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         await shot(p, "18g_demo_trv_settings")
         await back(p)
         await open_device(p, "demo_leak")
+        # alarm mode and mute are controls; volume, duration, interval and refresh are settings (#21)
+        def erow(name):
+            return p.locator("#p sb-entity-row", has_text=name)
+
+        check(await p.locator('#p select[aria-label="Tryb alarmu"]').count() == 1
+              and await erow("Wycisz alarm").locator("button.btn").count() == 1,
+              "leak overview: alarm mode select and mute button", failures)
         await shot(p, "18h_demo_leak_overview")
+        await tab(p, "settings")
+        volume = p.locator('#p select[aria-label="Głośność alarmu"]')
+        check(await volume.count() == 1 and await p.locator('#p input[type="range"]').count() == 2
+              and await erow("Odśwież ustawienia").locator("button.btn").count() == 1,
+              "leak settings: volume, duration and interval sliders, refresh", failures)
+        await volume.select_option("high")
+        await p.wait_for_timeout(500)
+        check(await volume.input_value() == "high", "demo leak volume kept its value", failures)
+        await shot(p, "18h2_demo_leak_settings")
+        await back(p)
+        await open_device(p, "demo_bot")
+        check(await erow("Naciśnij").locator("button.btn").count() == 1, "bot overview: press button", failures)
+        await tab(p, "settings")
+        mode = p.locator('#p select[aria-label="Tryb pracy"]')
+        hold = p.locator('#p input[type="number"]')
+        check(await mode.count() == 1 and await hold.count() == 1
+              and await erow("Odwrócony kierunek").locator("sb-switch").count() == 1,
+              "bot settings: operating mode, hold duration, reverse direction (#16)", failures)
+        await mode.select_option("switch")
+        await hold.fill("5")
+        await hold.dispatch_event("change")
+        await p.wait_for_timeout(500)
+        check(await mode.input_value() == "switch" and await hold.input_value() == "5",
+              "demo bot settings kept their values", failures)
+        await shot(p, "18h3_demo_bot_settings")
         await back(p)
         await open_device(p, "demo_presence")
         await shot(p, "18i_demo_presence_overview")

@@ -278,6 +278,13 @@ entity("cover.garage_demo", "demo-garage", "", "closed", { supported_features: 3
 setupLightDemo({ entity, setEntity: (id, st, attrs) => setEntity(id, st, attrs), getEntity: (id) => ENTITIES[id] });
 entity("switch.bot_demo", "demo-bot", "", "off");
 entity("sensor.bot_demo_battery", "demo-bot", ["Battery", "Bateria"], "95", BATTERY);
+entity("button.bot_demo_press", "demo-bot", ["Press", "Naciśnij"], now);
+entity("select.bot_demo_operating_mode", "demo-bot", ["Operating mode", "Tryb pracy"], "press", { options: ["press", "switch"] }, "config",
+  { press: ["Press", "Chwilowy"], switch: ["Switch", "Wciśnij/zwolnij"] });
+entity("number.bot_demo_hold_duration", "demo-bot", ["Hold duration", "Czas przytrzymania"], "0",
+  { min: 0, max: 60, step: 1, mode: "box", unit_of_measurement: "s", device_class: "duration" }, "config");
+entity("switch.bot_demo_reverse_direction", "demo-bot", ["Reverse direction", "Odwrócony kierunek"], "off", {}, "config");
+entity("button.bot_demo_refresh_settings", "demo-bot", ["Refresh settings", "Odśwież ustawienia"], now, {}, "config");
 entity("switch.relay_demo", "demo-relay", "", "on");
 entity("sensor.relay_demo_power", "demo-relay", ["Power", "Moc"], "1240", { device_class: "power", unit_of_measurement: "W" });
 entity("sensor.relay_demo_voltage", "demo-relay", ["Voltage", "Napięcie"], "229", { device_class: "voltage", unit_of_measurement: "V" });
@@ -339,6 +346,7 @@ function sensorsDemo() {
     { min: 1, max: 180, step: 1, mode: "slider", unit_of_measurement: "s", device_class: "duration" }, "config");
   entity("number.leak_demo_interval", l, ["Alarm interval", "Odstęp alarmów"], "5",
     { min: 0, max: 60, step: 1, mode: "slider", unit_of_measurement: "min", device_class: "duration" }, "config");
+  entity("button.leak_demo_refresh_settings", l, ["Refresh settings", "Odśwież ustawienia"], now, {}, "config");
   entity("binary_sensor.leak_demo_wifi", l, ["Wi-Fi fault", "Błąd Wi-Fi"], "off", PROBLEM, "diagnostic");
   // radiator thermostat
   const t = "demo-trv";
