@@ -51,6 +51,18 @@ from custom_components.ha_switchbot_ble.sbble.devices.covers.curtain_track_4 imp
     parse_curtain_track_4,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.covers.roller_shade import RollerShade
+from custom_components.ha_switchbot_ble.sbble.devices.hubs.hub2 import (
+    Hub2,
+    parse_hub2,
+    parse_screen_source,
+    parse_stored_remote,
+    remote_id_bytes,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.hubs.hub3 import Hub3, parse_hub3
+from custom_components.ha_switchbot_ble.sbble.devices.hubs.hub_mini_matter import (
+    HubMiniMatter,
+    parse_hub_mini_matter,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad import Keypad
 from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_base import (
     NO_END,
@@ -2722,3 +2734,274 @@ def test_bulb_never_sends_unsafe_frames() -> None:
                          ("set_off_timer", (5,))):
         run(getattr(dev, method)(*args))
     assert not [c for c in sent(dev) if c.startswith("570f4704")]
+
+
+# --- hubs (docs/hubs.md; SwitchBot app 10.12, no hub tested) --------------------------
+
+
+def _hub_mfr(b12: int, b13: int, b14: int, b15: int, b16: int = 0) -> bytes:
+    return bytes.fromhex("aabbccddeeff") + bytes((0x2A, 0, 0, 0, 0, 0)) + bytes((b12, b13, b14, b15, b16))
+
+
+def test_hub2_advertisement() -> None:
+    # 23.4 °C, 45 %, light level 17, no alert, °C, plain firmware
+    d = parse_hub2(b"\x76\x00", _hub_mfr(0x11, 0x04, 0x80 | 23, 45))
+    assert d == {
+        "climate_sensor_fault": False, "temperature_alert": "none", "humidity_alert": "none",
+        "temperature_unit": "celsius", "temperature": 23.4, "humidity": 45,
+        "lightLevel": 17, "illuminance": 707, "encrypted": False,
+    }
+
+
+def test_hub2_sensor_cable_missing_hides_the_reading() -> None:
+    d = parse_hub2(b"\x76\x20", _hub_mfr(0x20 | 3, 0x04, 0x80 | 23, 45))
+    assert d["climate_sensor_fault"] is True and d["encrypted"] is True
+    assert "temperature" not in d and "humidity" not in d
+    assert d["lightLevel"] == 3  # the light sensor is in the hub itself
+
+
+def test_hub_zero_reading_is_kept() -> None:
+    # the meters drop 0.0 °C / 0 % as a placeholder; the hubs flag a missing sensor instead
+    d = parse_hub_mini_matter(None, _hub_mfr(0, 0, 0x80, 0))
+    assert d["temperature"] == 0.0 and d["humidity"] == 0
+    assert str(parse_hub_mini_matter(None, _hub_mfr(0, 0, 0, 0))["temperature"]) == "0.0"
+
+
+@pytest.mark.parametrize(("b13", "temperature", "humidity"), [
+    (0b01_00_0000, "low", "none"),
+    (0b10_00_0000, "high", "none"),
+    (0b00_01_0000, "none", "low"),
+    (0b00_10_0000, "none", "high"),
+    (0b11_11_0000, "other", "other"),
+])
+def test_hub_alert_states(b13: int, temperature: str, humidity: str) -> None:
+    d = parse_hub_mini_matter(None, _hub_mfr(0, b13 | 5, 0x80 | 20, 0x80 | 50))
+    assert (d["temperature_alert"], d["humidity_alert"]) == (temperature, humidity)
+    assert d["temperature"] == 20.5 and d["humidity"] == 50  # alert bits leave the reading alone
+    assert d["temperature_unit"] == "fahrenheit"
+
+
+def test_hub3_advertisement() -> None:
+    d = parse_hub3(None, _hub_mfr(0x13, 0x02, 0x00 | 4, 60, 0x80))
+    assert d["lightLevel"] == 10 and d["illuminance"] == 1023  # level 19 capped at 10
+    assert d["temperature"] == -4.2 and d["humidity"] == 60
+    assert d["motion_detected"] is True and d["sequence_number"] == 0x2A
+    assert "encrypted" not in d  # Hub 3 is plain
+    d = parse_hub3(None, _hub_mfr(0x20 | 0x05, 0, 0x80 | 20, 50))
+    assert d["climate_sensor_fault"] is True and "temperature" not in d
+    assert d["lightLevel"] == 5
+
+
+def _hub2(replies, data=None):
+    return make(Hub2, replies, {"encrypted": False, **(data or {})}, encrypted=False)
+
+
+def test_hub2_settings_read() -> None:
+    hub = _hub2([
+        bytes.fromhex("01 25 95 2d 07 01"),  # status: alert active, buttons switch the backlight
+        bytes.fromhex("01 02 01 02 02 01"),  # lights
+        bytes.fromhex("01 33 9e 46 52 05 1e 02 00"),  # alerts
+        bytes.fromhex("01 02"),  # °F
+        bytes.fromhex("01 01 16 1e 07 00"),  # do-not-disturb 22:30-07:00
+        bytes.fromhex("01 32"),  # panel brightness (auto brightness is off)
+        bytes.fromhex("01 00 01 01 02"),  # screen: clock, 12 h, style 2
+        bytes.fromhex("01 01"),  # rounded values
+    ])
+    run(hub.read_settings())
+    assert sent(hub) == ["570f5781", "570f5701", "570f5702", "570f5703", "570f570b06",
+                         "570f5706", "570f5709", "570f570c"]
+    assert {k: hub.data[k] for k in (
+        "alarm_active", "climate_sensor_fault", "button_backlight_control", "status_light",
+        "reading_backlight", "button_backlight", "auto_brightness", "alarm_sound",
+        "temperature_alarm_enabled", "humidity_alarm_enabled", "temperature_alarm_high",
+        "temperature_alarm_low", "humidity_alarm_high", "humidity_alarm_low", "alarm_signal",
+        "temperature_unit", "dnd_enabled", "dnd_start", "dnd_end", "panel_brightness",
+        "screen_source", "clock_12h", "clock_style", "rounded_values")} == {
+        "alarm_active": True, "climate_sensor_fault": False, "button_backlight_control": True,
+        "status_light": "when_controlled", "reading_backlight": True, "button_backlight": False,
+        "auto_brightness": False, "alarm_sound": True,
+        "temperature_alarm_enabled": True, "humidity_alarm_enabled": True,
+        "temperature_alarm_high": 30.5, "temperature_alarm_low": -5.2,
+        "humidity_alarm_high": 70, "humidity_alarm_low": 30, "alarm_signal": 2,
+        "temperature_unit": "fahrenheit", "dnd_enabled": True, "dnd_start": "22:30",
+        "dnd_end": "07:00", "panel_brightness": 50, "screen_source": "clock",
+        "clock_12h": 1, "clock_style": 2, "rounded_values": True,
+    }
+
+
+@pytest.mark.parametrize(("reply", "source"), [
+    ("01 00 00", "own_reading"),
+    ("01 00 01 00 01", "clock"),
+    ("01 05 aa bb cc dd ee ff", "other_meter"),
+])
+def test_hub2_screen_source(reply: str, source: str) -> None:
+    assert parse_screen_source(bytes.fromhex(reply))["screen_source"] == source
+
+
+@pytest.mark.parametrize(("method", "args", "frame"), [
+    ("set_status_light", ("always",), "570f56020101"),
+    ("set_status_light", ("when_controlled",), "570f56020102"),
+    ("set_status_light", ("off",), "570f56020103"),
+    ("set_light_option", ("reading_backlight", False), "570f56020202"),
+    ("set_light_option", ("button_backlight", True), "570f56020301"),
+    ("set_light_option", ("auto_brightness", False), "570f56020402"),
+    ("set_light_option", ("alarm_sound", True), "570f56020501"),
+    ("set_light_option", ("button_backlight_control", False), "570f56020602"),
+    ("set_units", ("fahrenheit",), "570f560402"),
+    ("set_units", ("celsius",), "570f560401"),
+    ("set_panel_brightness", (80,), "570f560950"),
+    ("set_screen_source", ("own_reading",), "570f560c0000"),
+    ("set_screen_source", ("clock",), "570f560c00010102"),  # 12 h and style kept
+    ("set_rounded_values", (True,), "570f560e01"),
+    ("set_dnd", (True, "23:05", "06:45"), "570f560f04011705062d"),
+    ("silence_alarm", (), "570f5607"),
+])
+def test_hub2_writes(method: str, args: tuple, frame: str) -> None:
+    hub = _hub2([b"\x01"], {"clock_12h": 1, "clock_style": 2})
+    run(getattr(hub, method)(*args))
+    assert sent(hub) == [frame]
+
+
+def test_hub2_write_limits() -> None:
+    hub = _hub2([])
+    with pytest.raises(ValueError):
+        run(hub.set_panel_brightness(0))
+    with pytest.raises(OperationError):
+        run(hub.set_screen_source("other_meter"))  # needs another meter's MAC: the app
+    with pytest.raises(ValueError):
+        run(hub.set_dnd(start="24:00"))
+    assert sent(hub) == []
+
+
+# the account's form: the first byte, six, four (two digits each)
+REMOTE_ID = "01-202612201234-56789012"
+
+
+def test_hub2_remote_id_is_digit_pairs() -> None:
+    assert remote_id_bytes(REMOTE_ID) == bytes([1, 20, 26, 12, 20, 12, 34, 56, 78, 90, 12])
+    for bad in ("01-2026", "AB-202612201234-56789012", "01-202612201234-5678901234"):
+        with pytest.raises(OperationError):
+            remote_id_bytes(bad)
+
+
+@pytest.mark.parametrize(("reply", "state"), [
+    ("01 00 00 00 00 00 12 34", "stored"),
+    ("01 01 00 00 00 00 12 34", "damaged"),  # error bit: the app copies it again
+    ("01 00 00 00 00 00 00 00", "missing"),  # no length
+    ("01", "missing"),
+])
+def test_hub2_stored_remote_state(reply: str, state: str) -> None:
+    assert parse_stored_remote(bytes.fromhex(reply)) == state
+
+
+def test_hub2_sends_a_stored_key_after_asking_for_the_remote() -> None:
+    ident = remote_id_bytes(REMOTE_ID).hex()
+    hub = _hub2([bytes.fromhex("01 00 00 00 00 00 12 34"), b"\x01"])
+    run(hub.send_stored_key(REMOTE_ID, 0x0102A0, 0x0160))
+    assert sent(hub) == ["570f57080103" + ident, "570f560b" + ident + "0102a0" + "0160"]
+    # a remote the hub does not hold (or holds broken): nothing is sent
+    for reply, key in (("01 00 00 00 00 00 00 00", "remote_missing"),
+                       ("01 01 00 00 00 00 12 34", "remote_damaged")):
+        hub = _hub2([bytes.fromhex(reply)])
+        with pytest.raises(OperationError) as err:
+            run(hub.send_stored_key(REMOTE_ID, 0, 96))
+        assert err.value.key == key and len(sent(hub)) == 1
+    with pytest.raises(ValueError):
+        run(_hub2([]).send_stored_key(REMOTE_ID, 0, 0))
+    # never the delete frames
+    assert not any(c.startswith("570f560a") for c in sent(hub))
+
+
+@pytest.mark.parametrize(("offset", "frames"), [
+    (3600, ["570f560f0065a0bc00", "570f560f0100000e10"]),  # UTC+1: east
+    (0, ["570f560f0065a0bc00", "570f560f0180000000"]),  # UTC counts as west
+    (-5 * 3600, ["570f560f0065a0bc00", "570f560f0180004650"]),
+])
+def test_hub_clock_sync(offset: int, frames: list[str]) -> None:
+    hub = _hub2([b"\x01", b"\x01"])
+    run(hub.sync_clock(0x65A0BC00, offset))
+    assert sent(hub) == frames
+
+
+def test_hub_calibration_uses_the_meter_bytes() -> None:
+    hub = make(HubMiniMatter, [bytes.fromhex("01 81 03 05"), b"\x01",
+                               bytes.fromhex("01 01 85 05")], encrypted=False)
+    assert run(hub.get_calibration()).as_dict() == {"temperature": 1.5, "humidity": -3}
+    assert run(hub.set_calibration(-1.5, 5)).as_dict() == {"temperature": -1.5, "humidity": 5}
+    assert sent(hub) == ["570f5704", "570f5605018505", "570f5704"]
+
+
+def test_hub_mini_matter_reads_only_its_settings() -> None:
+    hub = make(HubMiniMatter, [
+        bytes.fromhex("01 15 95 2d 00 00"),  # sensor cable missing
+        bytes.fromhex("01 03 00 00 00 00"),  # status light off
+        b"\x05",  # alert read refused: skipped
+        bytes.fromhex("01 01"),
+        bytes.fromhex("01 00 00 00 00 00"),
+    ], {"encrypted": False}, encrypted=False)
+    settings = run(hub.read_settings())
+    assert sent(hub) == ["570f5781", "570f5701", "570f5702", "570f5703", "570f570b06"]
+    assert settings == {
+        "alarm_active": False, "climate_sensor_fault": True, "status_light": "off",
+        "temperature_unit": "celsius", "dnd_enabled": False, "dnd_start": "00:00",
+        "dnd_end": "00:00",
+    }
+
+
+def _hub3(replies, data=None):
+    return make(Hub3, replies, data, encrypted=False)
+
+
+def test_hub3_settings_read() -> None:
+    hub = _hub3([
+        bytes.fromhex("01 04 00 4b 1e 01 82 3c 01 83 00 01"),  # 570F7301
+        bytes.fromhex("01 80 01"),  # 12 h, style 1
+        bytes.fromhex("01 06"),  # °F + g/m³
+        b"\x05",  # do-not-disturb read refused: skipped
+    ], {"dnd_enabled": True})
+    settings = run(hub.read_settings())
+    assert sent(hub) == ["570f7301", "570f570b08", "570f5703", "570f570b06"]
+    assert settings == {
+        "language": "german", "auto_brightness": False, "screen_brightness": 75,
+        "button_brightness": 30, "beep_enabled": True, "standby_screen": True,
+        "standby_view": "clock", "standby_time": "60", "approach_wake": True,
+        "detection_sensitivity": "high", "auto_dim": "never", "dim_in_dark": True,
+        "time_format": "12h", "clock_style": 1,
+        "temperature_unit": "fahrenheit", "humidity_unit": "absolute",
+    }
+    assert hub.data["dnd_enabled"] is True  # not re-read: kept
+
+
+@pytest.mark.parametrize(("method", "args", "frame"), [
+    ("set_language", ("dutch",), "570f72020108"),
+    ("set_language", ("chinese_traditional",), "570f7202010b"),
+    ("set_auto_brightness", (True,), "570f72020201ffff"),
+    ("set_brightness", ("screen_brightness", 100), "570f720202ff64ff"),
+    ("set_brightness", ("button_brightness", 1), "570f720202ffff01"),
+    ("set_key_sound", (False,), "570f72020300"),
+    ("set_standby", (True,), "570f72020482ff"),  # view kept: clock
+    ("set_standby", (None, "home"), "570f72020401ff"),  # standby kept: off
+    ("set_standby_time", ("90",), "570f720204ff5a"),
+    ("set_approach_wake", (True,), "570f72020501ff"),
+    ("set_detection_sensitivity", ("low",), "570f720205ff81"),
+    ("set_auto_dim", ("15",), "570f720206 0f ff"),
+    ("set_auto_dim", ("never",), "570f72020600ff"),
+    ("set_dim_in_dark", (False,), "570f720206ff00"),
+    ("set_time_format", (True,), "570f560f068002"),  # style kept
+    ("set_units", ("celsius", "absolute"), "570f560405"),
+    ("set_units", ("fahrenheit",), "570f560402"),  # humidity unit kept: %
+])
+def test_hub3_writes(method: str, args: tuple, frame: str) -> None:
+    hub = _hub3([b"\x01"], {"standby_screen": False, "standby_view": "clock", "clock_style": 2,
+                            "humidity_unit": "percent"})
+    run(getattr(hub, method)(*args))
+    assert sent(hub) == [frame.replace(" ", "")]
+
+
+def test_hub3_write_limits() -> None:
+    hub = _hub3([])
+    with pytest.raises(ValueError):
+        run(hub.set_brightness("screen_brightness", 0))
+    with pytest.raises(OperationError):
+        run(hub.set_auto_dim("45"))
+    assert sent(hub) == []

@@ -77,7 +77,8 @@ class ModelSpec:
 
     @property
     def encrypted(self) -> bool:
-        """Commands are encrypted with the key from the SwitchBot account."""
+        """Commands are (or, on newer firmware, can be) encrypted with the key from the
+        SwitchBot account."""
         return issubclass(self.device_cls, EncryptedDevice)
 
     def items(self, platform: Platform) -> list[CatalogItem]:

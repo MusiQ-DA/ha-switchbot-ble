@@ -13,6 +13,9 @@ CONF_LOCK_NIGHTLATCH = "lock_force_nightlatch"
 CONF_CURTAIN_SPEED = "curtain_speed"
 # lock entry data: {key id the lock logs: address of the paired keypad}, from the account
 CONF_PAIRED_KEYPADS = "paired_keypads"
+# Hub 2 entry data: the infrared remotes stored on it, from the account
+# {remote id: {"name": ..., "keys": {key: [start, length]}}}
+CONF_HUB_REMOTES = "hub_remotes"
 
 DEFAULT_RETRY_COUNT = 3
 DEFAULT_LOCK_NIGHTLATCH = False

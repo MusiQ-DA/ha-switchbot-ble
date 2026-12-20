@@ -17,7 +17,8 @@
             "no_url_available": "Brak dost\u0119pnego adresu URL. Skonfiguruj My Home Assistant lub zewn\u0119trzny adres tej instancji.",
             "user_rejected_authorize": "Logowanie zosta\u0142o odrzucone w SwitchBot.",
             "keys_imported": "Zaimportowano z aplikacji SwitchBot dla {name}: kody: {passcodes}, karty: {cards}, biometria: {biometrics}. Znajdziesz je w panelu SwitchBot. Je\u015bli wybrano zarz\u0105dzanie po\u015bwiadczeniami tej klawiatury w aplikacji, prze\u0142\u0105cz tam na Home Assistant, \u017ceby je zobaczy\u0107.",
-            "reconfigure_not_supported": "Po\u015bwiadczenia z aplikacji SwitchBot mo\u017ce zaimportowa\u0107 tylko skonfigurowana i dzia\u0142aj\u0105ca klawiatura."
+            "reconfigure_not_supported": "Po\u015bwiadczenia z aplikacji SwitchBot mo\u017ce zaimportowa\u0107 tylko skonfigurowana i dzia\u0142aj\u0105ca klawiatura.",
+            "remotes_read": "{name}: odczytano {remotes} zapisanych pilot\u00f3w z aplikacji SwitchBot. Przyciski wysy\u0142asz akcj\u0105 remote.send_command jego encji pilota."
         },
         "error": {
             "auth_failed": "Uwierzytelnianie nie powiod\u0142o si\u0119: {error_detail}",
@@ -126,6 +127,14 @@
                 "data_description": {
                     "username": "Nazwa u\u017cytkownika konta SwitchBot",
                     "password": "Has\u0142o konta SwitchBot"
+                }
+            },
+            "reconfigure_hub": {
+                "title": "Piloty zapisane w hubie (aplikacja SwitchBot)",
+                "description": "Odczytuje z konta SwitchBot piloty podczerwieni, kt\u00f3re aplikacja skopiowa\u0142a do {name} do pracy bez Wi-Fi, razem z ich przyciskami. Home Assistant wysy\u0142a wtedy te przyciski przez hub po Bluetooth. Powt\u00f3rz po skopiowaniu lub zmianie pilota w aplikacji. Zaloguj si\u0119 raz; ani token, ani has\u0142o nie s\u0105 zapisywane.",
+                "menu_options": {
+                    "import_keys_oauth": "Zaloguj przez SwitchBot (OAuth, zalecane)",
+                    "import_keys_auth": "Zaloguj e-mailem i has\u0142em"
                 }
             }
         }
@@ -299,6 +308,15 @@
             },
             "frequent_wakeups": {
                 "name": "Cz\u0119ste wybudzenia"
+            },
+            "climate_sensor_fault": {
+                "name": "Czujnik temperatury i wilgotno\u015bci"
+            },
+            "temperature_alarm_enabled": {
+                "name": "Alarm temperatury w\u0142\u0105czony"
+            },
+            "humidity_alarm_enabled": {
+                "name": "Alarm wilgotno\u015bci w\u0142\u0105czony"
             }
         },
         "button": {
@@ -725,6 +743,15 @@
             },
             "alarm_interval": {
                 "name": "Odst\u0119p alarm\u00f3w"
+            },
+            "panel_brightness": {
+                "name": "Jasno\u015b\u0107 panelu"
+            },
+            "screen_brightness": {
+                "name": "Jasno\u015b\u0107 ekranu"
+            },
+            "button_brightness": {
+                "name": "Jasno\u015b\u0107 przycisk\u00f3w"
             }
         },
         "select": {
@@ -964,6 +991,76 @@
                     "low": "Niska",
                     "medium": "\u015arednia",
                     "high": "Wysoka"
+                }
+            },
+            "status_light": {
+                "name": "Dioda statusu",
+                "state": {
+                    "always": "Zawsze w\u0142\u0105czona",
+                    "when_controlled": "Tylko przy sterowaniu",
+                    "off": "Wy\u0142\u0105czona"
+                }
+            },
+            "temperature_unit": {
+                "name": "Jednostka temperatury",
+                "state": {
+                    "celsius": "\u00b0C",
+                    "fahrenheit": "\u00b0F"
+                }
+            },
+            "screen_source": {
+                "name": "Ekran pokazuje",
+                "state": {
+                    "own_reading": "W\u0142asny odczyt",
+                    "clock": "Zegar",
+                    "other_meter": "Inny miernik (ustawiony w aplikacji)"
+                }
+            },
+            "humidity_unit": {
+                "name": "Jednostka wilgotno\u015bci",
+                "state": {
+                    "percent": "%",
+                    "absolute": "g/m\u00b3"
+                }
+            },
+            "language": {
+                "name": "J\u0119zyk",
+                "state": {
+                    "chinese": "Chi\u0144ski (uproszczony)",
+                    "english": "Angielski",
+                    "japanese": "Japo\u0144ski",
+                    "german": "Niemiecki",
+                    "french": "Francuski",
+                    "italian": "W\u0142oski",
+                    "spanish": "Hiszpa\u0144ski",
+                    "dutch": "Niderlandzki",
+                    "chinese_traditional": "Chi\u0144ski (tradycyjny)"
+                }
+            },
+            "standby_view": {
+                "name": "Widok ekranu czuwania",
+                "state": {
+                    "home": "Ekran g\u0142\u00f3wny",
+                    "clock": "Zegar"
+                }
+            },
+            "standby_time": {
+                "name": "Czuwanie po",
+                "state": {
+                    "30": "30 s",
+                    "60": "60 s",
+                    "90": "90 s",
+                    "120": "120 s"
+                }
+            },
+            "auto_dim": {
+                "name": "Wygaszanie ekranu",
+                "state": {
+                    "15": "15 s",
+                    "30": "30 s",
+                    "60": "60 s",
+                    "120": "120 s",
+                    "never": "Nigdy"
                 }
             }
         },
@@ -1244,6 +1341,39 @@
             },
             "motor_strength": {
                 "name": "Si\u0142a silnika (surowa warto\u015b\u0107)"
+            },
+            "temperature_alert": {
+                "name": "Alarm temperatury",
+                "state": {
+                    "none": "Brak",
+                    "low": "Poni\u017cej dolnego progu",
+                    "high": "Powy\u017cej g\u00f3rnego progu",
+                    "other": "Inny"
+                }
+            },
+            "humidity_alert": {
+                "name": "Alarm wilgotno\u015bci",
+                "state": {
+                    "none": "Brak",
+                    "low": "Poni\u017cej dolnego progu",
+                    "high": "Powy\u017cej g\u00f3rnego progu",
+                    "other": "Inny"
+                }
+            },
+            "temperature_alarm_high": {
+                "name": "Alarm temperatury: g\u00f3rny pr\u00f3g"
+            },
+            "temperature_alarm_low": {
+                "name": "Alarm temperatury: dolny pr\u00f3g"
+            },
+            "humidity_alarm_high": {
+                "name": "Alarm wilgotno\u015bci: g\u00f3rny pr\u00f3g"
+            },
+            "humidity_alarm_low": {
+                "name": "Alarm wilgotno\u015bci: dolny pr\u00f3g"
+            },
+            "alarm_signal": {
+                "name": "D\u017awi\u0119k i \u015bwiat\u0142o alarmu (surowa warto\u015b\u0107)"
             }
         },
         "switch": {
@@ -1349,6 +1479,30 @@
             },
             "reverse_direction": {
                 "name": "Odwr\u00f3cony kierunek"
+            },
+            "reading_backlight": {
+                "name": "Pod\u015bwietlenie odczyt\u00f3w"
+            },
+            "button_backlight": {
+                "name": "Pod\u015bwietlenie przycisk\u00f3w dotykowych"
+            },
+            "auto_brightness": {
+                "name": "Automatyczna jasno\u015b\u0107"
+            },
+            "button_backlight_control": {
+                "name": "Przyciski dotykowe w\u0142\u0105czaj\u0105 pod\u015bwietlenie"
+            },
+            "rounded_values": {
+                "name": "Zaokr\u0105glanie warto\u015bci"
+            },
+            "standby_screen": {
+                "name": "Ekran czuwania"
+            },
+            "approach_wake": {
+                "name": "Budzenie przy podej\u015bciu"
+            },
+            "dim_in_dark": {
+                "name": "Przyciemnianie w ciemno\u015bci"
             }
         },
         "time": {
@@ -1357,6 +1511,11 @@
             },
             "dnd_end": {
                 "name": "Nie przeszkadza\u0107 do"
+            }
+        },
+        "remote": {
+            "stored_remotes": {
+                "name": "Zapisane piloty"
             }
         }
     },
@@ -1381,6 +1540,24 @@
         },
         "bot_not_in_press_mode": {
             "message": "Bot jest w trybie \u201eWci\u015bnij/zwolnij\u201d. Najpierw zmie\u0144 tryb na \u201eChwilowy\u201d."
+        },
+        "encryption_key_needed": {
+            "message": "Firmware tego huba szyfruje komendy. Usu\u0144 hub i dodaj go ponownie z kluczem szyfrowania z konta SwitchBot."
+        },
+        "screen_source_in_app": {
+            "message": "Odczyt innego miernika na ekranie ustawia si\u0119 w aplikacji SwitchBot."
+        },
+        "remote_unknown": {
+            "message": "W tym hubie nie ma pilota {remote}. U\u017cyj nazwy z atrybutu remotes encji albo odczytaj piloty ponownie (ponowna konfiguracja)."
+        },
+        "remote_key_unknown": {
+            "message": "Pilot {remote} nie ma przycisku {key}."
+        },
+        "remote_missing": {
+            "message": "Hub nie ma (ju\u017c) tego pilota. Skopiuj go do huba ponownie w aplikacji SwitchBot i odczytaj piloty jeszcze raz (ponowna konfiguracja)."
+        },
+        "remote_damaged": {
+            "message": "Kopia tego pilota w hubie jest niepe\u0142na. Skopiuj go do huba ponownie w aplikacji SwitchBot."
         }
     },
     "options": {

@@ -40,7 +40,8 @@ PATHS: list[tuple[str, tuple[str, ...]]] = [
     ("demo/demo-keypads.ts", ("keypads",)),
     ("demo/demo-covers.ts", ("covers",)),
     ("demo/demo-lights.ts", ("lights",)),
-    ("demo/demo-sensors.ts", ("sensors",)),
+    ("demo/demo-sensors.ts", ("sensors", "hubs")),  # its sensor simulator serves the hubs' correction tab
+    ("demo/demo-hubs.ts", ("hubs",)),
     ("demo/demo-climate.ts", ("climate",)),
     ("demo/demo-air.ts", ("air",)),
     ("demo/demo-plugs.ts", ("plugs",)),

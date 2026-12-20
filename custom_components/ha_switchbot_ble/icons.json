@@ -353,6 +353,11 @@
           "off": "mdi:weather-sunny"
         }
       }
+    },
+    "remote": {
+      "stored_remotes": {
+        "default": "mdi:remote-tv"
+      }
     }
   },
   "services": {

@@ -40,3 +40,21 @@ def test_parser(model: Model) -> None:
 def test_hub_classes_registered() -> None:
     for model in (Model.HUB2, Model.HUB3, Model.HUBMINI_MATTER):
         assert MODELS[model].cls.model is model
+
+
+def test_reply_decoders() -> None:
+    """Settings replies of the lengths the reads accept (min_length)."""
+    from custom_components.ha_switchbot_ble.sbble.devices.hubs import hub2, hub3, hub_base
+
+    decoders = (
+        (hub_base.parse_alert_settings, 7),
+        (hub2.Hub2.parse_status, 6),
+        (hub2.Hub2.parse_lights, 6),
+        (hub2.parse_screen_source, 3),
+        (hub3.parse_settings, 12),
+    )
+    rnd = random.Random(seed("hub replies"))
+    for decoder, length in decoders:
+        for _ in range(300):
+            reply = bytes(rnd.randrange(256) for _ in range(length + rnd.randrange(4)))
+            check(run(decoder, reply), decoder.__name__, reply)

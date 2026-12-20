@@ -12,6 +12,7 @@ from custom_components.ha_switchbot_ble.sbble.core import connection as conn_mod
 from custom_components.ha_switchbot_ble.sbble.core.crypto import AesMode, Session
 from custom_components.ha_switchbot_ble.sbble.core.errors import OperationError
 from custom_components.ha_switchbot_ble.sbble.core.history import record_key
+from custom_components.ha_switchbot_ble.sbble.devices.hubs.hub2 import Hub2
 from custom_components.ha_switchbot_ble.sbble.devices.keypads.keypad_vision import KeypadVision
 from custom_components.ha_switchbot_ble.sbble.devices.lights.ceiling_light import CeilingLight
 from custom_components.ha_switchbot_ble.sbble.devices.lights.color_bulb import ColorBulb
@@ -678,3 +679,82 @@ def test_keypad_vision_history_and_partial_settings_read() -> None:
             assert keypad.data["voice_language"] == "german"
             assert keypad.data["signal_tone_volume"] == "low"
     asyncio.run(go())
+
+
+# --- hubs: encrypted only when the advertisement says so (docs/hubs.md) -----------------
+
+HUB2_REPLIES = {
+    "570f5781": "01 25 95 2d 07 01",  # alert active
+    "570f5701": "01 02 01 02 01 01",  # status light when controlled, auto brightness on
+    "570f5702": "01 33 9e 46 52 8a 1e 02 00",
+    "570f5703": "01 01",
+    "570f570b06": "01 01 16 1e 07 00",
+    "570f5709": "01 00 00",
+    "570f570c": "05",  # older firmware: rounded values not supported
+}
+
+
+def _hub(frame: bytes) -> bytes:
+    if frame.startswith(bytes.fromhex("570f56")):  # writes
+        return b"\x01"
+    return bytes.fromhex(HUB2_REPLIES[frame.hex()])
+
+
+def test_hub2_plain_settings_read_and_write() -> None:
+    async def run() -> None:
+        hub = Hub2(BLE)  # an entry without a key
+        hub.data = {"encrypted": False, "rounded_values": True}
+        client = FakeClient(_hub, False)
+        with _connect([client]):
+            await hub.read_settings()
+            await hub.set_status_light("always")
+        assert hub.data["status_light"] == "always" and hub.data["alarm_active"] is True
+        assert hub.data["dnd_start"] == "22:30" and hub.data["temperature_unit"] == "celsius"
+        assert hub.data["rounded_values"] is True  # refused read: the known value stays
+        assert "panel_brightness" not in hub.data  # not read while auto brightness is on
+        assert client.written[-1] == bytes.fromhex("570f56020101")
+        await hub.disconnect()
+    asyncio.run(run())
+
+
+def test_hub2_encrypts_when_the_advertisement_says_so() -> None:
+    async def run() -> None:
+        hub = Hub2(BLE, key_id="ab", encryption_key=KEY)
+        hub.data = {"encrypted": True}
+        client = FakeClient(_hub, True)
+        with _connect([client]):
+            await hub.set_status_light("always")
+        assert client.written[0].startswith(bytes.fromhex("570000000f2103ab"))
+        assert client.written[1][1] == 0xAB
+        await hub.disconnect()
+    asyncio.run(run())
+
+
+def test_hub2_with_a_key_stays_plain_on_plain_firmware() -> None:
+    async def run() -> None:
+        hub = Hub2(BLE, key_id="ab", encryption_key=KEY)
+        hub.data = {"encrypted": False}
+        client = FakeClient(_hub, False)
+        with _connect([client]):
+            await hub.set_status_light("off")
+        assert client.written == [bytes.fromhex("570f56020103")]
+        await hub.disconnect()
+    asyncio.run(run())
+
+
+def test_hub2_without_a_key_refuses_on_encrypting_firmware() -> None:
+    async def run() -> None:
+        hub = Hub2(BLE)
+        hub.data = {"encrypted": True, "status_light": "off"}
+        client = FakeClient(_hub, False)
+        with _connect([client]):
+            try:
+                await hub.set_status_light("always")
+            except OperationError as err:
+                assert err.key == "encryption_key_needed"
+            else:
+                raise AssertionError("no error")
+            assert await hub.read_settings() == {}  # the refresh reads nothing
+        assert client.written == [] and hub.data["status_light"] == "off"
+        await hub.disconnect()
+    asyncio.run(run())

@@ -37,11 +37,13 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import probatio as vol
 
 from .catalog import BY_MODEL, ENCRYPTED_MODELS, MODELS, PASSIVE_MODELS, needs_connection
+from .catalog.climate import STORED_REMOTE_TYPES
 from .catalog.keypad import KEYPAD_TYPES
 from .catalog.locks import HISTORY_LOCK_TYPES, paired_keypads_issue
 from .const import (
     CONF_CURTAIN_SPEED,
     CONF_ENCRYPTION_KEY,
+    CONF_HUB_REMOTES,
     CONF_KEY_ID,
     CONF_LOCK_NIGHTLATCH,
     CONF_PAIRED_KEYPADS,
@@ -154,6 +156,7 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         self._method_chosen = False
         self._imported_keys: dict[str, list] | None = None  # a keypad's list from the app
         self._paired_keypads: dict[str, str] | None = None  # a lock's keypads, by key id
+        self._hub_remotes: dict[str, dict] | None = None  # remotes stored on a Hub 2
 
     @property
     @override
@@ -165,7 +168,8 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
     async def _async_next_step(self, adv: Advertisement, *, confirm: bool) -> ConfigFlowResult:
         """Ask for what the device needs: encryption key, password or nothing."""
         self._adv = adv
-        if adv.model in ENCRYPTED_MODELS:
+        # hubs encrypt only on newer firmware; their advertisement says which
+        if adv.model in ENCRYPTED_MODELS and adv.data.get("encrypted", True):
             return await self.async_step_encrypted_choose_method()
         if adv.password:
             return await self.async_step_password()
@@ -182,7 +186,8 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
             title=name_from_discovery(self._adv),
             data={**(user_input or {}), CONF_ADDRESS: self._adv.address, CONF_SENSOR_TYPE: spec.type}
             | ({CONF_IMPORTED_KEYS: self._imported_keys} if self._imported_keys else {})
-            | ({CONF_PAIRED_KEYPADS: self._paired_keypads} if self._paired_keypads else {}),
+            | ({CONF_PAIRED_KEYPADS: self._paired_keypads} if self._paired_keypads else {})
+            | ({CONF_HUB_REMOTES: self._hub_remotes} if self._hub_remotes else {}),
             options={CONF_RETRY_COUNT: DEFAULT_RETRY_COUNT}
             | {k: OPTION_DEFAULTS[k] for k in spec.options if k == CONF_CURTAIN_SPEED},
         )
@@ -291,6 +296,9 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         elif type_ in HISTORY_LOCK_TYPES:
             await self._async_fetch_paired(account, self._adv.address,
                                            name_from_discovery(self._adv))
+        elif type_ in STORED_REMOTE_TYPES:
+            await self._async_fetch_remotes(account, self._adv.address,
+                                            name_from_discovery(self._adv))
         return key
 
     async def _async_fetch_keys(self, account: Account) -> None:
@@ -312,6 +320,16 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
             _LOGGER.warning("%s: paired keypads not read from the SwitchBot app: %s", name, err)
             return False
         self._paired_keypads = {str(key_id): mac for key_id, mac in paired.items()}
+        return True
+
+    async def _async_fetch_remotes(self, account: Account, address: str, name: str) -> bool:
+        """Signed in for a Hub 2: also take the infrared remotes the app stored on it and
+        their key maps. Best effort, like the keypad list."""
+        try:
+            self._hub_remotes = await account.hub_remotes(address)
+        except (ApiError, AccountConnectionError, AuthenticationError) as err:
+            _LOGGER.warning("%s: stored remotes not read from the SwitchBot app: %s", name, err)
+            return False
         return True
 
     # --- OAuth (application_credentials.py) --------------------------------------------
@@ -369,13 +387,16 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Keypads: copy the names, types and validity the app keeps in the cloud.
         Locks with a history: read which keypads are paired with them.
+        Hub 2: read the infrared remotes the app stored on it.
         On demand; the token or password is used for this import only."""
         entry = self._get_reconfigure_entry()
+        type_ = entry.data.get(CONF_SENSOR_TYPE)
         if entry.state is not ConfigEntryState.LOADED or not (
-                is_keypad(entry) or entry.data.get(CONF_SENSOR_TYPE) in HISTORY_LOCK_TYPES):
+                is_keypad(entry) or type_ in HISTORY_LOCK_TYPES or type_ in STORED_REMOTE_TYPES):
             return self.async_abort(reason="reconfigure_not_supported")
         return self.async_show_menu(
-            step_id="reconfigure" if is_keypad(entry) else "reconfigure_lock",
+            step_id="reconfigure" if is_keypad(entry)
+            else "reconfigure_hub" if type_ in STORED_REMOTE_TYPES else "reconfigure_lock",
             menu_options=["import_keys_oauth", "import_keys_auth"],
             description_placeholders={"name": entry.title},
         )
@@ -399,6 +420,8 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
 
     async def _async_import_keys(self, account: Account) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
+        if entry.data.get(CONF_SENSOR_TYPE) in STORED_REMOTE_TYPES:
+            return await self._async_link_remotes(entry, account)
         if not is_keypad(entry):
             return await self._async_link_keypads(entry, account)
         counts, errors, _ = await self._async_cloud(async_import_keys(self.hass, entry, account))
@@ -422,6 +445,16 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
             entry, data=entry.data | {CONF_PAIRED_KEYPADS: self._paired_keypads or {}})
         return self.async_abort(reason="keypads_linked", description_placeholders={
             "name": entry.title, "keypads": str(len(self._paired_keypads or {}))})
+
+    async def _async_link_remotes(self, entry: ConfigEntry, account: Account) -> ConfigFlowResult:
+        if not await self._async_fetch_remotes(account, entry.data[CONF_ADDRESS], entry.title):
+            return self.async_abort(reason="api_error", description_placeholders={
+                "error_detail": "the stored remotes could not be read"})
+        # the entry update reloads the hub
+        self.hass.config_entries.async_update_entry(
+            entry, data=entry.data | {CONF_HUB_REMOTES: self._hub_remotes or {}})
+        return self.async_abort(reason="remotes_read", description_placeholders={
+            "name": entry.title, "remotes": str(len(self._hub_remotes or {}))})
 
     # --- user: cloud login, pick a device, or import from the core integration ----------
 

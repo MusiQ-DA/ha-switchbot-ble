@@ -1,5 +1,6 @@
 """SwitchBot account API: the encryption keys of locks, keypads …, the keypad
-credential lists the app keeps in the cloud (names only; imported on demand).
+credential lists the app keeps in the cloud (names only; imported on demand) and
+the infrared remotes stored on a Hub 2.
 
 Signing in works with the account e-mail and password, or with an OAuth access
 token (``authorization`` header as is). Endpoints and the client id are the
@@ -69,7 +70,7 @@ class Account:
             self._region = region
         return f"wonderlabs.{self._region}"
 
-    async def _call(self, host: str, path: str, data: dict[str, Any]) -> Any:
+    async def _call(self, host: str, path: str, data: dict[str, Any] | None) -> Any:
         try:
             return await _post(self._session, host, path, data, self._headers)
         except (AuthenticationError, ApiError, AccountConnectionError):
@@ -142,6 +143,50 @@ class Account:
             raise error
         return paired
 
+    async def hub_remotes(self, mac: str) -> dict[str, dict[str, Any]]:
+        """The infrared remotes the app copied onto a Hub 2 to work without Wi-Fi:
+        ``{remote id: {"name": ..., "keys": {key: [start, length]}}}``.
+
+        The account lists every remote (a GET without a body); kept are the ones of
+        this hub that the app marks as usable offline and that have a key map, the
+        ``key:start:length;…`` text giving where each key's code is on the hub."""
+        body = await self._call(await self._region_host(), "wonder/remote/v2/getremote", None)
+        items = body.get("Items") if isinstance(body, dict) else None
+        if not isinstance(items, list):
+            raise ApiError("Invalid remote list from SwitchBot API")
+        hub = _plain_mac(mac)
+        remotes: dict[str, dict[str, Any]] = {}
+        for item in items:
+            if not isinstance(item, dict) or not item.get("offLineCommandEnable") \
+                    or _plain_mac(str(item.get("parentHubMac", ""))) != hub \
+                    or item.get("type") in NOT_STORED_REMOTE_TYPES:
+                continue
+            keys = parse_key_map(item.get("keyMap"))
+            if isinstance(item.get("remoteID"), str) and keys:
+                remotes[item["remoteID"]] = {"name": str(item.get("remoteName") or item["remoteID"]),
+                                             "keys": keys}
+        return remotes
+
+
+def _plain_mac(mac: str) -> str:
+    return mac.replace(":", "").replace("-", "").upper()
+
+
+def parse_key_map(text: Any) -> dict[str, list[int]]:
+    """``key:start:length;…`` -> ``{key: [start, length]}`` (broken entries skipped)."""
+    keys: dict[str, list[int]] = {}
+    for part in text.split(";") if isinstance(text, str) else ():
+        key, _, rest = part.rpartition(":")
+        key, _, start = key.rpartition(":")
+        try:
+            keys[key] = [int(start), int(rest)]
+        except ValueError:
+            continue
+    return {k: v for k, v in keys.items() if k and v[1] > 0}
+
+
+# remote types the app never stores on the hub (?) — which devices they are is not known
+NOT_STORED_REMOTE_TYPES = frozenset({9, *range(15, 28)})
 
 # response list of each credential category (KeypadDeviceKeyListResp)
 KEY_LISTS = {"password": "passwordList", "nfc": "nfcList", "fingerprint": "fingerprintList",
@@ -153,11 +198,14 @@ async def _post(
     session: aiohttp.ClientSession,
     host: str,
     path: str,
-    data: dict[str, Any],
+    data: dict[str, Any] | None,
     headers: dict[str, str] | None = None,
 ) -> Any:
+    """POST ``data`` as JSON; ``None``: a GET."""
     url = f"https://{host}.{API_DOMAIN}/{path}"
-    async with session.post(url, json=data, headers=headers, timeout=TIMEOUT) as response:
+    request = session.get(url, headers=headers, timeout=TIMEOUT) if data is None \
+        else session.post(url, json=data, headers=headers, timeout=TIMEOUT)
+    async with request as response:
         _LOGGER.debug("SwitchBot API %s -> HTTP %s", path, response.status)
         if response.status in (401, 403):
             raise AuthenticationError("Authentication rejected by SwitchBot API")

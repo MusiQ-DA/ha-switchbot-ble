@@ -2501,6 +2501,132 @@
  ],
  "hub2": [
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": true,
+   "key": "alarm_active",
+   "platform": "binary_sensor",
+   "translation_key": "alarm_active",
+   "unique_id": "aabbccddeeff-alarm_active"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "climate_sensor_fault",
+   "platform": "binary_sensor",
+   "translation_key": "climate_sensor_fault",
+   "unique_id": "aabbccddeeff-climate_sensor_fault"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alarm_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "humidity_alarm_enabled",
+   "unique_id": "aabbccddeeff-humidity_alarm_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alarm_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "temperature_alarm_enabled",
+   "unique_id": "aabbccddeeff-temperature_alarm_enabled"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_registry_enabled_default": true,
+   "key": "mute_alarm",
+   "platform": "button",
+   "translation_key": "mute_alarm",
+   "unique_id": "aabbccddeeff-mute_alarm"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sync_datetime",
+   "platform": "button",
+   "translation_key": "sync_datetime",
+   "unique_id": "aabbccddeeff_sync_datetime"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "panel_brightness",
+   "native_max_value": 100,
+   "native_min_value": 1,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "panel_brightness",
+   "unique_id": "aabbccddeeff-panel_brightness"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "screen_source",
+   "options": [
+    "clock",
+    "other_meter",
+    "own_reading"
+   ],
+   "platform": "select",
+   "translation_key": "screen_source",
+   "unique_id": "aabbccddeeff-screen_source"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "status_light",
+   "options": [
+    "always",
+    "off",
+    "when_controlled"
+   ],
+   "platform": "select",
+   "translation_key": "status_light",
+   "unique_id": "aabbccddeeff-status_light"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_unit",
+   "options": [
+    "celsius",
+    "fahrenheit"
+   ],
+   "platform": "select",
+   "translation_key": "temperature_unit",
+   "unique_id": "aabbccddeeff-temperature_unit"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "alarm_signal",
+   "platform": "sensor",
+   "translation_key": "alarm_signal",
+   "unique_id": "aabbccddeeff-alarm_signal"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "humidity",
    "entity_registry_enabled_default": true,
@@ -2509,6 +2635,43 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-humidity"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "humidity",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alarm_high",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "translation_key": "humidity_alarm_high",
+   "unique_id": "aabbccddeeff-humidity_alarm_high"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "humidity",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alarm_low",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "translation_key": "humidity_alarm_low",
+   "unique_id": "aabbccddeeff-humidity_alarm_low"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
   },
   {
    "class": "DescribedSensor",
@@ -2550,9 +2713,137 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "temperature",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alarm_high",
+   "native_unit_of_measurement": "\u00b0C",
+   "platform": "sensor",
+   "translation_key": "temperature_alarm_high",
+   "unique_id": "aabbccddeeff-temperature_alarm_high"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "temperature",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alarm_low",
+   "native_unit_of_measurement": "\u00b0C",
+   "platform": "sensor",
+   "translation_key": "temperature_alarm_low",
+   "unique_id": "aabbccddeeff-temperature_alarm_low"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "alarm_sound",
+   "platform": "switch",
+   "translation_key": "alarm_sound",
+   "unique_id": "aabbccddeeff-alarm_sound"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_brightness",
+   "platform": "switch",
+   "translation_key": "auto_brightness",
+   "unique_id": "aabbccddeeff-auto_brightness"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "button_backlight",
+   "platform": "switch",
+   "translation_key": "button_backlight",
+   "unique_id": "aabbccddeeff-button_backlight"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "button_backlight_control",
+   "platform": "switch",
+   "translation_key": "button_backlight_control",
+   "unique_id": "aabbccddeeff-button_backlight_control"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_enabled",
+   "platform": "switch",
+   "translation_key": "dnd_enabled",
+   "unique_id": "aabbccddeeff-dnd_enabled"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "reading_backlight",
+   "platform": "switch",
+   "translation_key": "reading_backlight",
+   "unique_id": "aabbccddeeff-reading_backlight"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "rounded_values",
+   "platform": "switch",
+   "translation_key": "rounded_values",
+   "unique_id": "aabbccddeeff-rounded_values"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_end",
+   "platform": "time",
+   "translation_key": "dnd_end",
+   "unique_id": "aabbccddeeff-dnd_end"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_start",
+   "platform": "time",
+   "translation_key": "dnd_start",
+   "unique_id": "aabbccddeeff-dnd_start"
   }
  ],
  "hub3": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "climate_sensor_fault",
+   "platform": "binary_sensor",
+   "translation_key": "climate_sensor_fault",
+   "unique_id": "aabbccddeeff-climate_sensor_fault"
+  },
   {
    "class": "DescribedBinarySensor",
    "device_class": "motion",
@@ -2562,6 +2853,158 @@
    "unique_id": "aabbccddeeff-motion_detected"
   },
   {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "button_brightness",
+   "native_max_value": 100,
+   "native_min_value": 1,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "button_brightness",
+   "unique_id": "aabbccddeeff-button_brightness"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "screen_brightness",
+   "native_max_value": 100,
+   "native_min_value": 1,
+   "native_step": 1,
+   "native_unit_of_measurement": "%",
+   "platform": "number",
+   "translation_key": "screen_brightness",
+   "unique_id": "aabbccddeeff-screen_brightness"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_dim",
+   "options": [
+    "120",
+    "15",
+    "30",
+    "60",
+    "never"
+   ],
+   "platform": "select",
+   "translation_key": "auto_dim",
+   "unique_id": "aabbccddeeff-auto_dim"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "detection_sensitivity",
+   "options": [
+    "high",
+    "low",
+    "medium"
+   ],
+   "platform": "select",
+   "translation_key": "detection_sensitivity",
+   "unique_id": "aabbccddeeff-detection_sensitivity"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_unit",
+   "options": [
+    "absolute",
+    "percent"
+   ],
+   "platform": "select",
+   "translation_key": "humidity_unit",
+   "unique_id": "aabbccddeeff-humidity_unit"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "language",
+   "options": [
+    "chinese",
+    "chinese_traditional",
+    "dutch",
+    "english",
+    "french",
+    "german",
+    "italian",
+    "japanese",
+    "spanish"
+   ],
+   "platform": "select",
+   "translation_key": "language",
+   "unique_id": "aabbccddeeff-language"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "standby_time",
+   "options": [
+    "120",
+    "30",
+    "60",
+    "90"
+   ],
+   "platform": "select",
+   "translation_key": "standby_time",
+   "unique_id": "aabbccddeeff-standby_time"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "standby_view",
+   "options": [
+    "clock",
+    "home"
+   ],
+   "platform": "select",
+   "translation_key": "standby_view",
+   "unique_id": "aabbccddeeff-standby_view"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_unit",
+   "options": [
+    "celsius",
+    "fahrenheit"
+   ],
+   "platform": "select",
+   "translation_key": "temperature_unit",
+   "unique_id": "aabbccddeeff-temperature_unit"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "time_format",
+   "options": [
+    "12h",
+    "24h"
+   ],
+   "platform": "select",
+   "translation_key": "time_format",
+   "unique_id": "aabbccddeeff-time_format"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "humidity",
    "entity_registry_enabled_default": true,
@@ -2570,6 +3013,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-humidity"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
   },
   {
    "class": "DescribedSensor",
@@ -2611,9 +3069,195 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "approach_wake",
+   "platform": "switch",
+   "translation_key": "approach_wake",
+   "unique_id": "aabbccddeeff-approach_wake"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_brightness",
+   "platform": "switch",
+   "translation_key": "auto_brightness",
+   "unique_id": "aabbccddeeff-auto_brightness"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "beep_enabled",
+   "platform": "switch",
+   "translation_key": "sound_enabled",
+   "unique_id": "aabbccddeeff-beep_enabled"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dim_in_dark",
+   "platform": "switch",
+   "translation_key": "dim_in_dark",
+   "unique_id": "aabbccddeeff-dim_in_dark"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_enabled",
+   "platform": "switch",
+   "translation_key": "dnd_enabled",
+   "unique_id": "aabbccddeeff-dnd_enabled"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "standby_screen",
+   "platform": "switch",
+   "translation_key": "standby_screen",
+   "unique_id": "aabbccddeeff-standby_screen"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_end",
+   "platform": "time",
+   "translation_key": "dnd_end",
+   "unique_id": "aabbccddeeff-dnd_end"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_start",
+   "platform": "time",
+   "translation_key": "dnd_start",
+   "unique_id": "aabbccddeeff-dnd_start"
   }
  ],
  "hubmini_matter": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": true,
+   "key": "alarm_active",
+   "platform": "binary_sensor",
+   "translation_key": "alarm_active",
+   "unique_id": "aabbccddeeff-alarm_active"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "climate_sensor_fault",
+   "platform": "binary_sensor",
+   "translation_key": "climate_sensor_fault",
+   "unique_id": "aabbccddeeff-climate_sensor_fault"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alarm_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "humidity_alarm_enabled",
+   "unique_id": "aabbccddeeff-humidity_alarm_enabled"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alarm_enabled",
+   "platform": "binary_sensor",
+   "translation_key": "temperature_alarm_enabled",
+   "unique_id": "aabbccddeeff-temperature_alarm_enabled"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_registry_enabled_default": true,
+   "key": "mute_alarm",
+   "platform": "button",
+   "translation_key": "mute_alarm",
+   "unique_id": "aabbccddeeff-mute_alarm"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sync_datetime",
+   "platform": "button",
+   "translation_key": "sync_datetime",
+   "unique_id": "aabbccddeeff_sync_datetime"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "status_light",
+   "options": [
+    "always",
+    "off",
+    "when_controlled"
+   ],
+   "platform": "select",
+   "translation_key": "status_light",
+   "unique_id": "aabbccddeeff-status_light"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_unit",
+   "options": [
+    "celsius",
+    "fahrenheit"
+   ],
+   "platform": "select",
+   "translation_key": "temperature_unit",
+   "unique_id": "aabbccddeeff-temperature_unit"
+  },
+  {
+   "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "alarm_signal",
+   "platform": "sensor",
+   "translation_key": "alarm_signal",
+   "unique_id": "aabbccddeeff-alarm_signal"
+  },
   {
    "class": "DescribedSensor",
    "device_class": "humidity",
@@ -2623,6 +3267,43 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-humidity"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "humidity",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alarm_high",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "translation_key": "humidity_alarm_high",
+   "unique_id": "aabbccddeeff-humidity_alarm_high"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "humidity",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alarm_low",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "translation_key": "humidity_alarm_low",
+   "unique_id": "aabbccddeeff-humidity_alarm_low"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
   },
   {
    "class": "RssiSensor",
@@ -2645,6 +3326,70 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "temperature",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alarm_high",
+   "native_unit_of_measurement": "\u00b0C",
+   "platform": "sensor",
+   "translation_key": "temperature_alarm_high",
+   "unique_id": "aabbccddeeff-temperature_alarm_high"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "temperature",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alarm_low",
+   "native_unit_of_measurement": "\u00b0C",
+   "platform": "sensor",
+   "translation_key": "temperature_alarm_low",
+   "unique_id": "aabbccddeeff-temperature_alarm_low"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_enabled",
+   "platform": "switch",
+   "translation_key": "dnd_enabled",
+   "unique_id": "aabbccddeeff-dnd_enabled"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_end",
+   "platform": "time",
+   "translation_key": "dnd_end",
+   "unique_id": "aabbccddeeff-dnd_end"
+  },
+  {
+   "class": "DescribedTime",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "dnd_start",
+   "platform": "time",
+   "translation_key": "dnd_start",
+   "unique_id": "aabbccddeeff-dnd_start"
   }
  ],
  "humidifier": [

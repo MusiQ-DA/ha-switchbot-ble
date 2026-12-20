@@ -1,5 +1,5 @@
 """Sensor correction: offsets kept in Home Assistant, or the compensation stored in
-the sensor itself (Indoor/Outdoor Thermo-Hygrometer, written over Bluetooth)."""
+the sensor itself (meters and hubs that can be connected to, written over Bluetooth)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
 from ..const import DOMAIN
-from ..sbble.devices.sensors.thermo_hygrometer_base import ThermoHygrometer
+from ..sbble.devices.sensors.thermo_hygrometer_base import DeviceCalibration
 from ..storage import OFFSET_KEYS, entry_store
 from . import WS, entry_command, loaded_entries, notify, panel_data, subscribe_entries
 
@@ -23,9 +23,11 @@ def has_correction(entry: ConfigEntry) -> bool:
 
 
 def supports_device_calibration(entry: ConfigEntry) -> bool:
+    # a passive model (Hub Mini Matter, Hub 3) is listened to passively but can
+    # still be connected to
     coordinator = entry.runtime_data
-    return bool(coordinator.connectable) and isinstance(
-        coordinator.device, ThermoHygrometer
+    return bool(coordinator.connectable or coordinator.spec.connectable) and isinstance(
+        coordinator.device, DeviceCalibration
     )
 
 
@@ -81,7 +83,7 @@ async def ws_set_offset(hass: HomeAssistant, entry: ConfigEntry, msg: dict) -> d
 }, supports_device_calibration)
 async def ws_device_calibration(hass: HomeAssistant, entry: ConfigEntry, msg: dict) -> dict:
     """Read or change the compensation stored in the sensor (no HA offset involved)."""
-    device: ThermoHygrometer = entry.runtime_data.device
+    device: DeviceCalibration = entry.runtime_data.device
     if msg["action"] == "reset":
         calibration = await device.set_calibration(0.0, 0)
     else:

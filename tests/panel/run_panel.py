@@ -4,7 +4,7 @@ Usage: python3 run_panel.py OUT_DIR [--only FAMILY ... | --changed [BASE]]
 
 Without options every family runs. --only runs just the given device families:
 panel (device lists, layout, Polish), sensors, locks, keypads, plugs, buttons,
-covers, lights, air, climate (the names of the "device: ..." labels). --changed
+covers, lights, air, climate, hubs (the names of the "device: ..." labels). --changed
 picks them from what changed since BASE (default: the merge base with origin/main),
 see affected.py: a change to one family runs that family, a change to shared panel
 code runs everything.
@@ -1461,6 +1461,44 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             await shot(p, "18i_demo_presence_overview")
             await back(p)
 
+        async def hub_demos(page, theme):
+            """Hub 2, Hub 3, Hub Mini Matter (docs/hubs.md): overview, settings, correction."""
+            for entry in ("demo_hub2", "demo_hub3", "demo_hubmini"):
+                await open_device(page, entry)
+                await page.wait_for_timeout(300)
+                await shot(page, f"50_{entry}_overview_{theme}")
+                await tab(page, "settings")
+                await shot(page, f"51_{entry}_settings_{theme}")
+                await tab(page, "correction")
+                await page.wait_for_timeout(1200)
+                check(await page.locator('#p [data-act="devcal-read"]').count() == 1,
+                      f"{entry}: correction stored in the hub", failures)
+                await shot(page, f"52_{entry}_correction_{theme}")
+                if theme == "light" and entry == "demo_hub2":
+                    await tab(page, "overview")
+                    check(await entity_row(page, "Mute alarm").locator("button.btn").count() == 1
+                          and (await light_state(page, "binary_sensor.hub2_demo_alarm"))["state"] == "on",
+                          "hub 2: alert active, mute button", failures)
+                    await tab(page, "settings")
+                    light = page.locator('#p select[aria-label="Status light"]')
+                    check(await light.count() == 1 and await page.locator('#p input[type="range"]').count() == 1,
+                          "hub 2 settings: status light select, panel brightness slider", failures)
+                    await light.select_option("off")
+                    await page.wait_for_timeout(500)
+                    check(await light.input_value() == "off", "demo hub 2 status light kept its value", failures)
+                if theme == "light" and entry == "demo_hubmini":
+                    temp = await light_state(page, "sensor.hubmini_demo_temperature")
+                    fault = await light_state(page, "binary_sensor.hubmini_demo_climate_sensor_fault")
+                    check(temp["state"] == "unknown" and fault["state"] == "on",
+                          "hub mini matter: no reading while its sensor cable is missing", failures)
+                if theme == "light" and entry == "demo_hub3":
+                    await tab(page, "settings")
+                    check(await page.locator('#p select[aria-label="Language"]').count() == 1
+                          and await page.locator('#p input[type="range"]').count() == 2
+                          and await page.locator('#p select[aria-label="Detection sensitivity"]').count() == 1,
+                          "hub 3 settings: language, screen and button brightness, sensitivity", failures)
+                await back(page)
+
         async def demo_plug(p):
             await open_device(p, "demo_plug")
             await tab(p, "settings")
@@ -1565,6 +1603,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             "lights": {"themed": [light_demos]},
             "air": {"demo": [demo_appliances], "themed": [purifier_demo]},
             "climate": {"demo": [demo_trv]},
+            "hubs": {"themed": [hub_demos]},
         }
         unknown = set(only or ()) - set(families)
         if unknown:

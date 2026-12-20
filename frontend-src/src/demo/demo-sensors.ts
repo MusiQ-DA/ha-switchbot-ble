@@ -1,13 +1,15 @@
 /**
- * Demo sensors: Hub 2, a thermo-hygrometer that stores its correction, Meter
+ * Demo sensors: a thermo-hygrometer that stores its correction, Meter
  * Pro CO2, contact, motion and presence sensors and the water leak detector,
  * with a sensor simulator answering sensors/subscribe, sensors/set_offset and
- * sensors/device_calibration like panel/sensors.py (the Correction tab).
+ * sensors/device_calibration like panel/sensors.py (the Correction tab), the
+ * hubs' (demo-hubs.ts) included.
  */
 
 import { WS } from "../api";
 import type { SensorPayload } from "../types";
 import { BATTERY, FEATURES, PROBLEM, delay, demoDevice, entity, now, setEntity, type DemoFamily } from "./demo-core";
+import { HUB_SENSORS } from "./demo-hubs";
 
 const DEVICES = [
   ...(
@@ -23,10 +25,6 @@ const DEVICES = [
       address: `DE:MO:00:00:01:${i}`, available: true, kind: "sensor", features: FEATURES,
     }, type, [...model]),
   ),
-  demoDevice({
-    entry_id: "demo_hub2", device_id: "demo-hub2", name: "Hub 2 (demo)",
-    address: "DE:MO:00:00:00:08", available: true, kind: "sensor", features: { ...FEATURES, correction: true },
-  }, "hub2", ["WoHub2", "Hub 2"]),
   demoDevice({
     entry_id: "demo_thermo", device_id: "demo-thermo", name: "Thermo-Hygrometer (demo)",
     address: "DE:MO:00:00:00:05", available: true, kind: "sensor",
@@ -51,10 +49,6 @@ function setup() {
   entity("binary_sensor.leak_demo", "demo-leak", ["Leak", "Wyciek"], "off", { device_class: "moisture" });
   entity("sensor.leak_demo_battery", "demo-leak", ["Battery", "Bateria"], "90", BATTERY);
   extras();
-  entity("sensor.hub2_demo_temperature", "demo-hub2", ["Temperature", "Temperatura"], "21.9",
-    { device_class: "temperature", unit_of_measurement: "°C" });
-  entity("sensor.hub2_demo_humidity", "demo-hub2", ["Humidity", "Wilgotność"], "44", { device_class: "humidity", unit_of_measurement: "%" });
-  entity("sensor.hub2_demo_light", "demo-hub2", ["Light level", "Poziom światła"], "12", {});
   const TEMP = { device_class: "temperature", unit_of_measurement: "°C", state_class: "measurement" };
   const HUM = { device_class: "humidity", unit_of_measurement: "%", state_class: "measurement" };
   entity("sensor.thermo_demo_temperature", "demo-thermo", ["Temperature", "Temperatura"], "21.6", TEMP);
@@ -112,15 +106,6 @@ const sensors: Record<string, SensorPayload> = {
       humidity: { raw: 47, offset: 0, entity_id: "sensor.thermo_demo_humidity" },
     },
   },
-  demo_hub2: {
-    entry_id: "demo_hub2", name: "Hub 2 (demo)", model: "WoHub2", available: true,
-    device_calibration: false,
-    device_calibration_value: null,
-    values: {
-      temperature: { raw: 21.9, offset: 0, entity_id: "sensor.hub2_demo_temperature" },
-      humidity: { raw: 44, offset: 0, entity_id: "sensor.hub2_demo_humidity" },
-    },
-  },
   demo_co2: {
     entry_id: "demo_co2", name: "Meter Pro CO2 (demo)", model: "WoTHPc", available: true,
     device_calibration: false,
@@ -131,9 +116,10 @@ const sensors: Record<string, SensorPayload> = {
       co2: { raw: 820, offset: 0, entity_id: "sensor.co2_demo_co2" },
     },
   },
+  ...HUB_SENSORS,
 };
-/** correction stored "in" the demo thermo-hygrometer */
-const devcal = { temperature: 0.3, humidity: 0 };
+/** correction stored "in" each demo sensor that keeps one */
+const devcals: Record<string, { temperature: number; humidity: number }> = {};
 const sensorSubs = new Set<SensorCb>();
 const pushSensor = (id: string) => sensorSubs.forEach((cb) => cb({ sensors: [structuredClone(sensors[id])] }));
 
@@ -159,11 +145,12 @@ function sensorOp(msg: Record<string, any>) {
     return { offset, sensor: structuredClone(s) };
   }
   // device_calibration: the sensor applies a new correction to what it advertises
+  const devcal = (devcals[msg.entry_id] ??= { temperature: msg.entry_id === "demo_thermo" ? 0.3 : 0, humidity: 0 });
   if (msg.action === "set" || msg.action === "reset") {
     for (const k of ["temperature", "humidity"] as const) {
       const next = msg.action === "reset" ? 0 : (msg[k] ?? devcal[k]);
       const v = s.values[k]!;
-      v.raw = Math.round(((v.raw ?? 0) - devcal[k] + next) * 10) / 10;
+      if (v.raw !== null) v.raw = Math.round((v.raw - devcal[k] + next) * 10) / 10;
       devcal[k] = next;
     }
     syncSensorEntities(msg.entry_id);

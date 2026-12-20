@@ -18,6 +18,7 @@ from homeassistant.components.bluetooth.passive_update_coordinator import (
 from homeassistant.components.button import ButtonEntityDescription
 from homeassistant.components.event import EventEntityDescription
 from homeassistant.components.number import NumberEntityDescription
+from homeassistant.components.remote import RemoteEntityDescription
 from homeassistant.components.select import SelectEntityDescription
 from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.components.switch import SwitchEntityDescription
@@ -218,6 +219,8 @@ class SbDescription(EntityDescription):
     set_fn: SetFn | None = None
     # a value the device does not report: the last value set is shown
     assumed: bool = False
+    # (device data) -> whether the setting applies now (e.g. a level only without its auto mode)
+    available_fn: Callable[[dict[str, Any]], bool] | None = None
 
     @property
     def dkey(self) -> str:
@@ -255,6 +258,11 @@ class NumberDesc(NumberEntityDescription, SbDescription):
 @dataclass(frozen=True, kw_only=True)
 class TimeDesc(TimeEntityDescription, SbDescription):
     platform: ClassVar = Platform.TIME
+
+
+@dataclass(frozen=True, kw_only=True)
+class RemoteDesc(RemoteEntityDescription, SbDescription):
+    platform: ClassVar = Platform.REMOTE
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -308,6 +316,12 @@ class DescribedEntity(SwitchbotEntity):
         if channel is not None and "{channel}" not in description.uid:
             suffix += f"-{channel}"
         self._attr_unique_id = f"{coordinator.base_unique_id}{suffix}"
+
+    @property
+    @override
+    def available(self) -> bool:
+        check = self.entity_description.available_fn
+        return super().available and (check is None or check(self.parsed_data))
 
     @property
     def raw_value(self) -> Any:

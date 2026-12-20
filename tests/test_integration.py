@@ -49,6 +49,7 @@ ENCRYPTED = {
     M.RGBICWW_CEILING_LIGHT,
     M.CURTAIN_TRACK_4,
     M.GARAGE_DOOR_OPENER,
+    M.HUB2, M.HUBMINI_MATTER,  # only newer firmware encrypts (advertisement flag)
 }
 
 
@@ -844,3 +845,46 @@ def test_bot_switch_still_operates_in_both_modes(mode) -> None:
     assert entity._attr_is_on is False
     device.turn_on.assert_awaited_once()
     device.turn_off.assert_awaited_once()
+
+
+def test_stored_remotes_send_command() -> None:
+    """remote.send_command: remote by name or id, keys from its key map, repeats."""
+    import asyncio
+
+    from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+
+    from custom_components.ha_switchbot_ble.remote import StoredRemotes
+
+    remote_id = "01-202612201234-56789012"
+    device = SimpleNamespace(send_stored_key=AsyncMock())
+    entity = SimpleNamespace(
+        _device=device,
+        coordinator=SimpleNamespace(config_entry=SimpleNamespace(data={"hub_remotes": {
+            remote_id: {"name": "TV", "keys": {"power": [0, 120], "mute": [120, 96]}}}})))
+    entity._remotes = StoredRemotes._remotes.fget(entity)
+    entity._remote = lambda name: StoredRemotes._remote(entity, name)
+    entity._send = lambda *a: StoredRemotes._send(entity, *a)
+    assert StoredRemotes.extra_state_attributes.fget(entity) == {"remotes": {"TV": ["power", "mute"]}}
+    asyncio.run(StoredRemotes.async_send_command(entity, ["power", "mute"], device="TV",
+                                                 num_repeats=2, delay_secs=0))
+    assert [c.args for c in device.send_stored_key.call_args_list] == [
+        (remote_id, 0, 120), (remote_id, 120, 96)] * 2
+    device.send_stored_key.reset_mock()
+    for kwargs, key in (({"device": "Radio"}, "remote_unknown"), ({}, "remote_unknown"),
+                        ({"device": remote_id, "command": ["eject"]}, "remote_key_unknown")):
+        with pytest.raises(ServiceValidationError) as err:
+            asyncio.run(StoredRemotes.async_send_command(
+                entity, kwargs.pop("command", ["power"]), **kwargs))
+        assert err.value.translation_key == key
+    device.send_stored_key.assert_not_called()
+    device.send_stored_key = AsyncMock(side_effect=OperationError("gone", key="remote_missing"))
+    with pytest.raises(HomeAssistantError) as err:
+        asyncio.run(StoredRemotes.async_send_command(entity, ["power"], device="TV"))
+    assert err.value.translation_key == "remote_missing"
+    root = Path(__file__).parents[1] / "custom_components/ha_switchbot_ble/translations"
+    for lang in ("en", "pl"):
+        texts = json.loads((root / f"{lang}.json").read_text())
+        assert all(texts["exceptions"][k]["message"] for k in
+                   ("remote_unknown", "remote_key_unknown", "remote_missing", "remote_damaged"))
+        assert texts["config"]["abort"]["remotes_read"] and texts["config"]["step"]["reconfigure_hub"]
+

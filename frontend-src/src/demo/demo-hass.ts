@@ -15,6 +15,7 @@ import { buttonsFamily } from "./demo-buttons";
 import { climateFamily } from "./demo-climate";
 import { ENTITIES, delay, demoApi, iso, now, setEntity, type DemoEntity, type DemoFamily, type Text } from "./demo-core";
 import { coverEvent, coversFamily } from "./demo-covers";
+import { hubsFamily } from "./demo-hubs";
 import { keypadsFamily } from "./demo-keypads";
 import { lightsFamily } from "./demo-lights";
 import { demoLockEvent, locksFamily } from "./demo-locks";
@@ -24,7 +25,7 @@ import { OFFSET_LIMITS, sensorsFamily } from "./demo-sensors";
 export { onDemoChange } from "./demo-core";
 
 const FAMILIES: DemoFamily[] = [
-  locksFamily, keypadsFamily, coversFamily, lightsFamily, plugsFamily, buttonsFamily, airFamily, climateFamily, sensorsFamily,
+  locksFamily, keypadsFamily, coversFamily, lightsFamily, plugsFamily, buttonsFamily, airFamily, climateFamily, sensorsFamily, hubsFamily,
 ];
 
 const DEVICES = FAMILIES.flatMap((f) => f.devices);
