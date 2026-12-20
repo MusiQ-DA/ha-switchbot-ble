@@ -14,5 +14,4 @@ from . import (  # noqa: F401
     locks,
     plugs,
     sensors,
-    vacuums,
 )

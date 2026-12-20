@@ -406,9 +406,6 @@
             "wireless_charging": {
                 "name": "Kablosuz \u015farj"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

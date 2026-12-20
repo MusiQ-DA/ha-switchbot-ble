@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Carga sen f\u00edos"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

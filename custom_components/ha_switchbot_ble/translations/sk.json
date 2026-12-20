@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Bezdr\u00f4tov\u00e9 nab\u00edjanie"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

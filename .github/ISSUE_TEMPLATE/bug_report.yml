@@ -41,7 +41,6 @@ body:
         - Climate (radiator thermostat, Climate Panel)
         - Air (purifiers, fans, humidifiers)
         - Hubs and remotes
-        - Robot vacuums
         - Not device-specific (setup, panel, options)
     validations:
       required: true

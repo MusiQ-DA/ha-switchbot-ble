@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "\u30ef\u30a4\u30e4\u30ec\u30b9\u5145\u96fb"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

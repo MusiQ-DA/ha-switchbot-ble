@@ -507,7 +507,8 @@ class SwitchbotOptionsFlow(OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
         current = self.config_entry.options
-        spec = MODELS[self.config_entry.data[CONF_SENSOR_TYPE]]
+        if (spec := MODELS.get(self.config_entry.data[CONF_SENSOR_TYPE])) is None:
+            return self.async_abort(reason="model_not_supported")
         schema: dict[Any, Any] = {
             vol.Optional(CONF_RETRY_COUNT, default=current.get(CONF_RETRY_COUNT, DEFAULT_RETRY_COUNT)): int
         }

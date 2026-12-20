@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Kabelloses Laden"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

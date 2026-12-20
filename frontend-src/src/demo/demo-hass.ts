@@ -63,7 +63,7 @@ const MODELS: Record<string, [model: string, name: string]> = {
   circulator_fan: ["Circulator Fan", "Circulator Fan"], standing_fan: ["Standing Fan", "Standing Fan"],
   circulator_fan_pro: ["Circulator Fan Pro", "Circulator Fan Pro"], air_purifier_us: ["Air Purifier US", "Air Purifier US"],
   air_purifier_table_us: ["Air Purifier Table US", "Air Purifier Table US"],
-  k10_pro_vacuum: ["K10+ Pro Vacuum", "K10+ Pro Vacuum"], contact: ["WoContact", "Contact Sensor"],
+  contact: ["WoContact", "Contact Sensor"],
   motion: ["WoPresence", "Motion Sensor"], leak: ["Leak Detector", "Water Leak Detector"],
   presence_sensor: ["Presence Sensor", "Presence Sensor"],
   smart_thermostat_radiator: ["Smart Thermostat Radiator", "Smart Radiator Thermostat"], hub2: ["WoHub2", "Hub 2"],
@@ -106,7 +106,6 @@ const DEVICES: SwitchbotDevice[] = [
       ["fanpro", "Battery Circulator Fan 2 Pro", "circulator_fan_pro", "appliance"],
       ["purifier", "Air Purifier", "air_purifier_us", "appliance"],
       ["purifiertable", "Air Purifier Table", "air_purifier_table_us", "appliance"],
-      ["vacuum", "K10+ Pro Vacuum", "k10_pro_vacuum", "appliance"],
       ["contact", "Contact Sensor", "contact", "sensor"],
       ["motion", "Motion Sensor", "motion", "sensor"],
       ["leak", "Water Leak Detector", "leak", "sensor"],
@@ -291,8 +290,6 @@ entity("sensor.relay_demo_voltage", "demo-relay", ["Voltage", "Napięcie"], "229
 entity("sensor.relay_demo_current", "demo-relay", ["Current", "Prąd"], "5.4", { device_class: "current", unit_of_measurement: "A" });
 entity("sensor.relay_demo_energy", "demo-relay", ["Energy", "Energia"], "87.1", { device_class: "energy", unit_of_measurement: "kWh" });
 appliances();
-entity("vacuum.vacuum_demo", "demo-vacuum", "", "docked", { battery_level: 100 });
-entity("sensor.vacuum_demo_battery", "demo-vacuum", ["Battery", "Bateria"], "100", BATTERY);
 entity("binary_sensor.contact_demo", "demo-contact", ["Door", "Drzwi"], "off", { device_class: "door" });
 entity("binary_sensor.contact_demo_motion", "demo-contact", ["Motion", "Ruch"], "off", { device_class: "motion" });
 entity("sensor.contact_demo_battery", "demo-contact", ["Battery", "Bateria"], "88", BATTERY);
@@ -934,13 +931,7 @@ function demoService(domain: string, service: string, data: Record<string, any>)
       setEntity(id, e.state, { hvac_action: data.temperature > e.attributes.current_temperature ? "heating" : "idle" });
     } else if (service === "set_hvac_mode") setEntity(id, data.hvac_mode, { hvac_action: data.hvac_mode === "off" ? "off" : "heating" });
   }
-  else if (domain === "vacuum") {
-    if (service === "start") setEntity(id, "cleaning");
-    else {
-      setEntity(id, "returning");
-      setTimeout(() => setEntity(id, "docked"), 3000);
-    }
-  } else if (domain === "lock" && demoLockService(id, service)) {
+  else if (domain === "lock" && demoLockService(id, service)) {
     if (id === "lock.lock_ultra_demo") lockEvent(service === "lock" ? "locked" : "unlocked", { source: "app" });
   } else if (domain === "lock") setEntity(id, service === "lock" ? "locked" : "unlocked");
   return true;

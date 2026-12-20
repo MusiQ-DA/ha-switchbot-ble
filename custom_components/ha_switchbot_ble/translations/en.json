@@ -1360,9 +1360,6 @@
                 "name": "Quick unlock"
             }
         },
-        "vacuum": {
-            "vacuum": {}
-        },
         "time": {
             "dnd_start": {
                 "name": "Do not disturb start"
@@ -1393,6 +1390,9 @@
         },
         "value_error": {
             "message": "Switchbot device initialization failed because of incorrect configuration parameters: {error}"
+        },
+        "model_not_supported_error": {
+            "message": "SwitchBot {sensor_type} is no longer supported: robot vacuums work only over Wi-Fi and the SwitchBot cloud, not Bluetooth"
         }
     },
     "options": {
@@ -1409,6 +1409,9 @@
                     "retry_count": "How many times to retry sending commands to your SwitchBot devices"
                 }
             }
+        },
+        "abort": {
+            "model_not_supported": "This device is no longer supported by SwitchBot BLE (extended). Remove it."
         }
     },
     "services": {
@@ -1441,6 +1444,10 @@
         "paired_keypads_outdated": {
             "title": "Paired keypads of {name} changed",
             "description": "{name} logged a keypad that is not in the list read from the SwitchBot app, for example after a keypad was paired with it or moved from another lock. Reconfigure {name} (Settings → Devices & services → SwitchBot BLE (extended) → ⋮ → Reconfigure) to read the list again, so its history names the passcodes and cards of that keypad."
+        },
+        "model_not_supported": {
+            "title": "{name} is no longer supported",
+            "description": "SwitchBot robot vacuums are no longer supported by SwitchBot BLE (extended): they are controlled only over Wi-Fi and the SwitchBot cloud, not over Bluetooth, so this integration could start the robot and send it home at best. Delete {name} (Settings → Devices & services → SwitchBot BLE (extended) → {name} → ⋮ → Delete) and use the SwitchBot Cloud integration for your vacuum."
         }
     }
 }

@@ -1387,7 +1387,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         async def demo_list(p):
             await shot(p, "17_demo_devices")
             names = await p.locator("#p a.item .headline").all_inner_texts()
-            check(all(n.endswith("(demo)") for n in names) and len(names) == 55, f"demo shows only demo devices ({len(names)})", failures)
+            check(all(n.endswith("(demo)") for n in names) and len(names) == 54, f"demo shows only demo devices ({len(names)})", failures)
             groups = await p.locator("#p h2.card-header").all_inner_texts()
             check(groups == ["Locks", "Keypads", "Curtains and blinds", "Lights", "Switches", "Plugs",
                              "Appliances", "Sensors"], f"demo groups {groups}", failures)

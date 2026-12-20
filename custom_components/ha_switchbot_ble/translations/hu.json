@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Vezet\u00e9k n\u00e9lk\u00fcli t\u00f6lt\u00e9s"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

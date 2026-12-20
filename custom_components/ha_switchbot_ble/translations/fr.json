@@ -340,9 +340,6 @@
             "wireless_charging": {
                 "name": "Charge sans fil"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

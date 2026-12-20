@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Be\u017ei\u010dno punjenje"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

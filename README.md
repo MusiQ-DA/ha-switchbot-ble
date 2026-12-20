@@ -8,7 +8,7 @@
 
 ---
 
-**SwitchBot BLE (extended)** (domain `ha_switchbot_ble`) is a standalone Bluetooth integration for SwitchBot devices. It supports 73 models: sensors, locks and keypads, curtains and shades, plugs and relays, lights, air purifiers, fans, humidifiers, radiator thermostats, hubs and robot vacuums.
+**SwitchBot BLE (extended)** (domain `ha_switchbot_ble`) is a standalone Bluetooth integration for SwitchBot devices. It supports 66 models: sensors, locks and keypads, curtains and shades, plugs and relays, lights, air purifiers, fans, humidifiers, radiator thermostats, hubs and remotes.
 
 Compared with the built-in SwitchBot integration it adds:
 
@@ -81,7 +81,8 @@ The account is used only to fetch the keys of encrypted devices and, on request,
 | Climate | Smart Radiator Thermostat, Climate Panel | thermostat: mode temperatures, calibration, quick heating, open-window detection, valve, faults |
 | Air | Air Purifier (US, JP), Air Purifier Table (US, JP), Circulator Fan, Circulator Fan Pro, Standing Fan, Humidifier, Evaporative Humidifier | beep, sleep timer, child lock, display, fault sensors, night mode, US purifier schedule creation, editing and deletion… |
 | Hubs and remotes | Hub 2, Hub 3, Hub Mini (Matter), Remote, Universal Remote | — |
-| Robot vacuums | K10+, K10+ Pro, K10+ Pro Combo, K11+, K20, S10, S20 | — |
+
+**Not supported: robot vacuums** (K10+, K10+ Pro, K10+ Pro Combo, K11+, K20, S10, S20 and newer). The SwitchBot app controls them only over Wi-Fi and the SwitchBot cloud; over Bluetooth they can at most be started and sent home, so this integration dropped them (see [docs/vacuums.md](docs/vacuums.md)). Use the SwitchBot Cloud integration. A vacuum added with an earlier version shows a repair: delete it.
 
 Settings are in the *Configuration* entity category, technical state in *Diagnostic*. Device settings are read after start-up and every 6 hours; changes are written to the device right away.
 

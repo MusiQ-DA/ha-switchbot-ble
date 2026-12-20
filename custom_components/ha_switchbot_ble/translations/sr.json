@@ -125,9 +125,6 @@
         },
         "switch": {
             "bot": {}
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "services": {

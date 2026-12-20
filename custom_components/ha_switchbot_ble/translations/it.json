@@ -208,9 +208,6 @@
                     }
                 }
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "options": {

@@ -297,9 +297,6 @@
                     }
                 }
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

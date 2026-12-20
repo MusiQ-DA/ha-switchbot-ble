@@ -380,9 +380,6 @@
             "wireless_charging": {
                 "name": "Juhtmevaba laadimine"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

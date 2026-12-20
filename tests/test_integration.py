@@ -388,6 +388,26 @@ def test_operation_error_with_key_gets_its_own_translation() -> None:
         assert exceptions["half_lock_from_full_lock"]["message"]
 
 
+def test_dropped_model_fails_setup_with_a_repair() -> None:
+    """An entry of a model that is no longer supported (robot vacuums) asks to be deleted."""
+    import asyncio
+
+    from homeassistant.exceptions import ConfigEntryError
+
+    from custom_components import ha_switchbot_ble as integration
+
+    entry = SimpleNamespace(entry_id="e1", title="S10 Vacuum",
+                            data={"address": "AA:BB:CC:DD:EE:FF", "sensor_type": "s10_vacuum"})
+    hass = MagicMock()
+    with patch.object(integration.ir, "async_create_issue") as create, \
+            pytest.raises(ConfigEntryError) as err:
+        asyncio.run(integration.async_setup_entry(hass, entry))
+    assert err.value.translation_key == "model_not_supported_error"
+    assert create.call_args.args[2] == "unsupported_model_e1"
+    assert create.call_args.kwargs["translation_key"] == "model_not_supported"
+
+
+
 @pytest.mark.parametrize(
     ("connectable", "entries", "expected"),
     [

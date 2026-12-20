@@ -292,9 +292,6 @@
             "wireless_charging": {
                 "name": "Wireless charging"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

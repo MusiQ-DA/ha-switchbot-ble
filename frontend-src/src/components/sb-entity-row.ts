@@ -11,14 +11,11 @@ import {
   mdiFan,
   mdiFormatListBulleted,
   mdiGestureTapButton,
-  mdiHomeImportOutline,
   mdiLightbulbOutline,
   mdiLock,
   mdiMinus,
   mdiNumeric,
-  mdiPlay,
   mdiPlus,
-  mdiRobotVacuum,
   mdiStop,
   mdiThermostat,
   mdiToggleSwitchOutline,
@@ -46,7 +43,6 @@ const DOMAIN_ICONS: Record<string, string> = {
   fan: mdiFan,
   humidifier: mdiWaterPercent,
   climate: mdiThermostat,
-  vacuum: mdiRobotVacuum,
 };
 
 /** One entity as a row with the control HA would show for it. */
@@ -119,14 +115,6 @@ export class SbEntityRow extends SbElement {
               ?disabled=${this._busy || st.state === "closing"} @click=${() => this._call("cover", pos === undefined && tilt !== undefined ? "close_cover_tilt" : "close_cover")}>
               <sb-icon .path=${mdiArrowDown}></sb-icon></button>
           </span>`;
-      }
-      case "vacuum": {
-        const cleaning = st.state === "cleaning";
-        return html`<span class="secondary state">${formatState(this.hass, st)}</span>
-          <button class="icon-btn" title=${this.t(cleaning ? "controls.dock" : "controls.start")}
-            aria-label=${this.t(cleaning ? "controls.dock" : "controls.start")} ?disabled=${this._busy}
-            @click=${() => this._call("vacuum", cleaning ? "return_to_base" : "start")}>
-            <sb-icon .path=${cleaning ? mdiHomeImportOutline : mdiPlay}></sb-icon></button>`;
       }
       case "climate": {
         const target = a.temperature as number | undefined;

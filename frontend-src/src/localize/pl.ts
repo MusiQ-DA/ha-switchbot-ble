@@ -86,8 +86,6 @@ export const pl: Strings = {
     open: "Otwórz",
     close: "Zamknij",
     stop: "Zatrzymaj",
-    start: "Start",
-    dock: "Wróć do stacji",
   },
   settings: {
     none: "To urządzenie nie ma ustawień w Home Assistant.",

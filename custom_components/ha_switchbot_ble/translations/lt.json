@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Belaidis \u012fkrovimas"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

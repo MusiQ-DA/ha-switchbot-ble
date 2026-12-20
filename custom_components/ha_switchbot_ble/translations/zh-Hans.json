@@ -304,9 +304,6 @@
             "child_lock": {
                 "name": "\u7ae5\u9501"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

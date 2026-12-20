@@ -136,9 +136,6 @@
         },
         "switch": {
             "bot": {}
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "options": {

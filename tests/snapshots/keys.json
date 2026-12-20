@@ -316,31 +316,6 @@
   "humidity",
   "temperature"
  ],
- "k10_pro_combo_vacumm": [
-  "battery",
-  "sequence_number",
-  "work_status"
- ],
- "k10_pro_vacuum": [
-  "battery",
-  "sequence_number",
-  "work_status"
- ],
- "k10_vacuum": [
-  "battery",
-  "sequence_number",
-  "work_status"
- ],
- "k11+_vacuum": [
-  "battery",
-  "sequence_number",
-  "work_status"
- ],
- "k20_vacuum": [
-  "battery",
-  "sequence_number",
-  "work_status"
- ],
  "keypad": [
   "backlight_mode",
   "battery",
@@ -974,16 +949,6 @@
   "solar_panel",
   "stuck",
   "toggle"
- ],
- "s10_vacuum": [
-  "battery",
-  "sequence_number",
-  "work_status"
- ],
- "s20_vacuum": [
-  "battery",
-  "sequence_number",
-  "work_status"
  ],
  "smart_thermostat_radiator": [
   "anti_frost",

@@ -1,4 +1,4 @@
-"""Bot, plugs and relays, vacuums: one main entity each (lights: lights.py)."""
+"""Bot, plugs and relays: one main entity each (lights: lights.py)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from ..sbble import Model as M
 from ..sbble.devices.buttons.bot import Bot
 from ..sbble.devices.plugs.plug_mini_eu import POWER_ON_STATES, PlugMiniEU
 from ..switch import BotModeSwitch, BotSwitch, ChannelSwitch
-from ..vacuum import SwitchbotVacuumEntity
 from .base import (
     ModelSpec,
     diag,
@@ -37,7 +36,7 @@ async def _read_plug_settings(device: PlugMiniEU, _first: bool) -> None:
 
 BOT = main(Platform.SWITCH, BotSwitch)
 
-POWER = (
+SPECS = (
     ModelSpec(
         "bot",
         M.BOT,
@@ -85,18 +84,3 @@ POWER = (
         channels=2,
     ),
 )
-
-VACUUMS = tuple(
-    _one(type_, model, Platform.VACUUM, SwitchbotVacuumEntity)
-    for type_, model in (
-        ("s10_vacuum", M.S10_VACUUM),
-        ("s20_vacuum", M.S20_VACUUM),
-        ("k10_vacuum", M.K10_VACUUM),
-        ("k10_pro_vacuum", M.K10_PRO_VACUUM),
-        ("k10_pro_combo_vacumm", M.K10_PRO_COMBO_VACUUM),  # sic, the stored type
-        ("k11+_vacuum", M.K11_VACUUM),
-        ("k20_vacuum", M.K20_VACUUM),
-    )
-)
-
-SPECS = (*POWER, *VACUUMS)

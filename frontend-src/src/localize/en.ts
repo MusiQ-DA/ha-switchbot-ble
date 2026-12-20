@@ -84,8 +84,6 @@ export const en = {
     open: "Open",
     close: "Close",
     stop: "Stop",
-    start: "Start",
-    dock: "Return to dock",
   },
   settings: {
     none: "This device has no settings in Home Assistant.",

@@ -10,12 +10,12 @@ from homeassistant.components.bluetooth import BluetoothReachabilityIntent
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_NAME, CONF_PASSWORD, CONF_SENSOR_TYPE
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .catalog import spec_for
+from .catalog import MODELS, spec_for
 from .const import CONF_ENCRYPTION_KEY, CONF_KEY_ID, CONF_RETRY_COUNT, DOMAIN
 from .coordinator import SwitchbotConfigEntry, SwitchbotDataUpdateCoordinator
 from .migration import async_finish_import
@@ -36,7 +36,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) -> None:
-    spec = spec_for(entry.data[CONF_SENSOR_TYPE])
+    sensor_type: str = entry.data[CONF_SENSOR_TYPE]
+    if sensor_type not in MODELS:  # a model whose support was dropped (robot vacuums, 2026-12)
+        ir.async_create_issue(
+            hass, DOMAIN, unsupported_model_issue(entry.entry_id), is_fixable=False,
+            severity=ir.IssueSeverity.ERROR, translation_key="model_not_supported",
+            translation_placeholders={"name": entry.title})
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key="model_not_supported_error",
+            translation_placeholders={"sensor_type": sensor_type})
+    spec = spec_for(sensor_type)
     address: str = entry.data[CONF_ADDRESS]
     connectable = spec.connectable and not spec.passive
     await close_stale_connections_by_address(address)
@@ -104,4 +113,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: SwitchbotConfigEntry) -
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Drop what Home Assistant kept for the device (offsets, keypad names)."""
+    ir.async_delete_issue(hass, DOMAIN, unsupported_model_issue(entry.entry_id))
     entry_store(hass).async_remove_entry(entry.entry_id)
+
+
+def unsupported_model_issue(entry_id: str) -> str:
+    return f"unsupported_model_{entry_id}"

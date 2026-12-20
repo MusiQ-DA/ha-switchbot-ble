@@ -21,7 +21,6 @@ import {
   mdiPowerSocketEu,
   mdiRadiator,
   mdiRobot,
-  mdiRobotVacuum,
   mdiRollerShade,
   mdiThermometer,
   mdiToggleSwitchOutline,
@@ -71,7 +70,6 @@ const TYPE_ICONS: [RegExp, string][] = [
   [/^smart_thermostat_radiator$/, mdiRadiator],
   [/^roller_shade$/, mdiRollerShade],
   [/^blind_tilt$/, mdiBlindsHorizontal],
-  [/vacuum|vacumm/, mdiRobotVacuum], // "k10_pro_combo_vacumm" is the stored type
   [/humidifier/, mdiWaterPercent],
 ];
 
@@ -152,7 +150,7 @@ export function primaryState(hass: HomeAssistant, device: SwitchbotDevice): stri
     light: ["light"],
     switch: ["switch", "cover"], // cover: the garage door opener
     plug: ["switch"],
-    appliance: ["humidifier", "fan", "vacuum", "climate"],
+    appliance: ["humidifier", "fan", "climate"],
     sensor: ["sensor", "binary_sensor"],
     other: [],
   };

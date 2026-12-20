@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Carga inal\u00e1mbrica"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

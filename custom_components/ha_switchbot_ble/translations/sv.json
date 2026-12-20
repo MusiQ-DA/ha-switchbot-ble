@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Tr\u00e5dl\u00f6s laddning"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {

@@ -9,7 +9,7 @@ import "./sb-entity-row";
 import "./keypad/sb-keypad-view";
 import "./light/sb-light-card";
 
-const CONTROL_DOMAINS = ["lock", "cover", "light", "fan", "humidifier", "vacuum", "climate", "switch", "button", "select", "number"];
+const CONTROL_DOMAINS = ["lock", "cover", "light", "fan", "humidifier", "climate", "switch", "button", "select", "number"];
 
 /** "Overview" section: controls, status and diagnostics of the device. */
 @safeElement("sb-device-overview")

@@ -412,9 +412,6 @@
             "wireless_charging": {
                 "name": "Carregamento sem fios"
             }
-        },
-        "vacuum": {
-            "vacuum": {}
         }
     },
     "exceptions": {
