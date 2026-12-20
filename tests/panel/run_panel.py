@@ -1,12 +1,13 @@
 """Drive the SwitchBot panel bundle against harness.html and save screenshots.
 
-Usage: python3 run_panel.py OUT_DIR [--only FAMILY ...]
+Usage: python3 run_panel.py OUT_DIR [--only FAMILY ... | --changed [BASE]]
 
-Without --only every family runs. --only runs just the given device families, for
-a quick check while working on one of them: panel (device lists, layout, Polish),
-sensors, locks, keypads, plugs, buttons, covers, lights, air, climate (the names of
-the "device: ..." labels). Run the whole thing before a commit that touches shared
-panel code.
+Without options every family runs. --only runs just the given device families:
+panel (device lists, layout, Polish), sensors, locks, keypads, plugs, buttons,
+covers, lights, air, climate (the names of the "device: ..." labels). --changed
+picks them from what changed since BASE (default: the merge base with origin/main),
+see affected.py: a change to one family runs that family, a change to shared panel
+code runs everything.
 
 Needs Playwright with Chromium. Build the bundle first: ``cd frontend-src && npm run build``.
 """
@@ -1387,7 +1388,9 @@ async def main(out: Path, only: list[str] | None = None) -> int:
         async def demo_list(p):
             await shot(p, "17_demo_devices")
             names = await p.locator("#p a.item .headline").all_inner_texts()
-            check(all(n.endswith("(demo)") for n in names) and len(names) == 54, f"demo shows only demo devices ({len(names)})", failures)
+            # no fixed count: each family's parts open their own demo devices
+            check(names and all(n.endswith("(demo)") for n in names) and len(set(names)) == len(names),
+                  f"demo shows only demo devices, each once ({len(names)})", failures)
             groups = await p.locator("#p h2.card-header").all_inner_texts()
             check(groups == ["Locks", "Keypads", "Curtains and blinds", "Lights", "Switches", "Plugs",
                              "Appliances", "Sensors"], f"demo groups {groups}", failures)
@@ -1602,4 +1605,14 @@ async def main(out: Path, only: list[str] | None = None) -> int:
 if __name__ == "__main__":
     args = sys.argv[1:]
     only = args[args.index("--only") + 1:] if "--only" in args else None
+    if "--changed" in args:
+        from affected import ALL, default_base, families_for
+
+        rest = args[args.index("--changed") + 1:]
+        found = families_for(rest[0] if rest else default_base())
+        if not found:
+            print("no panel change: nothing to run")
+            sys.exit(0)
+        only = None if ALL in found else sorted(found)
+        print("families:", "all" if only is None else " ".join(only))
     sys.exit(asyncio.run(main(Path(args[0]), only)))

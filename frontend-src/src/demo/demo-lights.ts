@@ -8,14 +8,13 @@
  * Effects, speed, music, the off timer and power follow the services; the
  * colour preview follows the running effect like the advertisement does.
  * Effect lists, names and colours come from sbble/devices/lights/presets.py.
- * The Color Bulb (its device is in demo-hass.ts) has the dynamic presets of a bulb
+ * The Color Bulb has the dynamic presets of a bulb
  * as color_bulb.py reads them: the rainbow, two user presets and the loop.
  */
 
 import type { SwitchbotDevice } from "../types";
-import type { DemoApi } from "./demo-covers";
+import { demoDevice, type DemoApi, type DemoFamily, type Text } from "./demo-core";
 
-type Text = string | [en: string, pl: string];
 type Effect = [key: string, name: [en: string, pl: string], colours: string[]];
 
 /** Strip scenes (570F4907), app order. */
@@ -138,7 +137,7 @@ const CEILINGS: CeilingSpec[] = [
 const FEATURES = { correction: false, device_calibration: false, lock_calibration: false, half_lock: false,
   auto_calibration: false, keypad: false };
 
-export const LIGHT_DEVICES: SwitchbotDevice[] = [
+const LIGHT_DEVICES: SwitchbotDevice[] = [
   ...LIGHTS.map((l, i): SwitchbotDevice => ({
     entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model, type: l.type,
     model_name: l.name === "Neon Lamp" ? l.model : l.name, address: `DE:MO:00:00:05:${String(i).padStart(2, "0")}`,
@@ -149,6 +148,10 @@ export const LIGHT_DEVICES: SwitchbotDevice[] = [
     model_name: c.name, address: `DE:MO:00:00:06:${String(i).padStart(2, "0")}`, available: true, kind: "light",
     features: FEATURES,
   })),
+  demoDevice({
+    entry_id: "demo_bulb", device_id: "demo-bulb", name: "Color Bulb (demo)", address: "DE:MO:00:00:01:01",
+    available: true, kind: "light", features: { ...FEATURES, auto_calibration: true },
+  }, "bulb", ["WoBulb", "Color Bulb"]),
 ];
 
 const ON_STATES = { off: ["Off", "Wyłączona"], on: ["On", "Włączona"], last_state: ["Last state", "Ostatni stan"] } as Record<string, Text>;
@@ -185,7 +188,7 @@ function lightAttrs(l: Spec, effect: string | null, rgb: [number, number, number
   };
 }
 
-export function setupLightDemo(demo: DemoApi): void {
+function setupLightDemo(demo: DemoApi): void {
   api = demo;
   setupCeilingDemo();
   setupBulbDemo();
@@ -403,7 +406,7 @@ function bulbService(domain: string, service: string, data: Record<string, any>)
 const bySlug = (id: string) => LIGHTS.find((l) => id.split(".")[1].startsWith(`${slug(l)}`));
 
 /** Effect name of a demo light, for formatEntityAttributeValue. */
-export function lightEffectLabel(entityId: string, value: string): Text | undefined {
+function lightEffectLabel(entityId: string, value: string): Text | undefined {
   if (entityId === BULB) return BULB_EFFECTS.find((e) => e[0] === value)?.[1];
   const l = LIGHTS.find((x) => lightId(x) === entityId);
   if (l) return effects(l).find((e) => e[0] === value)?.[1];
@@ -413,7 +416,7 @@ export function lightEffectLabel(entityId: string, value: string): Text | undefi
 }
 
 /** Light services of the demo lights; false: not ours. */
-export function lightService(domain: string, service: string, data: Record<string, any>): boolean {
+function lightService(domain: string, service: string, data: Record<string, any>): boolean {
   if (ceilingService(domain, service, data)) return true;
   if (bulbService(domain, service, data)) return true;
   const id = data.entity_id as string;
@@ -470,3 +473,10 @@ export function lightService(domain: string, service: string, data: Record<strin
   }
   return false;
 }
+
+export const lightsFamily: DemoFamily = {
+  devices: LIGHT_DEVICES,
+  setup: setupLightDemo,
+  service: lightService,
+  attributeLabel: (entityId, attribute, value) => (attribute === "effect" ? lightEffectLabel(entityId, value) : undefined),
+};

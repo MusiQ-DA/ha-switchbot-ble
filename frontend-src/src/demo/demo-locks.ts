@@ -12,14 +12,12 @@
  */
 
 import type { LockDemoAction, LockKind } from "../components/lock/calibration-flows";
+import { WS } from "../api";
 import type { LockStatus, SwitchbotDevice } from "../types";
+import { delay, entity, historyEvent, iso, now, setEntity, type DemoApi, type DemoFamily } from "./demo-core";
 
 export type LockScenario = "block" | "nomagnet" | "lowbatt" | "timeout";
 export type LockBarEvent = "knob" | "door";
-
-interface DemoApi {
-  setEntity(id: string, state: string, attributes?: Record<string, any>): void;
-}
 
 const LOCKED_ANGLE = 110;
 const UNLOCKED_ANGLE = 20;
@@ -64,7 +62,7 @@ const FEATURES = {
   auto_calibration: true, keypad: false,
 };
 
-export const LOCK_DEVICES: SwitchbotDevice[] = LOCKS.map((l, i) => ({
+const LOCK_DEVICES: SwitchbotDevice[] = LOCKS.map((l, i) => ({
   entry_id: `demo_${l.id}`, device_id: `demo-${l.id}`, name: `${l.name} (demo)`, model: l.model, type: l.type,
   model_name: ({ WoLock: "Lock", WoLockPro: "Lock Pro" } as Record<string, string>)[l.model] ?? l.model,
   address: `DE:MO:00:00:03:${String(i).padStart(2, "0")}`, available: true, kind: "lock",
@@ -77,7 +75,38 @@ export const LOCK_DEVICES: SwitchbotDevice[] = LOCKS.map((l, i) => ({
 }));
 
 /** [device_id, entity slug, model] of every demo lock */
-export const LOCK_SLUGS: [string, string, LockDemo["model"]][] = LOCKS.map((l) => [`demo-${l.id}`, l.slug, l.model]);
+const LOCK_SLUGS: [string, string, LockDemo["model"]][] = LOCKS.map((l) => [`demo-${l.id}`, l.slug, l.model]);
+
+/** The entities the catalog creates for each demo lock. */
+function lockEntities() {
+  const VOLUME = { min: 0, max: 4, step: 1, mode: "slider" };
+  for (const [dev, slug, model] of LOCK_SLUGS) {
+    entity(`lock.${slug}`, dev, "", "locked");
+    entity(`sensor.${slug}_battery`, dev, ["Battery", "Bateria"], "87", { device_class: "battery", unit_of_measurement: "%" });
+    if (model !== "Lock Lite") entity(`binary_sensor.${slug}_door`, dev, ["Door", "Drzwi"], "off", { device_class: "door" });
+    // the first-generation locks have no settings, history or firmware entities (catalog/locks.py _basic)
+    if (model === "WoLock" || model === "Lock Lite") continue;
+    historyEvent(`event.${slug}_history`, dev, now, { event_type: "locked", event_types: ["locked", "unlocked"] }, "history");
+    entity(`switch.${slug}_led`, dev, ["LED", "Dioda LED"], "on", {}, "config");
+    entity(`switch.${slug}_sound`, dev, ["Sound", "Dźwięk"], "on", {}, "config");
+    entity(`switch.${slug}_auto_lock`, dev, ["Auto-lock", "Autozamykanie"], "on", {}, "config");
+    entity(`number.${slug}_auto_lock_delay`, dev, ["Auto-lock delay", "Opóźnienie autozamykania"], "30",
+      { min: 0, max: 3659, step: 1, mode: "box", unit_of_measurement: "s" }, "config");
+    entity(`sensor.${slug}_firmware`, dev, "Firmware", "1.4", {}, "diagnostic");
+  }
+  entity("select.lock_ultra_demo_motor_speed", "demo-lock", ["Motor speed", "Prędkość silnika"], "standard",
+    { options: ["standard", "gentle", "fast"] }, "config", { standard: ["Standard", "Standardowa"], gentle: ["Gentle", "Łagodna"], fast: ["Fast", "Szybka"] });
+  entity("number.lock_ultra_demo_beep_volume", "demo-lock", ["Beep volume", "Głośność sygnałów"], "2", VOLUME, "config");
+  const PERCENT = { min: 0, max: 4, step: 1, mode: "slider" };
+  entity("number.lock_ultra_max_demo_voice_volume", "demo-ultramax", ["Voice volume", "Głośność głosu"], "3", PERCENT, "config");
+  entity("number.lock_ultra_max_demo_beep_volume", "demo-ultramax", ["Beep volume", "Głośność sygnałów"], "2", PERCENT, "config");
+  entity("select.lock_ultra_max_demo_voice_language", "demo-ultramax", ["Voice language", "Język komunikatów"], "english",
+    { options: ["german", "english", "french", "italian"] }, "config",
+    { german: ["German", "Niemiecki"], english: ["English", "Angielski"], french: ["French", "Francuski"], italian: ["Italian", "Włoski"] });
+  entity("select.lock_ultra_max_demo_weather", "demo-ultramax", ["Weather announcement", "Zapowiedź pogody"], "scheduled",
+    { options: ["always", "scheduled", "off"] }, "config",
+    { always: ["Always", "Zawsze"], scheduled: ["Scheduled", "W wybranych godzinach"], off: ["Off", "Wyłączona"] });
+}
 
 type StatusCb = (msg: { status: LockStatus; started: boolean }) => void;
 
@@ -95,8 +124,9 @@ interface Sim {
 const sims: Record<string, Sim> = {};
 let api: DemoApi;
 
-export function setupLockDemo(demo: DemoApi): void {
+function setupLockDemo(demo: DemoApi): void {
   api = demo;
+  lockEntities();
   for (const def of LOCKS) {
     const lock2 = LOCK2_MODELS.has(def.model);
     // what each library parser reports (lock_base.py): the first generation has no
@@ -179,7 +209,7 @@ const HALF_ACTIONS = new Set(["half_lock_set_and_test", "half_lock_start", "half
 const actionLog: Record<string, unknown>[] = ((window as any).sbDemoLockActions = []);
 
 /** calibration/action of panel/locks.py */
-export function demoLockAction(msg: { entry_id: string; action: string; has_latch?: boolean }) {
+function demoLockAction(msg: { entry_id: string; action: string; has_latch?: boolean }) {
   actionLog.push({ ...msg });
   const s = simOf(msg.entry_id);
   if (!s) throw new Error("demo: unknown lock");
@@ -261,7 +291,7 @@ export function demoLockAction(msg: { entry_id: string; action: string; has_latc
 }
 
 /** calibration/subscribe; the backend leaves the calibration when the last watcher goes. */
-export function demoLockSubscribe(entryId: string, cb: StatusCb): (() => void) | null {
+function demoLockSubscribe(entryId: string, cb: StatusCb): (() => void) | null {
   const s = simOf(entryId);
   if (!s) return null;
   s.subs.add(cb);
@@ -273,7 +303,7 @@ export function demoLockSubscribe(entryId: string, cb: StatusCb): (() => void) |
 }
 
 /** lock.lock / lock.unlock of a demo lock entity */
-export function demoLockService(entityId: string, service: string): boolean {
+function demoLockService(entityId: string, service: string): boolean {
   const s = Object.values(sims).find((x) => `lock.${x.def.slug}` === entityId);
   if (!s) return false;
   if (service === "lock") motor(s, 0, LOCKED_ANGLE);
@@ -351,3 +381,48 @@ export function toggleLockScenario(entryId: string, sc: LockScenario): void {
   else if (sc === "block" && !on && s.st.lock_state !== null && s.st.lock_state >= 4) set(s, { lock_state: 1 });
   else push(s);
 }
+
+/* ---------------- lock history (what the event entity would record) */
+
+interface HistoryRow {
+  time: string;
+  type: string;
+  source?: string;
+  credential?: string;
+  credential_id?: number;
+}
+
+const lockHistory: HistoryRow[] = [
+  { time: iso(Date.now() - 2 * 3600e3), type: "unlocked", source: "keypad", credential: "passcode", credential_id: 3 },
+  { time: iso(Date.now() - 3 * 3600e3), type: "locked", source: "auto_lock" },
+  { time: iso(Date.now() - 26 * 3600e3), type: "door_left_open" },
+  { time: iso(Date.now() - 27 * 3600e3), type: "unlocked", source: "manual" },
+];
+
+/** Records a history row of the Lock Ultra demo (the keypad demo unlocks it too). */
+export function lockEvent(type: string, extra: Partial<HistoryRow> = {}) {
+  const row = { time: iso(Date.now()), type, ...extra };
+  lockHistory.unshift(row);
+  setEntity("event.lock_ultra_demo_history", row.time, { event_type: type, ...extra });
+}
+
+export const locksFamily: DemoFamily = {
+  devices: LOCK_DEVICES,
+  setup: setupLockDemo,
+  service(domain, service, data) {
+    const id = String(data.entity_id);
+    if (domain !== "lock" || !LOCK_SLUGS.some(([, slug]) => id === `lock.${slug}`)) return false;
+    if (demoLockService(id, service)) {
+      if (id === "lock.lock_ultra_demo") lockEvent(service === "lock" ? "locked" : "unlocked", { source: "app" });
+    } else setEntity(id, service === "lock" ? "locked" : "unlocked");
+    return true;
+  },
+  ws: {
+    [`${WS}/calibration/action`]: async (msg) => {
+      await delay(250);
+      return demoLockAction(msg as any);
+    },
+  },
+  subscribe: { [`${WS}/calibration/subscribe`]: (msg, cb) => demoLockSubscribe(msg.entry_id, cb) },
+  history: (entityId) => (/^event\.lock_.*_history$/.test(entityId) ? lockHistory : undefined),
+};

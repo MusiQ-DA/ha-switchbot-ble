@@ -160,12 +160,13 @@ cd frontend-src && npm ci && npm run build
 
 The built bundle (`custom_components/ha_switchbot_ble/frontend/switchbot-panel.js`) is committed: the integration is installed from the repository as it is. CI fails when it is not rebuilt after a change in `frontend-src/`.
 
-End-to-end test with Playwright, driving every demo device and wizard: `python3 tests/panel/run_panel.py <screenshot directory>`. Add `--only <family> ...` (`sensors`, `locks`, `keypads`, `plugs`, `buttons`, `covers`, `lights`, `air`, `climate`, `panel`) to run only the devices you changed; run it whole when you touch shared panel code.
+End-to-end test with Playwright, driving every demo device and wizard: `python3 tests/panel/run_panel.py <screenshot directory>` (about 14 minutes). Add `--changed` to run only the families your change needs: `tests/panel/affected.py` maps the changed files to families (`sensors`, `locks`, `keypads`, `plugs`, `buttons`, `covers`, `lights`, `air`, `climate`, `panel`), and shared panel code runs everything. `--only <family> ...` picks them by hand.
 
 Conventions (layout in `frontend-src/README.md`):
 
 - The panel looks and behaves like Home Assistant's own pages: shared styles from `styles.ts`, HA's components and spacing, no own design language.
-- A new view or wizard gets a demo device in `frontend-src/src/demo/` and checks in `tests/panel/run_panel.py`, so it can be tested without hardware.
+- A new view or wizard gets a demo device in its family's module `frontend-src/src/demo/demo-<family>.ts` and checks in that family's parts of `tests/panel/run_panel.py`, so it can be tested without hardware.
+- Keep family code out of the shared files: a family's views and its entity-row control live in its folder under `components/`, its demo devices and simulated backend in its demo module (a `DemoFamily`, see `demo/demo-core.ts`). A new family folder or module gets a line in `tests/panel/affected.py`.
 - Texts go into `localize/en.ts` and `localize/pl.ts`, never inline.
 - Per-model behaviour (wizards, art, icons) keys on `device.type`, the catalog's model type (`curtain_3`, `lock_ultra`); `device.model` is the library value and `device.model_name` the product name to show. Calibration wizards extend `calibration-base.ts` (status subscription, waiting for a status, demo actions).
 - **Device art:** every model gets its own illustrations (`lock-art.ts`, `cover-art.ts`, `light-art.ts`), not one picture per family. Draw them as our own SVG, modelled on how the device and the app's pictures look; never copy the app's images or bitmaps. States follow the live device data.

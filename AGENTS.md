@@ -36,7 +36,7 @@ Before writing code, read `CONTRIBUTING.md`: "How it fits together", "Adding a m
 
 ## Style and panel
 - Follow "Code style" and "Panel" in `CONTRIBUTING.md`: comments only for the why (date device observations), delete unused code, no compatibility shims.
-- Panel changes: HA look, texts in `localize/en.ts` + `pl.ts`, a demo device and a Playwright check for each new view, and per-model SVG art drawn by us, never copied from the app.
+- Panel changes: HA look, texts in `localize/en.ts` + `pl.ts`, a demo device and a Playwright check for each new view, and per-model SVG art drawn by us, never copied from the app. Keep family code in the family's folder and demo module, not in the shared files, and run `tests/panel/run_panel.py OUT --changed`.
 
 ## Pull request
 - Fill in the template. Say which model and firmware were tested on real hardware and what was only tested with mocks.

@@ -6,16 +6,9 @@
  * simulator answering covers/subscribe and covers/action like panel/covers.py.
  */
 
+import { WS } from "../api";
 import type { CoverStatus, SwitchbotDevice } from "../types";
-
-type Text = string | [en: string, pl: string];
-type Category = "config" | "diagnostic" | null;
-export interface DemoApi {
-  entity(id: string, device: string, name: Text, state: string, attributes?: Record<string, any>, category?: Category,
-    labels?: Record<string, Text>): void;
-  setEntity(id: string, state: string, attributes?: Record<string, any>): void;
-  getEntity(id: string): { state: string; attributes: Record<string, any> } | undefined;
-}
+import { delay, type DemoApi, type DemoFamily, type Text } from "./demo-core";
 
 export type CoverScenario = "block" | "timeout" | "short" | "nomagnet" | "lowbatt";
 
@@ -59,7 +52,7 @@ const MODELS: Record<Sim["type"], [model: string, name: string]> = {
   blind_tilt: ["WoBlindTilt", "Blind Tilt"],
 };
 
-export const COVER_DEVICES: SwitchbotDevice[] = VARIANTS.map(([id, name, type], i) => ({
+const COVER_DEVICES: SwitchbotDevice[] = VARIANTS.map(([id, name, type], i) => ({
   entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`, type,
   model: MODELS[type][0], model_name: MODELS[type][1],
   address: `DE:MO:00:00:02:${String(i).padStart(2, "0")}`, available: true, kind: "cover", features: FEATURES,
@@ -82,7 +75,7 @@ const MODES: Record<string, Text> = {
 const SPEED: Record<string, number> = { performance: 5, silent: 2.5, quiet: 2.5, quietdrift: 1 }; // % per 200 ms
 
 /** Entities of every demo cover (what the catalog creates for the model). */
-export function setupCoverDemo(demo: DemoApi): void {
+function setupCoverDemo(demo: DemoApi): void {
   api = demo;
   VARIANTS.forEach(([id, , type, extra]) => {
     const dev = `demo-${id}`;
@@ -226,7 +219,7 @@ function modeSpeed(s: Sim, speed?: string) {
 }
 
 /** cover / button services of the demo covers; false when the entity is not one of them. */
-export function coverService(domain: string, service: string, data: Record<string, any>): boolean {
+function coverService(domain: string, service: string, data: Record<string, any>): boolean {
   const s = simByEntity(String(data.entity_id));
   if (!s) return false;
   if (domain === "button") {
@@ -251,7 +244,7 @@ export function coverService(domain: string, service: string, data: Record<strin
 
 /* ---------------------------------------------------------------- calibration */
 
-export function coverSubscribe(entryId: string, cb: (msg: any) => void): (() => void) | null {
+function coverSubscribe(entryId: string, cb: (msg: any) => void): (() => void) | null {
   const s = sims[entryId];
   if (!s) return null;
   s.subs.add(cb);
@@ -275,7 +268,7 @@ function abort(s: Sim) {
 
 const CAL_SPEED = 4;
 
-export function coverAction(msg: Record<string, any>): { success: boolean; result?: any; status: CoverStatus } {
+function coverAction(msg: Record<string, any>): { success: boolean; result?: any; status: CoverStatus } {
   const s = sims[msg.entry_id];
   if (!s) throw new Error("Device not found");
   const ok = (result?: any, success = true) => {
@@ -477,3 +470,16 @@ export function coverEvent(entryId: string, ev: CoverEvent): void {
   if (ev === "block" && !s.scenarios.has("block")) s.st.stuck = false;
   syncEntities(s);
 }
+
+export const coversFamily: DemoFamily = {
+  devices: COVER_DEVICES,
+  setup: setupCoverDemo,
+  service: (domain, service, data) => (domain === "cover" || domain === "button") && coverService(domain, service, data),
+  ws: {
+    [`${WS}/covers/action`]: async (msg) => {
+      await delay(200);
+      return coverAction(msg);
+    },
+  },
+  subscribe: { [`${WS}/covers/subscribe`]: (msg, cb) => coverSubscribe(msg.entry_id, cb) },
+};

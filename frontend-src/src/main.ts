@@ -12,7 +12,8 @@ import { mdiArrowLeft, mdiFlask } from "@mdi/js";
 
 import { fetchDevices } from "./api";
 import { SbElement, errorMessage } from "./base";
-import { DEMO_EVENTS, demoHass, onDemoChange, type DemoEvent } from "./demo/demo-hass";
+import { demoHass, onDemoChange } from "./demo/demo-hass";
+import { DEMO_EVENTS, type DemoEvent } from "./demo/demo-keypads";
 import { coverEvent, coverEvents, coverScenarioOn } from "./demo/demo-covers";
 import { demoLockEvent, lockScenarioOn, lockScenarios, toggleLockScenario, type LockBarEvent } from "./demo/demo-locks";
 import type { StringKey } from "./localize";

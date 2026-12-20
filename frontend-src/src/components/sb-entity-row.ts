@@ -1,23 +1,15 @@
 import { css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import {
-  mdiArrowDown,
-  mdiArrowUp,
   mdiBell,
   mdiCheckboxMarkedCircleOutline,
   mdiClockOutline,
-  mdiCurtains,
   mdiEye,
   mdiFan,
   mdiFormatListBulleted,
   mdiGestureTapButton,
   mdiLightbulbOutline,
-  mdiLock,
-  mdiMinus,
   mdiNumeric,
-  mdiPlus,
-  mdiStop,
-  mdiThermostat,
   mdiToggleSwitchOutline,
   mdiWaterPercent,
 } from "@mdi/js";
@@ -26,8 +18,15 @@ import { SbElement, errorMessage, fireEvent, safeElement } from "../base";
 import { entityName, formatState, type DeviceEntity } from "../devices";
 import { sharedStyles } from "../styles";
 import type { SwitchbotDevice } from "../types";
+import { climateRow } from "./climate/climate-row";
+import { coverRow } from "./cover/cover-row";
+import { lockRow } from "./lock/lock-row";
+import type { RowControl } from "./row-control";
 import "./sb-icon";
 import "./sb-switch";
+
+/** Domains with a control of their own, kept with their device family. */
+const FAMILY_ROWS: Record<string, RowControl> = { cover: coverRow, climate: climateRow, lock: lockRow };
 
 const DOMAIN_ICONS: Record<string, string> = {
   switch: mdiToggleSwitchOutline,
@@ -35,14 +34,11 @@ const DOMAIN_ICONS: Record<string, string> = {
   number: mdiNumeric,
   time: mdiClockOutline,
   button: mdiGestureTapButton,
-  lock: mdiLock,
   binary_sensor: mdiCheckboxMarkedCircleOutline,
   event: mdiBell,
-  cover: mdiCurtains,
   light: mdiLightbulbOutline,
   fan: mdiFan,
   humidifier: mdiWaterPercent,
-  climate: mdiThermostat,
 };
 
 /** One entity as a row with the control HA would show for it. */
@@ -75,7 +71,7 @@ export class SbEntityRow extends SbElement {
     const unavailable = !st || st.state === "unavailable";
     const icon = customElements.get("ha-state-icon") && st
       ? html`<ha-state-icon .hass=${this.hass} .stateObj=${st}></ha-state-icon>`
-      : html`<sb-icon .path=${DOMAIN_ICONS[e.domain] ?? mdiEye}></sb-icon>`;
+      : html`<sb-icon .path=${FAMILY_ROWS[e.domain]?.icon ?? DOMAIN_ICONS[e.domain] ?? mdiEye}></sb-icon>`;
     return html`<div class="item">
         <span class="leading">${icon}</span>
         <button class="text name" @click=${this._moreInfo}>
@@ -90,6 +86,10 @@ export class SbEntityRow extends SbElement {
     const e = this.entity;
     const st = e.state!;
     const a = st.attributes;
+    const family = FAMILY_ROWS[e.domain];
+    if (family) {
+      return family.render({ hass: this.hass, st, busy: this._busy, t: this.t, call: (d, sv, data) => this._call(d, sv, data) });
+    }
     switch (e.domain) {
       case "switch":
       case "light":
@@ -99,44 +99,6 @@ export class SbEntityRow extends SbElement {
           <sb-switch .checked=${st.state === "on"} ?disabled=${this._busy} .label=${entityName(this.device, e)}
             @change=${(ev: CustomEvent<{ checked: boolean }>) => this._call(e.domain, ev.detail.checked ? "turn_on" : "turn_off")}
           ></sb-switch>`;
-      case "cover": {
-        const pos = a.current_position;
-        const tilt = a.current_tilt_position;
-        const value = pos ?? tilt;
-        return html`<span class="secondary state">${formatState(this.hass, st)}${value !== undefined ? ` · ${value}%` : ""}</span>
-          <span class="cover-btns">
-            <button class="icon-btn" title=${this.t("controls.open")} aria-label=${this.t("controls.open")}
-              ?disabled=${this._busy || st.state === "opening"} @click=${() => this._call("cover", pos === undefined && tilt !== undefined ? "open_cover_tilt" : "open_cover")}>
-              <sb-icon .path=${mdiArrowUp}></sb-icon></button>
-            <button class="icon-btn" title=${this.t("controls.stop")} aria-label=${this.t("controls.stop")}
-              ?disabled=${this._busy} @click=${() => this._call("cover", pos === undefined && tilt !== undefined ? "stop_cover_tilt" : "stop_cover")}>
-              <sb-icon .path=${mdiStop}></sb-icon></button>
-            <button class="icon-btn" title=${this.t("controls.close")} aria-label=${this.t("controls.close")}
-              ?disabled=${this._busy || st.state === "closing"} @click=${() => this._call("cover", pos === undefined && tilt !== undefined ? "close_cover_tilt" : "close_cover")}>
-              <sb-icon .path=${mdiArrowDown}></sb-icon></button>
-          </span>`;
-      }
-      case "climate": {
-        const target = a.temperature as number | undefined;
-        const step = Number(a.target_temp_step ?? 0.5);
-        const set = (delta: number) => {
-          const v = Math.min(Number(a.max_temp ?? 35), Math.max(Number(a.min_temp ?? 4), (target ?? 0) + delta));
-          this._call("climate", "set_temperature", { temperature: v });
-        };
-        const unit = (this.hass as { config?: { unit_system?: { temperature?: string } } }).config?.unit_system?.temperature ?? "°C";
-        return html`<span class="secondary state">${formatState(this.hass, st)}${
-          a.current_temperature !== undefined ? ` · ${a.current_temperature} ${unit}` : ""
-        }</span>
-          ${target !== undefined && target !== null
-            ? html`<span class="cover-btns">
-                <button class="icon-btn" title="−" aria-label="−" ?disabled=${this._busy} @click=${() => set(-step)}>
-                  <sb-icon .path=${mdiMinus}></sb-icon></button>
-                <span class="temp">${target} ${unit}</span>
-                <button class="icon-btn" title="+" aria-label="+" ?disabled=${this._busy} @click=${() => set(step)}>
-                  <sb-icon .path=${mdiPlus}></sb-icon></button>
-              </span>`
-            : nothing}`;
-      }
       case "select":
         return html`<select ?disabled=${this._busy} aria-label=${entityName(this.device, e)}
           @change=${(ev: Event) => this._call("select", "select_option", { option: (ev.target as HTMLSelectElement).value })}>
@@ -176,13 +138,6 @@ export class SbEntityRow extends SbElement {
         return html`<button class="btn" ?disabled=${this._busy} @click=${() => this._call("button", "press")}>
           ${this.t("settings.press")}
         </button>`;
-      case "lock": {
-        const locked = st.state === "locked";
-        return html`<span class="secondary">${formatState(this.hass, st)}</span>
-          <button class="btn outlined" ?disabled=${this._busy} @click=${() => this._call("lock", locked ? "unlock" : "lock")}>
-            ${this.t(locked ? "common.unlock" : "common.lock")}
-          </button>`;
-      }
       default:
         return html`<span class="secondary state">${formatState(this.hass, st)}</span>`;
     }
