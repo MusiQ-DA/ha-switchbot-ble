@@ -70,9 +70,9 @@ const CHARGE: Record<string, Text> = {
   solar_idle: ["Solar panel, not charging", "Panel słoneczny, bez ładowania"],
 };
 const MODES: Record<string, Text> = {
-  performance: ["Performance", "Wydajny"], quietdrift: ["QuietDrift", "QuietDrift"], silent: ["Silent", "Cichy"], quiet: ["Quiet", "Cichy"],
+  standard: ["Standard", "Standardowy"], quietdrift: ["QuietDrift", "QuietDrift"], silent: ["Silent", "Cichy"], quiet: ["Quiet", "Cichy"],
 };
-const SPEED: Record<string, number> = { performance: 5, silent: 2.5, quiet: 2.5, quietdrift: 1 }; // % per 200 ms
+const SPEED: Record<string, number> = { standard: 5, silent: 2.5, quiet: 2.5, quietdrift: 1 }; // % per 200 ms
 
 /** Entities of every demo cover (what the catalog creates for the model). */
 function setupCoverDemo(demo: DemoApi): void {
@@ -105,8 +105,8 @@ function setupCoverDemo(demo: DemoApi): void {
       { device_class: "plug" }, "diagnostic");
     e(`button.${slug}_refresh_settings`, dev, ["Refresh settings", "Odśwież ustawienia"], "unknown", {}, "diagnostic");
     if (type === "curtain_3" || type === "curtain_track_4") {
-      e(`select.${slug}_motion_mode`, dev, ["Default motion mode", "Domyślny tryb ruchu"], "performance",
-        { options: ["performance", "quietdrift", "silent"] }, "config", MODES);
+      e(`select.${slug}_motion_mode`, dev, ["Default motion mode", "Domyślny tryb ruchu"], "standard",
+        { options: ["standard", "quietdrift", "silent"] }, "config", MODES);
       e(`switch.${slug}_touch_and_go`, dev, "Touch & Go", "on", {}, "config");
       e(`binary_sensor.${slug}_high_temperature`, dev, ["High temperature", "Wysoka temperatura"], "off", { device_class: "heat" }, "diagnostic");
       e(`binary_sensor.${slug}_low_temperature`, dev, ["Low temperature", "Niska temperatura"], "off", { device_class: "cold" }, "diagnostic");
@@ -126,7 +126,7 @@ function setupCoverDemo(demo: DemoApi): void {
       }
     }
     if (type === "roller_shade") {
-      e(`select.${slug}_motor_mode`, dev, ["Motor mode", "Tryb silnika"], "performance", { options: ["performance", "quietdrift"] }, "config", MODES);
+      e(`select.${slug}_motor_mode`, dev, ["Motor mode", "Tryb silnika"], "standard", { options: ["standard", "quietdrift"] }, "config", MODES);
       e(`binary_sensor.${slug}_stuck`, dev, ["Stuck", "Zablokowanie"], "off", PROBLEM);
       e(`sensor.${slug}_light_level`, dev, ["Light level", "Poziom światła"], "6", {});
       e(`sensor.${slug}_roll_direction`, dev, ["Rolling direction", "Kierunek zwijania"], "standard", ENUM(["standard", "reverse"]), "diagnostic",
@@ -137,7 +137,7 @@ function setupCoverDemo(demo: DemoApi): void {
       e(`button.${slug}_toggle`, dev, ["Toggle (open / stop / close)", "Przełącz (otwórz / stop / zamknij)"], "unknown");
     }
     if (blind) {
-      e(`select.${slug}_motor_mode`, dev, ["Motor mode", "Tryb silnika"], "performance", { options: ["performance", "quiet"] }, "config", MODES);
+      e(`select.${slug}_motor_mode`, dev, ["Motor mode", "Tryb silnika"], "standard", { options: ["standard", "quiet"] }, "config", MODES);
       e(`binary_sensor.${slug}_stuck`, dev, ["Stuck", "Zablokowanie"], "off", PROBLEM);
       e(`sensor.${slug}_slat_direction`, dev, ["Slat direction", "Układ lameli"], String(extra.slat_direction),
         ENUM(["horizontal", "vertical"]), "diagnostic", { horizontal: ["Horizontal slats", "Lamele poziome"], vertical: ["Vertical slats", "Lamele pionowe"] });
@@ -214,7 +214,7 @@ function move(s: Sim, target: number, speed: number, done?: () => void) {
 }
 
 function modeSpeed(s: Sim, speed?: string) {
-  const mode = speed && speed !== "default" ? speed : api.getEntity(`select.${s.slug}_motion_mode`)?.state ?? api.getEntity(`select.${s.slug}_motor_mode`)?.state ?? "performance";
+  const mode = speed && speed !== "default" ? speed : api.getEntity(`select.${s.slug}_motion_mode`)?.state ?? api.getEntity(`select.${s.slug}_motor_mode`)?.state ?? "standard";
   return SPEED[mode] ?? 5;
 }
 

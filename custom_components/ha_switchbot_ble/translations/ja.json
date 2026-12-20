@@ -160,7 +160,7 @@
                 "state_attributes": {
                     "speed": {
                         "state": {
-                            "performance": "\u30d1\u30d5\u30a9\u30fc\u30de\u30f3\u30b9",
+                            "standard": "\u30d1\u30d5\u30a9\u30fc\u30de\u30f3\u30b9",
                             "quiet": "\u9759\u97f3\u30e2\u30fc\u30c9"
                         }
                     }

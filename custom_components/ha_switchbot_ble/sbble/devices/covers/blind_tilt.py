@@ -14,7 +14,7 @@ only with more than 10 bytes). The app reads no light level here.
 * ``570f4501 0001``        stop (reply [1] = position)
 * ``570f4601 00``          motion: [1] 0 stopped, 1 moving, 2 stuck; [6] tilt
 * ``570f4604 02``          charge info: [1] battery, [2] firmware, [3] charge status
-* ``570f4604 0300``        motor mode: [1] bit 0 (0 performance, 1 quiet)
+* ``570f4604 0300``        motor mode: [1] bit 0 (0 standard, 1 quiet)
 * ``570f4504 0101 <m>``    set the motor mode
 * ``5702``                 [1] battery, [2] firmware, [5] bit 3 solar panel, bit 2 calibrated
 
@@ -45,7 +45,7 @@ MOTION = "570f460100"
 CHARGE_INFO = "570f460402"
 MOTOR_MODE = "570f46040300"
 SET_MOTOR_MODE = "570f45040101"
-MOTOR_MODES = {0: "performance", 1: "quiet"}
+MOTOR_MODES = {0: "standard", 1: "quiet"}
 MODE_VALUES = {name: value for value, name in MOTOR_MODES.items()}
 MOVE_STATES = {0: "stopped", 1: "moving", 2: "stuck"}
 

@@ -18,7 +18,7 @@ Advertisement (manufacturer data, the app parses it from 11 bytes on):
   bits 1-3 charge status, [5] bits 0-1 motion, bits 3-6 stop reason,
   [6] bit 7 calibrated, bits 0-6 position
 
-Motor mode 0 performance, 1 QuietDrift (100 cm/min): not stored on the
+Motor mode 0 Standard, 1 QuietDrift (100 cm/min): not stored on the
 device, it is part of every move (the app's switch lives on its page only).
 
 Calibration (docs/roller-shade.md section 4): ``570f470501`` start +
@@ -41,7 +41,7 @@ from .cover_base import CLOSING, OPENING, SOLAR, STOPPED, CoverBase, charge_fiel
 
 SHADE = "570f4701"
 STATE = "570f48041100"
-MOTOR_MODES = {0: "performance", 1: "quietdrift"}
+MOTOR_MODES = {0: "standard", 1: "quietdrift"}
 MODE_VALUES = {name: value for value, name in MOTOR_MODES.items()}
 MOTION = {0: STOPPED, 1: OPENING, 2: CLOSING}
 STOP_REASONS = {
@@ -150,7 +150,7 @@ class RollerShade(CoverBase):
             return self.default_mode
         value = MODE_VALUES.get(mode, mode) if isinstance(mode, str) else mode
         if value not in MOTOR_MODES:
-            raise ValueError(f"mode must be 0 (performance) or 1 (quietdrift), got {mode!r}")
+            raise ValueError(f"mode must be 0 (standard) or 1 (quietdrift), got {mode!r}")
         return value
 
     def set_default_mode(self, mode: int | str) -> None:
@@ -158,7 +158,7 @@ class RollerShade(CoverBase):
         self.merge({"motor_mode": MOTOR_MODES[self.default_mode]})
 
     async def set_position(self, position: int, mode: int | str | None = None) -> None:
-        """0-100 (Home Assistant scale), motor mode 0 performance / 1 QuietDrift."""
+        """0-100 (Home Assistant scale), motor mode 0 Standard / 1 QuietDrift."""
         frame = f"{SHADE}0501{self._mode(mode):02x}{self._adjust(position):02x}"
         await self._move(frame, position)
 

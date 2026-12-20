@@ -771,8 +771,8 @@
    "entity_registry_enabled_default": true,
    "key": "motor_mode",
    "options": [
-    "performance",
-    "quiet"
+    "quiet",
+    "standard"
    ],
    "platform": "select",
    "translation_key": "motor_mode",
@@ -1810,9 +1810,9 @@
    "entity_registry_enabled_default": true,
    "key": "motion_mode",
    "options": [
-    "performance",
     "quietdrift",
-    "silent"
+    "silent",
+    "standard"
    ],
    "platform": "select",
    "translation_key": "motion_mode",
@@ -1986,9 +1986,9 @@
    "entity_registry_enabled_default": true,
    "key": "motion_mode",
    "options": [
-    "performance",
     "quietdrift",
-    "silent"
+    "silent",
+    "standard"
    ],
    "platform": "select",
    "translation_key": "motion_mode",
@@ -9596,8 +9596,8 @@
    "entity_registry_enabled_default": true,
    "key": "motor_mode",
    "options": [
-    "performance",
-    "quietdrift"
+    "quietdrift",
+    "standard"
    ],
    "platform": "select",
    "translation_key": "motor_mode",

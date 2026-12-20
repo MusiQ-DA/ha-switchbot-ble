@@ -40,7 +40,7 @@ _LOGGER = logging.getLogger(__name__)
 
 ROLE = 1  # this robot only
 DEFAULT_MODE = 0xFF
-MOTION_MODES = {0: "performance", 1: "quietdrift", 2: "silent"}  # QuietDrift = 27 cm/min
+MOTION_MODES = {0: "standard", 1: "quietdrift", 2: "silent"}  # QuietDrift = 27 cm/min
 MODE_VALUES = {name: value for value, name in MOTION_MODES.items()}
 MODES_FROM_FIRMWARE = 10  # modes need firmware > 10 (as in the app)
 
@@ -208,7 +208,7 @@ class Curtain3Base(CurtainBase):
     # --- settings ------------------------------------------------------------------------------
 
     async def set_motion_mode(self, mode: str) -> None:
-        """Default motion mode (performance / quietdrift / silent)."""
+        """Default motion mode (standard / quietdrift / silent)."""
         if mode not in MODE_VALUES:
             raise ValueError(f"motion mode must be one of {list(MODE_VALUES)}, got {mode!r}")
         await self.command(f"{SET_MODE}{ROLE:02x}{MODE_VALUES[mode]:02x}", "setting the motion mode")

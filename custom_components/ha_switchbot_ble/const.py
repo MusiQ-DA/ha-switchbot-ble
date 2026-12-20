@@ -24,17 +24,20 @@ DEFAULT_LOCK_NIGHTLATCH = False
 # use its stored mode (frame byte FF); QuietDrift moves at 27 cm/min. Roller
 # Shade: the mode is sent with every move (QuietDrift 100 cm/min).
 CURTAIN_SPEED_DEFAULT = "default"
-CURTAIN_SPEEDS = (CURTAIN_SPEED_DEFAULT, "performance", "quietdrift", "silent")
+CURTAIN_SPEEDS = (CURTAIN_SPEED_DEFAULT, "standard", "quietdrift", "silent")
 DEFAULT_CURTAIN_SPEED = CURTAIN_SPEED_DEFAULT
-# the option used to be the frame byte (0-255); 1 was QuietDrift, not "silent"
-LEGACY_CURTAIN_SPEEDS = {0: "performance", 1: "quietdrift", 2: "silent"}
-ROLLER_SHADE_SPEEDS = ("performance", "quietdrift")
+# the option used to be the frame byte (0-255); 1 was QuietDrift, not "silent".
+# Mode 0 was called "performance" until 1.1.4; the app calls it Standard.
+LEGACY_CURTAIN_SPEEDS = {0: "standard", 1: "quietdrift", 2: "silent", "performance": "standard"}
+ROLLER_SHADE_SPEEDS = ("standard", "quietdrift")
 
 
 def curtain_speed_option(value: object) -> str:
     """The stored curtain speed option as a speed name (older entries kept a number)."""
     if isinstance(value, str) and value in CURTAIN_SPEEDS:
         return value
+    if value in LEGACY_CURTAIN_SPEEDS:
+        return LEGACY_CURTAIN_SPEEDS[value]  # type: ignore[index]
     try:
         return LEGACY_CURTAIN_SPEEDS.get(int(value), CURTAIN_SPEED_DEFAULT)  # type: ignore[call-overload]
     except (TypeError, ValueError):

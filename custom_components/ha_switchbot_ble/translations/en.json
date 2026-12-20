@@ -392,7 +392,7 @@
                         "state": {
                             "silent": "Silent",
                             "default": "Device default",
-                            "performance": "Performance",
+                            "standard": "Standard",
                             "quietdrift": "QuietDrift"
                         }
                     }
@@ -402,7 +402,7 @@
                 "state_attributes": {
                     "speed": {
                         "state": {
-                            "performance": "Performance",
+                            "standard": "Standard",
                             "quietdrift": "QuietDrift"
                         }
                     }
@@ -894,7 +894,7 @@
             "motion_mode": {
                 "name": "Default motion mode",
                 "state": {
-                    "performance": "Performance",
+                    "standard": "Standard",
                     "quietdrift": "QuietDrift",
                     "silent": "Silent"
                 }
@@ -902,7 +902,7 @@
             "motor_mode": {
                 "name": "Motor mode",
                 "state": {
-                    "performance": "Performance",
+                    "standard": "Standard",
                     "quiet": "Quiet",
                     "quietdrift": "QuietDrift"
                 }
@@ -1611,7 +1611,7 @@
         "curtain_speed": {
             "options": {
                 "default": "Device default",
-                "performance": "Performance",
+                "standard": "Standard",
                 "quietdrift": "QuietDrift",
                 "silent": "Silent"
             }

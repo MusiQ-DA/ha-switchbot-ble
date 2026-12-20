@@ -383,7 +383,7 @@
                         "state": {
                             "silent": "Cicha",
                             "default": "Domy\u015blna urz\u0105dzenia",
-                            "performance": "Wydajna",
+                            "standard": "Standardowa",
                             "quietdrift": "QuietDrift"
                         }
                     }
@@ -393,7 +393,7 @@
                 "state_attributes": {
                     "speed": {
                         "state": {
-                            "performance": "Wydajna",
+                            "standard": "Standardowa",
                             "quietdrift": "QuietDrift"
                         }
                     }
@@ -878,7 +878,7 @@
             "motion_mode": {
                 "name": "Domy\u015blny tryb ruchu",
                 "state": {
-                    "performance": "Wydajny",
+                    "standard": "Standardowy",
                     "quietdrift": "QuietDrift",
                     "silent": "Cichy"
                 }
@@ -886,7 +886,7 @@
             "motor_mode": {
                 "name": "Tryb silnika",
                 "state": {
-                    "performance": "Wydajny",
+                    "standard": "Standardowy",
                     "quiet": "Cichy",
                     "quietdrift": "QuietDrift"
                 }
@@ -1596,7 +1596,7 @@
         "curtain_speed": {
             "options": {
                 "default": "Domy\u015blna urz\u0105dzenia",
-                "performance": "Wydajna",
+                "standard": "Standardowa",
                 "quietdrift": "QuietDrift",
                 "silent": "Cicha"
             }

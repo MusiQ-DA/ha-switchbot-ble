@@ -1502,7 +1502,7 @@ def test_curtain_track_4_home_info_and_battery() -> None:
     assert data["solar_panel"] is True and data["calibration"] is True
     assert data["touch_and_go"] is True and data["position"] == 70
     assert data["motion_mode"] == "silent"
-    run(dev.set_position(70, "performance"))  # always has motion modes
+    run(dev.set_position(70, "standard"))  # always has motion modes
     assert sent(dev) == ["570f460403", "570f45010401001e"]
 
 

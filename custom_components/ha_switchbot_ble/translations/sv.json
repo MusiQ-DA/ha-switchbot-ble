@@ -160,7 +160,7 @@
                 "state_attributes": {
                     "speed": {
                         "state": {
-                            "performance": "Prestanda",
+                            "standard": "Prestanda",
                             "quiet": "Tyst"
                         }
                     }

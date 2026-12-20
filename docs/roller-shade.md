@@ -23,7 +23,7 @@ All writes from the app are **not encrypted**.
 
 Position convention (app): **0 = fully open (rolled up), 100 = fully closed (rolled down)**. For display only, the UI snaps values < 3 to 0 and > 97 to 100. Group members count as "equal" when both are ≤ 2, both are ≥ 98, or both are in between.
 
-Motor mode: `0` performance, `1` quiet ("QuietDrift", a steady 100 cm/min).
+Motor mode: `0` Standard, `1` quiet ("QuietDrift", a steady 100 cm/min).
 
 Control source byte: `1` app, `5` NFC, `3` the default for fabric cutting.
 
@@ -97,7 +97,7 @@ The app's command tables list these as `570F480005`-`570F480008` ("report …").
 
 | Command | Cmd | Meaning |
 |---|---|---|
-| move (whole chain, default) | `570F4701 05 {src} {mode} {pos}` | Move to `pos` 0-100 (0 open, 100 closed), `mode` 0 performance / 1 quiet, `src` 1 app / 5 NFC. "Device chain unified action"; it also works for a single shade. Open = pos 0, close = pos 100 (NFC on / off; home-card shortcuts `[0, 100]`) |
+| move (whole chain, default) | `570F4701 05 {src} {mode} {pos}` | Move to `pos` 0-100 (0 open, 100 closed), `mode` 0 Standard / 1 quiet, `src` 1 app / 5 NFC. "Device chain unified action"; it also works for a single shade. Open = pos 0, close = pos 100 (NFC on / off; home-card shortcuts `[0, 100]`) |
 | move (one member) | `570F4701 04 {src} 01 {mode<<7 \| pos}` | Used when one member of a group is selected, addressed by connecting to that member's MAC. The `01` is probably a member count **(?)** |
 | stop | `570F47010A01` | "Device chain unified stop" |
 | toggle | `570F470106 {src} 01` | Open-stop-close-stop cycle (NFC toggle, `src` 5) |
@@ -193,7 +193,7 @@ The stored open and closed positions are kept; only the zero reference is re-lea
 
 **Rolling direction**: chosen only in the calibration wizard; read back as single-device read `[4]` bit 0. There is no other direction setting in the app.
 
-**Motor mode (performance / QuietDrift)**: not a device setting. It is the `mode` field of every move, timer and delay; the control page has a session-only switch, the timer / delay editors a per-entry picker.
+**Motor mode (Standard / QuietDrift)**: not a device setting. It is the `mode` field of every move, timer and delay; the control page has a session-only switch, the timer / delay editors a per-entry picker.
 
 **Solar panel**: no setting. A panel is shown as present when the charge status is 2, 4 or 5; otherwise the light-sensing page shows "Solar Panel not detected". The light sensor and the panel share the same hardware view in the UI.
 
@@ -202,7 +202,7 @@ The stored open and closed positions are kept; only the zero reference is re-lea
 - **Read timer i:** `5708 {i}6` (one byte `i<<4 | 6`). Reply: `[1]` bit 1 enabled, bit 0 mode; `[2]` bit 7 repeat type, bits 0-6 days (bit 0 Sunday); `[3]` hour; `[4]` minute; `[9]` target position.
 - **Write timer i:** `5709 {i}6 {b3} {b4} {HH} {MM} 010513 {mode} {pos}`, with `b3 = enabled<<1 | mode` and `b4 = repeatType<<7 | days`.
   - `repeatType` 1 = once.
-  - New-timer defaults: enabled, performance mode, every day, the current time, position 50.
+  - New-timer defaults: enabled, Standard mode, every day, the current time, position 50.
 - **Reset count:** `57090200`. Sent first when the new list is shorter than the old one, or alone to delete all timers.
 - **Time sync:** the control page and the light-automation editor send the time sync before saving.
 

@@ -160,7 +160,7 @@
                 "state_attributes": {
                     "speed": {
                         "state": {
-                            "performance": "Hochleistung",
+                            "standard": "Hochleistung",
                             "quiet": "Leise"
                         }
                     }

@@ -160,7 +160,7 @@
                 "state_attributes": {
                     "speed": {
                         "state": {
-                            "performance": "Rendimiento",
+                            "standard": "Rendimiento",
                             "quiet": "Silencioso"
                         }
                     }

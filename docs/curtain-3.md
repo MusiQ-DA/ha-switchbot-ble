@@ -62,7 +62,7 @@ All frames are plain (no encryption). "role" = which robot of a pair: `1` master
 | Frame | Meaning | Used by |
 |---|---|---|
 | `570F4501 04 {role} FF {pos}` (+ `FF {pos}` when role = 3) | Move to position with the device's default motion mode. What the app's main control page sends. | control page |
-| `570F4501 04 {role} {mode} {pos}` (+ `{mode} {pos}` for role 3) | Move with an explicit motion mode (0 performance, 1 QuietDrift, 2 Silent). The home page's one-shot "quiet" button sends mode 1 (or 0 when the default is already QuietDrift). | control page |
+| `570F4501 04 {role} {mode} {pos}` (+ `{mode} {pos}` for role 3) | Move with an explicit motion mode (0 Standard, 1 QuietDrift, 2 Silent). The home page's one-shot "quiet" button sends mode 1 (or 0 when the default is already QuietDrift). | control page |
 | `570F4501 00 {role}` | Stop ("force stop"); role 1 single, 3 group. | control page, scenes |
 | `570F4501 01 {index} {pos}` [`{pos2}`] | Move to percent (older frame; index 1 single / 3 group). | scenes, widgets, NFC |
 | `570F4501 05 {mode} {pos}` | "Device-chain unified move" with mode. | Bot / Button curtain action |
@@ -72,7 +72,7 @@ All frames are plain (no encryption). "role" = which robot of a pair: `1` master
 | `5701 00` | Identify: shake the robot. | identify |
 | `5701 00 {s}` | Flash the LED for `s` seconds **(?)** (used by the Curtain 4 identify page). | identify |
 
-Motion mode values: **0 = performance ("fast")**, **1 = QuietDrift** (27 cm/min), **2 = Silent**, `0xFF` = use the stored default. The UI lists them as [Performance, Silent, QuietDrift] and swaps 1/2 when sending. The modes need firmware > 10 (both robots in a pair).
+Motion mode values: **0 = Standard ("fast")**, **1 = QuietDrift** (27 cm/min), **2 = Silent**, `0xFF` = use the stored default. The app lists them as [Standard, Silent, QuietDrift] and swaps 1/2 when sending. The modes need firmware > 10 (both robots in a pair).
 
 The app syncs the clock before it reads timers or opens the home page: `57000501 {UTC seconds, 8 bytes BE}` (only when the device was seen in a scan).
 
@@ -173,7 +173,7 @@ Advertisement service byte 1 bit 6, `5702` byte 5 bit 2 and `570F460403` byte 4 
 
 | Setting | Frame | Notes |
 |---|---|---|
-| Default motion mode | `570F450401 {1 or 3} {mode}` (+ `{mode}` for 3) | mode 0 performance, 1 QuietDrift, 2 Silent; firmware > 10. The pair-link check sends `570F45040103 0000`. |
+| Default motion mode | `570F450401 {1 or 3} {mode}` (+ `{mode}` for 3) | mode 0 Standard, 1 QuietDrift, 2 Silent; firmware > 10. The pair-link check sends `570F45040103 0000`. |
 | Touch & Go (pull to move ≥ 5 cm) | `570F450403 {1 or 3} {on} {on}` | read back from `570F460403` byte 4 bit 2 |
 | LED / sound | `570F450404 {idx} {on} {on}` / `570F450405 …` | the app has no page for them **(?)** |
 | Open direction / inverse | `570F450406` / `570F450402` | only inside the calibration wizard (sections 4.A/4.C) |
@@ -234,7 +234,7 @@ Ungroup: `570F45020100`. Remove one device: `570F45020104 {MAC}`.
 
 As of 2026-11-25 (tested on mocks only):
 
-Single move frame `570F4501 04 01 {mode|FF} {pos}` and stop `570F4501 0001` (role 1 only); motion modes 0 performance / 1 QuietDrift / 2 Silent / FF default, gated at firmware > 10; advertisement as in section 1 (service bytes 1-5, mfr[7] alarms, mfr[11] ear type and kit); home info `570F460403` as the state read, `570F4601` polled every 1 s after a move (max 5 min); clock sync `57000501` once per connection; settings entities (default motion mode, Touch & Go, charge state / solar panel, alarms, mount type) on the 6 h refresh; calibration steps of 4.A-4.D in the library and the panel backend (`panel/covers.py`), the wizard in the panel tab "Calibration" (also in demo mode).
+Single move frame `570F4501 04 01 {mode|FF} {pos}` and stop `570F4501 0001` (role 1 only); motion modes 0 Standard / 1 QuietDrift / 2 Silent / FF default, gated at firmware > 10; advertisement as in section 1 (service bytes 1-5, mfr[7] alarms, mfr[11] ear type and kit); home info `570F460403` as the state read, `570F4601` polled every 1 s after a move (max 5 min); clock sync `57000501` once per connection; settings entities (default motion mode, Touch & Go, charge state / solar panel, alarms, mount type) on the 6 h refresh; calibration steps of 4.A-4.D in the library and the panel backend (`panel/covers.py`), the wizard in the panel tab "Calibration" (also in demo mode).
 
 ## 11. Not implemented
 

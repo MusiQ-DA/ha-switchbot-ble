@@ -140,7 +140,7 @@ class SwitchBotCurtainEntity(_MovingCover):
 
 
 class SwitchBotRollerShadeEntity(_MovingCover):
-    """Roller Shade: QuietDrift (100 cm/min) or performance with every move."""
+    """Roller Shade: QuietDrift (100 cm/min) or Standard with every move."""
 
     _device: RollerShade
     _attr_device_class = CoverDeviceClass.SHADE
