@@ -1585,6 +1585,21 @@
    "unique_id": "aabbccddeeff-humidity"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -1605,6 +1620,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ],
  "contact": [
@@ -3437,6 +3467,33 @@
  ],
  "humidifier": [
   {
+   "class": "DescribedBinarySensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "child_lock",
+   "platform": "binary_sensor",
+   "translation_key": "child_lock",
+   "unique_id": "aabbccddeeff-child_lock"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": true,
+   "key": "tank_empty",
+   "platform": "binary_sensor",
+   "translation_key": "tank_empty",
+   "unique_id": "aabbccddeeff-tank_empty"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "SwitchBotHumidifier",
    "device_class": "humidifier",
    "entity_registry_enabled_default": true,
@@ -3445,29 +3502,31 @@
    "unique_id": "aabbccddeeff"
   },
   {
-   "class": "RssiSensor",
-   "device_class": "signal_strength",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "rssi",
-   "native_unit_of_measurement": "dBm",
-   "platform": "sensor",
-   "state_class": "measurement",
-   "translation_key": "bluetooth_signal",
-   "unique_id": "aabbccddeeff-rssi"
-  }
- ],
- "indoor_outdoor_thermo_hygrometer": [
-  {
-   "class": "DescribedSensor",
-   "device_class": "battery",
-   "entity_category": "diagnostic",
+   "class": "DescribedNumber",
+   "device_class": "humidity",
+   "entity_category": "config",
    "entity_registry_enabled_default": true,
-   "key": "battery",
+   "key": "auto_target",
+   "native_max_value": 100,
+   "native_min_value": 40,
+   "native_step": 1,
    "native_unit_of_measurement": "%",
-   "platform": "sensor",
-   "state_class": "measurement",
-   "unique_id": "aabbccddeeff-battery"
+   "platform": "number",
+   "translation_key": "auto_target",
+   "unique_id": "aabbccddeeff-auto_target"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1439,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
   },
   {
    "class": "DescribedSensor",
@@ -3494,12 +3553,114 @@
   {
    "class": "DescribedSensor",
    "device_class": "temperature",
+   "entity_registry_enabled_default": false,
+   "key": "temperature",
+   "native_unit_of_measurement": "\u00b0C",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "light",
+   "platform": "switch",
+   "translation_key": "light",
+   "unique_id": "aabbccddeeff-light"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "sound",
+   "platform": "switch",
+   "translation_key": "sound_enabled",
+   "unique_id": "aabbccddeeff-sound"
+  }
+ ],
+ "indoor_outdoor_thermo_hygrometer": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "battery_low",
+   "platform": "binary_sensor",
+   "unique_id": "aabbccddeeff-battery_low"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "battery",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "battery",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-battery"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "humidity",
+   "entity_registry_enabled_default": true,
+   "key": "humidity",
+   "native_unit_of_measurement": "%",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-humidity"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
+  },
+  {
+   "class": "RssiSensor",
+   "device_class": "signal_strength",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rssi",
+   "native_unit_of_measurement": "dBm",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "bluetooth_signal",
+   "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "temperature",
    "entity_registry_enabled_default": true,
    "key": "temperature",
    "native_unit_of_measurement": "\u00b0C",
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ],
  "keypad": [
@@ -7829,6 +7990,21 @@
    "unique_id": "aabbccddeeff-humidity"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -7849,6 +8025,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ],
  "meter_plus": [
@@ -7874,6 +8065,21 @@
    "unique_id": "aabbccddeeff-humidity"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -7894,6 +8100,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ],
  "meter_pro": [
@@ -7928,6 +8149,21 @@
    "unique_id": "aabbccddeeff-humidity"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -7948,9 +8184,33 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ],
  "meter_pro_co2": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_registry_enabled_default": true,
+   "key": "co2_alarm",
+   "platform": "binary_sensor",
+   "translation_key": "co2_alarm",
+   "unique_id": "aabbccddeeff-co2_alarm"
+  },
   {
    "class": "DescribedButton",
    "entity_category": "diagnostic",
@@ -8019,6 +8279,15 @@
   },
   {
    "class": "DescribedSensor",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "co2_level",
+   "platform": "sensor",
+   "translation_key": "co2_level",
+   "unique_id": "aabbccddeeff-co2_level"
+  },
+  {
+   "class": "DescribedSensor",
    "device_class": "humidity",
    "entity_registry_enabled_default": true,
    "key": "humidity",
@@ -8026,6 +8295,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-humidity"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
   },
   {
    "class": "RssiSensor",
@@ -8048,6 +8332,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ],
  "motion": [
@@ -11272,6 +11571,21 @@
    "unique_id": "aabbccddeeff-humidity"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "humidity_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "humidity_alert",
+   "unique_id": "aabbccddeeff-humidity_alert"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -11292,6 +11606,21 @@
    "platform": "sensor",
    "state_class": "measurement",
    "unique_id": "aabbccddeeff-temperature"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "enum",
+   "entity_registry_enabled_default": true,
+   "key": "temperature_alert",
+   "options": [
+    "high",
+    "low",
+    "none",
+    "other"
+   ],
+   "platform": "sensor",
+   "translation_key": "temperature_alert",
+   "unique_id": "aabbccddeeff-temperature_alert"
   }
  ]
 }

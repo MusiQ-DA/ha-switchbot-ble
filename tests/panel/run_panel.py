@@ -1265,6 +1265,15 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             sets = [m for m in await ws(p, "ha_switchbot_ble/sensors/device_calibration") if m["action"] == "set"]
             check(sets and sets[-1].get("temperature") == 0.4, f"saved correction 0.4 to the sensor ({sets})", failures)
             await shot(p, "03_sensor_devcal_saved")
+            # an offset set in Home Assistant before stays editable until it is reset
+            hrow = p.locator('#p .corr-row[data-key="humidity"]')
+            check(await hrow.locator(".tag").count() == 0
+                  and await hrow.locator('[data-f="offset"]').input_value() == "1.0",
+                  "the earlier HA offset is shown", failures)
+            await hrow.locator('[data-act="reset"]').click()
+            await hrow.locator(".tag").wait_for()
+            offs = await ws(p, "ha_switchbot_ble/sensors/set_offset")
+            check(offs and offs[-1]["offset"] == 0, f"HA offset reset ({offs})", failures)
             await back(p)
             # sensor with an offset in Home Assistant
             await open_device(p, "e2")

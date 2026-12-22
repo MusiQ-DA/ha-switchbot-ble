@@ -59,7 +59,8 @@
                 "menu_options": {
                     "encrypted_auth": "Zaloguj e-mailem i has\u0142em",
                     "encrypted_key": "Wpisz klucz szyfrowania r\u0119cznie",
-                    "encrypted_oauth": "Zaloguj przez SwitchBot (OAuth, zalecane)"
+                    "encrypted_oauth": "Zaloguj przez SwitchBot (OAuth, zalecane)",
+                    "encrypted_skip": "Kontynuuj bez klucza (tylko odczyty)"
                 }
             },
             "encrypted_key": {
@@ -320,6 +321,15 @@
             },
             "overload": {
                 "name": "Przeci\u0105\u017cenie"
+            },
+            "tank_empty": {
+                "name": "Pusty zbiornik wody"
+            },
+            "co2_alarm": {
+                "name": "Alarm CO2"
+            },
+            "child_lock": {
+                "name": "Blokada przed dzie\u0107mi"
             }
         },
         "button": {
@@ -411,6 +421,14 @@
                         "state": {
                             "press": "Naci\u015bni\u0119cie"
                         }
+                    },
+                    "press_type": {
+                        "name": "Rodzaj naci\u015bni\u0119cia",
+                        "state": {
+                            "single": "Pojedyncze",
+                            "double": "Podw\u00f3jne",
+                            "long": "D\u0142ugie"
+                        }
                     }
                 }
             },
@@ -420,6 +438,14 @@
                     "event_type": {
                         "state": {
                             "press": "Naci\u015bni\u0119cie"
+                        }
+                    },
+                    "press_type": {
+                        "name": "Rodzaj naci\u015bni\u0119cia",
+                        "state": {
+                            "single": "Pojedyncze",
+                            "double": "Podw\u00f3jne",
+                            "long": "D\u0142ugie"
                         }
                     }
                 }
@@ -764,6 +790,9 @@
             },
             "press_duration": {
                 "name": "D\u0142ugo\u015b\u0107 naci\u015bni\u0119cia przycisku"
+            },
+            "auto_target": {
+                "name": "Docelowa wilgotno\u015b\u0107 trybu auto"
             }
         },
         "select": {
@@ -1422,6 +1451,9 @@
             },
             "energy_generated": {
                 "name": "Energia oddana"
+            },
+            "co2_level": {
+                "name": "Poziom CO2 (0-3)"
             }
         },
         "switch": {
@@ -1554,6 +1586,9 @@
             },
             "obstacle_detection": {
                 "name": "Wykrywanie przeszk\u00f3d"
+            },
+            "light": {
+                "name": "\u015awiat\u0142o"
             }
         },
         "time": {
@@ -1593,7 +1628,7 @@
             "message": "Bot jest w trybie \u201eWci\u015bnij/zwolnij\u201d. Najpierw zmie\u0144 tryb na \u201eChwilowy\u201d."
         },
         "encryption_key_needed": {
-            "message": "Firmware tego huba szyfruje komendy. Usu\u0144 hub i dodaj go ponownie z kluczem szyfrowania z konta SwitchBot."
+            "message": "Firmware tego urz\u0105dzenia szyfruje komendy. Usu\u0144 urz\u0105dzenie i dodaj je ponownie z kluczem szyfrowania z konta SwitchBot."
         },
         "screen_source_in_app": {
             "message": "Odczyt innego miernika na ekranie ustawia si\u0119 w aplikacji SwitchBot."

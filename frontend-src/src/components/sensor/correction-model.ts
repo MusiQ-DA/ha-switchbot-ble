@@ -4,7 +4,8 @@
  * A row edits either the HA offset or, for sensors that store their own
  * compensation, the correction kept in the sensor. In the second mode the
  * advertised value already contains the stored correction, so the shown
- * "sensor" value is the uncorrected measurement (advertised - stored).
+ * "sensor" value is the uncorrected measurement (advertised - stored). An HA
+ * offset set earlier keeps its row until it is reset, so it never stays hidden.
  */
 
 import type { CorrectionKey, SensorPayload } from "../../types";
@@ -34,7 +35,7 @@ export interface RowModel {
 export function rowModel(s: SensorPayload, key: CorrectionKey, draft: string | undefined): RowModel {
   const v = s.values[key]!;
   const cfg = KEYS[key];
-  const onDevice = s.device_calibration && (key === "temperature" || key === "humidity");
+  const onDevice = s.device_calibration && !v.offset && (key === "temperature" || key === "humidity");
   const finish = (m: Omit<RowModel, "corrected">): RowModel => ({
     ...m,
     corrected:

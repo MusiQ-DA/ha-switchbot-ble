@@ -33,7 +33,6 @@ from ..sbble.devices.hubs.hub3 import (
     Hub3,
 )
 from ..sbble.devices.hubs.hub_base import (
-    ALERT_STATES,
     HUMIDITY_UNITS,
     STATUS_LIGHT_MODES,
     TEMPERATURE_UNITS,
@@ -42,6 +41,7 @@ from ..sbble.devices.hubs.hub_base import (
 )
 from ..sbble.devices.sensors.meter_pro_base import MAX_TIME_OFFSET, MeterProBase
 from ..sbble.devices.sensors.meter_pro_co2 import MeterProCO2
+from ..sbble.devices.sensors.thermo_hygrometer_base import ALERT_STATES
 from .base import (
     CONFIG,
     ModelSpec,
@@ -57,6 +57,19 @@ from .base import (
     setting_switch,
 )
 from .common import COMMON_SENSORS
+
+# --- alarms of the meters, hubs and the Climate Panel (from advertisements) ---------
+
+ALERTS = (
+    enum("temperature_alert", ALERT_STATES.values(), cat=None),
+    enum("humidity_alert", ALERT_STATES.values(), cat=None),
+)
+# a passive scan can lack the data they are in: created with the first value
+METER_ALERTS = dynamic(*ALERTS)
+CO2_ALERTS = dynamic(
+    problem("co2_alarm", cat=None),
+    diag("co2_level", on=False),  # 0-3, the scale is not known
+)
 
 # --- Meter Pro (CO2): clock --------------------------------------------------------
 
@@ -127,8 +140,7 @@ HUB_CLIMATE = (
     _unless_sensor_fault("temperature"),
     _unless_sensor_fault("humidity"),
     problem("climate_sensor_fault"),
-    enum("temperature_alert", ALERT_STATES.values(), cat=None),
-    enum("humidity_alert", ALERT_STATES.values(), cat=None),
+    *ALERTS,
 )
 
 # what every hub sets (HubCommands); calibration is in the panel, as for the meters
@@ -250,18 +262,20 @@ async def read_extra_settings(device, _first: bool) -> None:
 
 
 SPECS = (
-    ModelSpec("meter", M.METER, connectable=False, passive=True),
-    ModelSpec("meter_plus", M.METER_PLUS, connectable=False, passive=True),
+    # connected to only for the calibration in the panel (and the clock)
+    ModelSpec("meter", M.METER, METER_ALERTS, passive=True),
+    ModelSpec("meter_plus", M.METER_PLUS, METER_ALERTS, passive=True),
     ModelSpec("indoor_outdoor_thermo_hygrometer", M.INDOOR_OUTDOOR_THERMO_HYGROMETER,
-              connectable=False, passive=True),
-    ModelSpec("meter_pro", M.METER_PRO, (SYNC_CLOCK,), connectable=False, passive=True),
-    ModelSpec("meter_pro_co2", M.METER_PRO_CO2, (SYNC_CLOCK, *CO2_DISPLAY), passive=True,
+              (*METER_ALERTS, *dynamic(binary("battery_low", B.BATTERY, tk=None))), passive=True),
+    ModelSpec("meter_pro", M.METER_PRO, (SYNC_CLOCK, *METER_ALERTS), passive=True),
+    ModelSpec("meter_pro_co2", M.METER_PRO_CO2,
+              (SYNC_CLOCK, *METER_ALERTS, *CO2_ALERTS, *CO2_DISPLAY), passive=True,
               refresh=_read_display),
     ModelSpec("hub2", M.HUB2, HUB2, refresh=_read_hub),
     ModelSpec("hub3", M.HUB3, HUB3, passive=True, refresh=_read_hub),
     ModelSpec("hubmini_matter", M.HUBMINI_MATTER, SENSOR_HUB, passive=True, refresh=_read_hub),
-    ModelSpec("weather_station", M.WEATHER_STATION, connectable=False, passive=True),
-    ModelSpec("climate_panel", M.CLIMATE_PANEL, passive=True),
+    ModelSpec("weather_station", M.WEATHER_STATION, METER_ALERTS, connectable=False, passive=True),
+    ModelSpec("climate_panel", M.CLIMATE_PANEL, METER_ALERTS, passive=True),
     ModelSpec("smart_thermostat_radiator", M.SMART_THERMOSTAT_RADIATOR, TRV,
               refresh=read_extra_settings, refresh_delay=90),
 )

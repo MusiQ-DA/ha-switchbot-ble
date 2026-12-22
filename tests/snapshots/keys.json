@@ -180,13 +180,15 @@
  "climate_panel": [
   "battery",
   "humidity",
+  "humidity_alert",
   "isOn",
   "is_light",
   "motion_detected",
   "off_keystate",
   "on_keystate",
   "sequence_number",
-  "temperature"
+  "temperature",
+  "temperature_alert"
  ],
  "contact": [
   "battery",
@@ -378,13 +380,25 @@
   "temperature_unit"
  ],
  "humidifier": [
+  "auto_target",
+  "child_lock",
+  "humidity",
   "isOn",
-  "level"
+  "level",
+  "light",
+  "off_timer",
+  "sound",
+  "tank_empty",
+  "temperature"
  ],
  "indoor_outdoor_thermo_hygrometer": [
   "battery",
+  "battery_low",
+  "encrypted",
   "humidity",
-  "temperature"
+  "humidity_alert",
+  "temperature",
+  "temperature_alert"
  ],
  "keypad": [
   "backlight_mode",
@@ -810,26 +824,36 @@
  "meter": [
   "battery",
   "humidity",
-  "temperature"
+  "humidity_alert",
+  "temperature",
+  "temperature_alert"
  ],
  "meter_plus": [
   "battery",
   "humidity",
-  "temperature"
+  "humidity_alert",
+  "temperature",
+  "temperature_alert"
  ],
  "meter_pro": [
   "battery",
   "humidity",
+  "humidity_alert",
   "sync_datetime",
-  "temperature"
+  "temperature",
+  "temperature_alert"
  ],
  "meter_pro_co2": [
   "battery",
   "co2",
+  "co2_alarm",
+  "co2_level",
   "display_time_offset",
   "humidity",
+  "humidity_alert",
   "sync_datetime",
   "temperature",
+  "temperature_alert",
   "time_format"
  ],
  "motion": [
@@ -1172,6 +1196,8 @@
  "weather_station": [
   "battery",
   "humidity",
-  "temperature"
+  "humidity_alert",
+  "temperature",
+  "temperature_alert"
  ]
 }

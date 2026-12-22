@@ -34,7 +34,9 @@ class CounterEvent(DescribedEntity, EventEntity):
     def _async_update_attrs(self) -> None:
         counter = int(self.raw_value or 0)
         if counter not in (0, self._previous):
-            self._trigger_event(self.entity_description.fire_event)
+            desc = self.entity_description
+            self._trigger_event(desc.fire_event,
+                                desc.attributes_fn(counter) if desc.attributes_fn else None)
         self._previous = counter
 
 

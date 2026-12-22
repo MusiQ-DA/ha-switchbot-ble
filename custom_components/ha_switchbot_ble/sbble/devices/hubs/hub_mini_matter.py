@@ -10,7 +10,8 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from .hub_base import SensorHub, parse_encrypted_flag, parse_hub_climate
+from ..optional_encryption import parse_encrypted_flag
+from .hub_base import SensorHub, parse_hub_climate
 
 
 def parse_hub_mini_matter(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:

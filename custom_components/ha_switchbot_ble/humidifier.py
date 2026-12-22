@@ -60,6 +60,12 @@ class SwitchBotHumidifier(SwitchbotSwitchedEntity, HumidifierEntity):
         """Return the humidity we try to reach."""
         return self._device.get_target_humidity()
 
+    @property
+    @override
+    def current_humidity(self) -> int | None:
+        """Return the measured humidity, once the status was read."""
+        return self.parsed_data.get("humidity")
+
     @exception_handler
     @override
     async def async_set_humidity(self, humidity: int) -> None:

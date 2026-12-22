@@ -6,11 +6,15 @@ evaporative-humidifier.md. Never send 570f4c0c to a purifier (MCU firmware updat
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import timedelta
+
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass as B
 from homeassistant.components.number import NumberDeviceClass, NumberMode
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.components.switch import SwitchDeviceClass
 from homeassistant.const import DEGREE, PERCENTAGE, Platform, UnitOfTime
+from homeassistant.util import dt as dt_util
 
 from ..entity import ButtonDesc, NumberDesc, SelectDesc, SwitchDesc, TimeDesc
 from ..fan import (
@@ -28,6 +32,11 @@ from ..sbble import Model as M
 from ..sbble.devices.air.air_purifier_base import INDICATOR_MODES, OFF_TIMER_MAX_MINUTES
 from ..sbble.devices.air.evaporative_humidifier import PROTECTION_THRESHOLD_RANGE
 from ..sbble.devices.air.fan_base import NightLightState
+from ..sbble.devices.air.humidifier import (
+    AUTO_TARGET_RANGE,
+    OFF_TIMER_MAX_MINUTES as HUMIDIFIER_TIMER_MAX_MINUTES,
+    Humidifier,
+)
 from ..time import local_to_utc_hhmm, utc_hhmm_to_local
 from .base import (
     CONFIG,
@@ -193,6 +202,37 @@ EVAPORATIVE_HUMIDIFIER = (
     ),
 )
 
+# --- humidifier (docs/humidifier.md) --------------------------------------------------
+# From the SwitchBot app 10.12, not tried on a unit (README: beta).
+
+
+async def _read_humidifier(device: Humidifier, _first: bool) -> None:
+    await device.update()
+
+
+async def _set_humidifier_timer(device: Humidifier, minutes: float) -> None:
+    offset = dt_util.now().utcoffset()
+    await device.set_off_timer(int(minutes), int(offset.total_seconds()) if offset else 0)
+
+
+HUMIDIFIER = (
+    main(Platform.HUMIDIFIER, SwitchBotHumidifier),
+    setting_switch("light", _set("set_light")),
+    setting_switch("sound", _set("set_sound"), translation_key="sound_enabled"),
+    setting_number("auto_target", *AUTO_TARGET_RANGE, lambda d, v: d.set_auto_target(int(v)),
+                   unit=PERCENTAGE, device_class=NumberDeviceClass.HUMIDITY,
+                   mode=NumberMode.SLIDER),
+    setting_number("off_timer", 0, HUMIDIFIER_TIMER_MAX_MINUTES, _set_humidifier_timer,
+                   unit=UnitOfTime.MINUTES, entity_category=None),
+    *dynamic(
+        problem("tank_empty", cat=None),
+        binary("child_lock"),  # the app does not write it either
+        COMMON_SENSORS["humidity"],
+        # off by default: the formula is not proven
+        replace(COMMON_SENSORS["temperature"], entity_registry_enabled_default=False),
+    ),
+)
+
 SETTINGS = {"refresh": read_extra_settings, "refresh_delay": 90}
 
 SPECS = (
@@ -210,6 +250,6 @@ SPECS = (
     ModelSpec("circulator_fan_pro", M.CIRCULATOR_FAN_PRO, FAN_PRO, **SETTINGS),
     ModelSpec("evaporative_humidifier", M.EVAPORATIVE_HUMIDIFIER, EVAPORATIVE_HUMIDIFIER,
               **SETTINGS),
-    ModelSpec("humidifier", M.HUMIDIFIER,
-              (main(Platform.HUMIDIFIER, SwitchBotHumidifier),)),
+    ModelSpec("humidifier", M.HUMIDIFIER, HUMIDIFIER, refresh=_read_humidifier,
+              poll_interval=timedelta(minutes=5), panel_kind="appliance"),
 )

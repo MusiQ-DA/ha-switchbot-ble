@@ -28,14 +28,11 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from bleak.backends.device import BLEDevice
-
-from ...core.device import DEFAULT_RETRY_COUNT, OK, Device, EncryptedDevice, code_of
+from ...core.device import OK, code_of
 from ...core.errors import OperationError
-from ..sensors.thermo_hygrometer_base import DeviceCalibration, decode_climate
+from ..optional_encryption import OptionallyEncryptedDevice
+from ..sensors.thermo_hygrometer_base import DeviceCalibration, climate_alerts, decode_climate
 
-# alert state of the advertisement; what 3 means is not known (?)
-ALERT_STATES = {0: "none", 1: "low", 2: "high", 3: "other"}
 TEMPERATURE_UNITS = {1: "celsius", 2: "fahrenheit"}
 HUMIDITY_UNITS = {0: "percent", 1: "absolute"}  # absolute: g/m³ (Hub 3)
 STATUS_LIGHT_MODES = {1: "always", 2: "when_controlled", 3: "off"}
@@ -59,8 +56,7 @@ def parse_hub_climate(mfr: bytes | None) -> dict[str, Any]:
         return {}
     data: dict[str, Any] = {
         "climate_sensor_fault": bool(mfr[12] & 0x20),
-        "temperature_alert": ALERT_STATES[mfr[13] >> 6],
-        "humidity_alert": ALERT_STATES[(mfr[13] >> 4) & 0x03],
+        **climate_alerts(mfr[13]),
         "temperature_unit": TEMPERATURE_UNITS[2 if mfr[15] & 0x80 else 1],
     }
     if not data["climate_sensor_fault"]:
@@ -68,11 +64,6 @@ def parse_hub_climate(mfr: bytes | None) -> dict[str, Any]:
         climate = decode_climate(mfr[13:16], drop_zero=False)
         data |= {"temperature": climate["temperature"] + 0.0, "humidity": climate["humidity"]}
     return data
-
-
-def parse_encrypted_flag(service: bytes | None) -> dict[str, Any]:
-    """Hub 2 / Hub Mini Matter: newer firmware encrypts the commands."""
-    return {"encrypted": bool(service[1] & 0x20)} if service and len(service) >= 2 else {}
 
 
 def _signed_degrees(whole: int, tenths: int) -> float:
@@ -178,35 +169,8 @@ class HubCommands(DeviceCalibration):
             "setting the clock")
 
 
-class SensorHub(HubCommands, EncryptedDevice):
-    """Hub 2 / Hub Mini Matter: encrypted only when the advertisement says so.
-
-    Older firmware takes plain commands, newer firmware (service data bit) wants
-    them encrypted with the key from the SwitchBot account. Entries added before
-    have no key: they keep working as long as the hub does not encrypt.
-    """
-
-    def __init__(self, ble_device: BLEDevice, *, key_id: str = "", encryption_key: str = "",
-                 retry_count: int = DEFAULT_RETRY_COUNT) -> None:
-        if key_id or encryption_key:
-            super().__init__(ble_device, key_id=key_id, encryption_key=encryption_key,
-                             retry_count=retry_count)
-        else:
-            self._key = None
-            self._session = None
-            Device.__init__(self, ble_device, retry_count=retry_count)
-
-    async def _exchange(self, payload: bytes) -> bytes:
-        encrypted = self.data.get("encrypted")
-        if self._key is None:
-            if encrypted:
-                raise OperationError(
-                    f"{self.name}: this firmware encrypts its commands; add the hub again"
-                    " with its encryption key", key="encryption_key_needed")
-            return await Device._exchange(self, payload)
-        if encrypted is False:
-            return await Device._exchange(self, payload)
-        return await super()._exchange(payload)
+class SensorHub(HubCommands, OptionallyEncryptedDevice):
+    """Hub 2 / Hub Mini Matter: encrypted only when the advertisement says so."""
 
     async def read_settings(self) -> dict[str, Any]:
         """Everything the settings refresh reads, merged into the data."""

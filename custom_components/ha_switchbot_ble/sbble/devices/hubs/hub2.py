@@ -25,7 +25,8 @@ from typing import Any
 from ...core.advertisement import device
 from ...core.const import Model
 from ...core.errors import OperationError
-from .hub_base import SET_LIGHT, SensorHub, parse_encrypted_flag, parse_hub_climate
+from ..optional_encryption import parse_encrypted_flag
+from .hub_base import SET_LIGHT, SensorHub, parse_hub_climate
 
 # light level 1-21 -> lux (SwitchBot after-sales chart)
 LUX = {1: 0, 2: 10, 3: 20, 4: 30, 5: 40, 6: 50, 7: 60, 8: 70, 9: 80, 10: 90, 11: 105,

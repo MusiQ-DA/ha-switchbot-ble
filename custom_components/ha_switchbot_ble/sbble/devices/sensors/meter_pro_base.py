@@ -1,6 +1,8 @@
-"""What Meter Pro and Meter Pro CO2 share: the clock and its display.
+"""What Meter Pro and Meter Pro CO2 share: calibration, the clock and its display.
 
-Advertisement as the other meters (thermo_hygrometer_base.parse_climate).
+Advertisement: thermo_hygrometer_base.parse_climate_pro. The calibration has the
+bytes of the other meters in its own frames (``570f6903`` / ``570f6803``), as in the
+app, not tried on a real unit.
 Commands over a plain connection, every reply starts with ``01``:
 
 * ``57 0f 69 05 06``                     read the display time offset
@@ -15,10 +17,10 @@ Commands over a plain connection, every reply starts with ``01``:
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from ...core.device import Device
-from .thermo_hygrometer_base import parse_climate
+from .thermo_hygrometer_base import DeviceCalibration, parse_climate_pro
 
 GET_TIME_OFFSET = "570f690506"
 SET_TIME_OFFSET = "570f680506"
@@ -28,10 +30,11 @@ SET_DISPLAY_FORMAT = "570f680505"
 MAX_TIME_OFFSET = (1 << 24) - 1
 
 
-class MeterProBase(Device):
+class MeterProBase(DeviceCalibration, Device):
     """Meter Pro / Meter Pro CO2."""
 
-    parse = staticmethod(parse_climate)
+    parse = staticmethod(parse_climate_pro)
+    calibration_frames: ClassVar[tuple[str, str]] = ("570f6903", "570f6803")
 
     async def read_display_settings(self) -> None:
         """The display time offset and the 12 / 24 h format, merged into the data."""

@@ -230,6 +230,23 @@ def test_hub_asks_for_a_key_only_when_it_encrypts() -> None:
         assert result["type"] == "menu" and result["step_id"] == "encrypted_choose_method"
 
 
+def test_indoor_outdoor_meter_can_be_added_without_its_key() -> None:
+    """Its readings need no key: asked for only when it encrypts, and it can be skipped."""
+    def adv(data: dict) -> Advertisement:
+        return Advertisement(BLE.address, Model.INDOOR_OUTDOOR_THERMO_HYGROMETER, "Meter", data,
+                             -60, True, BLE)
+    for data in ({}, {"encrypted": False}):  # {}: a passive scan, not known
+        assert asyncio.run(_flow()._async_next_step(adv(data), confirm=True))["step_id"] == "confirm"
+    flow = _flow()
+    result = asyncio.run(flow._async_next_step(adv({"encrypted": True}), confirm=True))
+    assert result["menu_options"][-1] == "encrypted_skip"
+    result = asyncio.run(flow.async_step_encrypted_skip())
+    assert result["type"] == "create_entry" and "key_id" not in result["data"]
+    flow._adv = _lock_adv()  # a lock does nothing without its key
+    result = asyncio.run(flow.async_step_encrypted_choose_method())
+    assert "encrypted_skip" not in result["menu_options"]
+
+
 def test_curtain_track_4_is_added_like_a_lock() -> None:
     """Always encrypted: the flow asks for the key; the key is checked with the home info."""
     flow = _flow()

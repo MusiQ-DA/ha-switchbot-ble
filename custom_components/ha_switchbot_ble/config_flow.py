@@ -168,8 +168,10 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
     async def _async_next_step(self, adv: Advertisement, *, confirm: bool) -> ConfigFlowResult:
         """Ask for what the device needs: encryption key, password or nothing."""
         self._adv = adv
-        # hubs encrypt only on newer firmware; their advertisement says which
-        if adv.model in ENCRYPTED_MODELS and adv.data.get("encrypted", True):
+        # hubs and the Indoor/Outdoor meter encrypt only on newer firmware; their
+        # advertisement says which
+        if adv.model in ENCRYPTED_MODELS and adv.data.get(
+                "encrypted", not BY_MODEL[adv.model].key_optional):
             return await self.async_step_encrypted_choose_method()
         if adv.password:
             return await self.async_step_password()
@@ -234,9 +236,14 @@ class SwitchbotConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, do
         self._method_chosen = True
         return self.async_show_menu(
             step_id="encrypted_choose_method",
-            menu_options=["encrypted_oauth", "encrypted_auth", "encrypted_key"],
+            menu_options=["encrypted_oauth", "encrypted_auth", "encrypted_key",
+                          *(["encrypted_skip"] if BY_MODEL[self._adv.model].key_optional else [])],
             description_placeholders={"name": name_from_discovery(self._adv)},
         )
+
+    async def async_step_encrypted_skip(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Without the key: readings only, no calibration stored in the sensor."""
+        return await self._async_create(None)
 
     async def _async_cloud(self, call: Awaitable[Any]) -> tuple[Any, dict[str, str], dict[str, str]]:
         """Run a SwitchBot account request: (result, errors, placeholders)."""

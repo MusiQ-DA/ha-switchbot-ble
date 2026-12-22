@@ -1,8 +1,7 @@
 """Meters and sensors: Meter (Plus, Pro, Pro CO2), Indoor/Outdoor Thermo-Hygrometer,
 Weather Station, contact, motion, presence, water leak.
 
-``thermo_hygrometer_base`` is shared by the meters (its ``parse_climate`` /
-``decode_climate`` also by the Meter Pro family and the Weather Station),
+``thermo_hygrometer_base`` is shared by the meters and the Weather Station,
 ``meter_pro_base`` by Meter Pro and Meter Pro CO2.
 """
 

@@ -18,7 +18,10 @@ import pytest
 
 from custom_components.ha_switchbot_ble.catalog import BY_MODEL, MODELS
 from custom_components.ha_switchbot_ble.entity import SbDescription
-from custom_components.ha_switchbot_ble.panel import devices as panel_devices
+from custom_components.ha_switchbot_ble.panel import (
+    devices as panel_devices,
+    sensors as panel_sensors,
+)
 from custom_components.ha_switchbot_ble.sbble import (
     MODELS as LIBRARY_MODELS,
     Model as M,
@@ -50,7 +53,8 @@ ENCRYPTED = {
     M.RGBICWW_CEILING_LIGHT,
     M.CURTAIN_TRACK_4,
     M.GARAGE_DOOR_OPENER,
-    M.HUB2, M.HUBMINI_MATTER,  # only newer firmware encrypts (advertisement flag)
+    # only newer firmware encrypts (advertisement flag)
+    M.HUB2, M.HUBMINI_MATTER, M.INDOOR_OUTDOOR_THERMO_HYGROMETER,
 }
 
 
@@ -143,10 +147,11 @@ def _entry(entry_id: str, sensor_type: str, data: dict, connectable: bool = True
     if isinstance(steps, property):  # depends on what the device drives
         steps = {} if not data.get("roller_mode") else {"start_auto": ()}
     device.calibration_steps = steps
+    device.key_missing = False
     coordinator = SimpleNamespace(
         model=spec.model, spec=spec, device=device, device_name=f"name {entry_id}",
         ble_device=BLEDevice(f"AA:BB:CC:DD:EE:{entry_id[-2:]}", entry_id, {}),
-        connectable=connectable, available=True,
+        connectable=connectable, available=True, hass=None,
         channels=(None,) if spec.channels == 1 or data.get("roller_mode") else (1, 2),
     )
     return SimpleNamespace(entry_id=entry_id, state=ConfigEntryState.LOADED,
@@ -185,6 +190,7 @@ def test_panel_device_kinds_and_features() -> None:
     connection = MagicMock()
     with (
         patch.object(panel_devices.dr, "async_get"),
+        patch.object(panel_sensors.bluetooth, "async_ble_device_from_address"),
         patch.object(panel_devices.dr, "async_entries_for_config_entry",
                      side_effect=lambda _reg, entry_id: [
                          SimpleNamespace(id=f"channel-{entry_id}", connections=set()),
@@ -227,6 +233,23 @@ def test_panel_device_kinds_and_features() -> None:
     meter = by_id["meter4"]["features"]
     assert meter["correction"] is True and meter["device_calibration"] is True
     assert by_id["plug05"]["features"]["correction"] is False
+
+
+def test_device_calibration_needs_a_way_to_the_sensor() -> None:
+    """Without a connectable path or the key the panel offers the offset in Home Assistant."""
+    from custom_components.ha_switchbot_ble.sbble.devices.sensors.indoor_outdoor_thermo_hygrometer import (
+        IndoorOutdoorThermoHygrometer,
+    )
+
+    entry = _entry("meter4", "indoor_outdoor_thermo_hygrometer", {})
+    entry.runtime_data.device = device = IndoorOutdoorThermoHygrometer(BLEDevice("AA:BB:CC:DD:EE:FF", "m", {}))
+    with patch.object(panel_sensors.bluetooth, "async_ble_device_from_address") as path:
+        assert panel_sensors.supports_device_calibration(entry)
+        device.data = {"encrypted": True}
+        assert not panel_sensors.supports_device_calibration(entry)
+        device.data = {"encrypted": False}
+        path.return_value = None
+        assert not panel_sensors.supports_device_calibration(entry)
 
 
 def test_cover_calibration_actions_track_the_wizard() -> None:
@@ -1020,3 +1043,20 @@ def test_stored_remotes_send_command() -> None:
                    ("remote_unknown", "remote_key_unknown", "remote_missing", "remote_damaged"))
         assert texts["config"]["abort"]["remotes_read"] and texts["config"]["step"]["reconfigure_hub"]
 
+
+
+def test_climate_panel_button_event_tells_the_press_type() -> None:
+    from custom_components.ha_switchbot_ble.event import CounterEvent
+
+    spec = MODELS["climate_panel"]
+    desc = next(d for d in spec.items(Platform.EVENT) if d.key == "on_button")
+    data = {"on_keystate": 0}
+    coordinator = MagicMock(base_unique_id="u", data_for=lambda _channel: data)
+    event = CounterEvent(coordinator, desc)
+    event._trigger_event = MagicMock()
+    for keystate, press in ((0x21, "single"), (0x42, "double"), (0x63, "long")):
+        data["on_keystate"] = keystate
+        event._async_update_attrs()
+        event._trigger_event.assert_called_with("press", {"press_type": press})
+    event._async_update_attrs()  # the same byte again: no new press
+    assert event._trigger_event.call_count == 3

@@ -26,6 +26,7 @@ from ..event import CounterEvent
 from ..sbble import Model
 from ..sbble.devices.air.air_purifier_base import AirQualityLevel
 from ..sbble.devices.air.evaporative_humidifier import HumidifierWaterLevel
+from ..sbble.devices.climate.climate_panel import press_type
 from ..sensor import RssiSensor
 from . import keypad, locks
 from .base import DIAG, binary, charging, diag, keyed, sensor
@@ -98,16 +99,24 @@ for _extra in (locks.STATUS_BINARY_SENSORS, keypad.STATUS_BINARY_SENSORS):
 
 
 def _counter(key: str, counter: str, device_class: EventDeviceClass, event: str, *,
-             tk: str | None = None) -> EventDesc:
+             tk: str | None = None, **kw) -> EventDesc:
     return EventDesc(key=key, translation_key=tk, device_class=device_class,
-                     event_types=[event], data_key=counter, fire_event=event, cls=CounterEvent)
+                     event_types=[event], data_key=counter, fire_event=event, cls=CounterEvent,
+                     **kw)
+
+
+def _panel_button(name: str) -> EventDesc:
+    """Climate Panel button; how it was pressed is an attribute of the event."""
+    return _counter(f"{name}_button", f"{name}_keystate", EventDeviceClass.BUTTON, "press",
+                    tk=f"{name}_button",
+                    attributes_fn=lambda keystate: {"press_type": press_type(keystate)})
 
 
 COMMON_EVENTS = (
     _counter("doorbell", "doorbell_seq", EventDeviceClass.DOORBELL, "ring"),
     _counter("button", "button_count", EventDeviceClass.BUTTON, "press"),
-    _counter("on_button", "on_keystate", EventDeviceClass.BUTTON, "press", tk="on_button"),
-    _counter("off_button", "off_keystate", EventDeviceClass.BUTTON, "press", tk="off_button"),
+    _panel_button("on"),
+    _panel_button("off"),
 )
 
 COMMON = (*COMMON_SENSORS.values(), *COMMON_BINARY_SENSORS.values(), *COMMON_EVENTS)

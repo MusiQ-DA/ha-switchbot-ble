@@ -35,6 +35,14 @@ from custom_components.ha_switchbot_ble.sbble.devices.air.evaporative_humidifier
     HumidifierMode,
     parse_evaporative_humidifier,
 )
+from custom_components.ha_switchbot_ble.sbble.devices.air.humidifier import (
+    Humidifier,
+    parse_humidifier,
+)
+from custom_components.ha_switchbot_ble.sbble.devices.climate.climate_panel import (
+    parse_climate_panel,
+    press_type,
+)
 from custom_components.ha_switchbot_ble.sbble.devices.climate.radiator_thermostat import (
     ClimateAction,
     ClimateMode,
@@ -152,11 +160,15 @@ from custom_components.ha_switchbot_ble.sbble.devices.plugs.plug_mini_eu import 
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.contact_sensor import parse_contact
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.indoor_outdoor_thermo_hygrometer import (
     IndoorOutdoorThermoHygrometer,
+    parse_indoor_outdoor,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.leak_detector import (
     LeakDetector,
     parse_leak,
 )
+from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter import Meter
+from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter_pro import MeterPro
+from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter_pro_co2 import MeterProCO2
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.motion_sensor import parse_motion
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.presence_sensor import (
     parse_presence,
@@ -910,12 +922,132 @@ def test_io_sensor_real_adverts() -> None:
 
 def test_io_sensor_alarm_bits() -> None:
     mfr = bytearray(ADV_442E[0])
-    mfr[7] = 0b11_10_00_00  # dew point + VPD alarm, comfort 0, battery code 0
+    d = parse_indoor_outdoor(ADV_442E[1], bytes(mfr))
+    assert (d["temperature_alert"], d["humidity_alert"], d["battery_low"]) == ("none", "none", False)
+    assert d["encrypted"] is False
+    mfr[7] = 0b11_10_00_00  # dew point + VPD alarm, comfort 0, battery low
     mfr[8] = (mfr[8] & 0x0F) | 0b10_01_0000  # temperature + humidity alarm
     mfr[11] = 0b01  # absolute humidity alarm
-    d = parse_climate(ADV_442E[1], bytes(mfr))
-    assert d["temperature"] == 17.9  # alarm bits do not disturb the reading
-    assert d["humidity"] == 53
+    d = parse_indoor_outdoor(b"w\xe0\xe4", bytes(mfr))
+    assert d["temperature"] == 17.9 and d["humidity"] == 53  # not disturbed by the alarms
+    assert (d["temperature_alert"], d["humidity_alert"], d["battery_low"]) == ("high", "low", True)
+    assert d["encrypted"] is True
+
+
+def test_meter_alarms_are_in_the_service_data() -> None:
+    """Service data 3: bits 7 / 6 temperature high / low, bits 5 / 4 humidity high / low."""
+    d = Meter.parse(bytes.fromhex("54 00 64 95 94 2d"), None)
+    assert (d["temperature_alert"], d["humidity_alert"]) == ("high", "low")
+    assert d["temperature"] == 20.5 and d["battery"] == 100
+    mfr = MAC + bytes.fromhex("01 00 05 94 2d")
+    assert "temperature_alert" not in Meter.parse(None, mfr)  # passive scan: not known
+
+
+def test_meter_pro_passive_scan() -> None:
+    """Battery (when the service data is missing), alarms and CO2 state."""
+    mfr = MAC + bytes.fromhex("01 5a 45 94 2d 00 00 04 d2 c0")
+    d = MeterProCO2.parse(None, mfr)
+    assert d["battery"] == 90 and d["temperature"] == 20.5 and d["co2"] == 1234
+    assert (d["temperature_alert"], d["humidity_alert"]) == ("low", "none")
+    assert d["co2_alarm"] is True and d["co2_level"] == 2
+    assert MeterPro.parse(b"4\x00\x64", mfr)["battery"] == 100  # the service data first
+
+
+def test_meter_pro_calibration_has_its_own_frames() -> None:
+    dev = make(MeterPro, [bytes.fromhex("01"), bytes.fromhex("01808205")], encrypted=False)
+    assert run(dev.set_calibration(0.5, 2)) == Calibration(0.5, 2)
+    assert sent(dev) == ["570f6803808205", "570f6903"]
+
+
+def test_climate_panel_alarms_and_press_type() -> None:
+    d = parse_climate_panel(None, MAC + bytes.fromhex("01 5a 95 94 2d 00 00 22 41 80"))
+    assert (d["temperature_alert"], d["humidity_alert"]) == ("high", "low")
+    assert d["temperature"] == 20.5
+    assert press_type(d["on_keystate"]) == "single" and press_type(d["off_keystate"]) == "double"
+    assert press_type(0x61) == "long" and press_type(0) is None
+
+
+# ============================================================================
+# Humidifier
+# ============================================================================
+
+# on, sound, delayed action; level 128, light 100, limits 60 / 40 / 30 / 10,
+# 45 %, 10 bits 415 -> 21.5 °C
+HUMIDIFIER_STATUS = "01 81 01 0d 02 80 64 bc 28 1e 0a 2d 06 7c 01 01"
+
+
+def _humidifier(replies, data=None):
+    device = make(Humidifier, replies, data, encrypted=False)
+    del device.update  # the status read itself is under test
+    return device
+
+
+def test_humidifier_first_adv() -> None:
+    assert parse_humidifier(bytes.fromhex("65 80 00 01 22"), None) == {
+        "isOn": True, "level": 34, "tank_empty": True}
+    assert parse_humidifier(bytes.fromhex("65 01 00 00 22"), None)["isOn"] is False  # only bit 7
+
+
+def test_humidifier_status() -> None:
+    now = 1_800_000_000
+    dev = _humidifier([bytes.fromhex(HUMIDIFIER_STATUS),
+                       bytes.fromhex(f"01 03 01 {now + 61:08x} 01 02")])
+    with patch.object(time, "time", return_value=now):
+        run(dev.update())
+    assert sent(dev) == ["570f448101", "570f4403"]
+    assert dev.data == {
+        "isOn": True, "child_lock": False, "sound": True, "level": 128, "light": True,
+        "auto_target": 60, "humidity": 45, "temperature": 21.5, "off_timer": 2}
+    assert dev.is_auto()
+    # another delayed action (a level) is no off timer; none set: 0 without a second read
+    dev = _humidifier([bytes.fromhex(HUMIDIFIER_STATUS),
+                       bytes.fromhex(f"01 03 01 {now:08x} 02 01 22 37 28 1e 0a")])
+    run(dev.update())
+    assert dev.data["off_timer"] == 0
+    dev = _humidifier([bytes.fromhex(HUMIDIFIER_STATUS.replace("0d", "05", 1))])
+    run(dev.update())
+    assert dev.data["off_timer"] == 0 and sent(dev) == ["570f448101"]
+
+
+def test_humidifier_writes_keep_the_limits() -> None:
+    dev = _humidifier([bytes.fromhex(HUMIDIFIER_STATUS.replace("0d", "05", 1))] + [b"\x01"] * 5)
+    run(dev.update())
+    run(dev.set_auto_target(70))
+    run(dev.set_level(34))
+    run(dev.set_light(False))
+    run(dev.set_sound(True))
+    assert sent(dev)[1:] == ["570f4381010180" + "46281e0a", "570f4381010122" + "46281e0a",
+                             "570f43040100", "570f43050164"]
+    assert dev.data["auto_target"] == 70 and dev.data["light"] is False
+    for value in (39, 101):
+        with pytest.raises(ValueError):
+            run(dev.set_auto_target(value))
+
+
+def test_humidifier_refused_target_keeps_the_limits() -> None:
+    dev = _humidifier([bytes.fromhex(HUMIDIFIER_STATUS.replace("0d", "05", 1)), b"\x05", b"\x01"])
+    run(dev.update())
+    with pytest.raises(OperationError):
+        run(dev.set_auto_target(70))
+    run(dev.set_level(34))
+    assert sent(dev)[-1] == "570f4381010122" + "3c281e0a" and dev.data["auto_target"] == 60
+
+
+@pytest.mark.parametrize(("offset", "zone"), [
+    (3600, ("0d", "00")), (0, ("0c", "00")), (19800, ("11", "1e")), (-12600, ("08", "1e")),
+])
+def test_humidifier_off_timer(offset: int, zone: tuple[str, str]) -> None:
+    now = 1_800_000_000
+    dev = _humidifier([b"\x01"] * 3)
+    with patch.object(time, "time", return_value=now):
+        run(dev.set_off_timer(30, offset))
+    assert dev.data["off_timer"] == 30
+    run(dev.set_off_timer(0))
+    assert sent(dev) == [f"57000503{zone[0]}{now:016x}{zone[1]}",
+                         f"570f430301{now + 1800:08x}0102", "570f43030100000000"]
+    assert dev.data["off_timer"] == 0
+    with pytest.raises(ValueError):
+        run(dev.set_off_timer(1440))
 
 
 # ============================================================================

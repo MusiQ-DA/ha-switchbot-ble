@@ -5,13 +5,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components import websocket_api
+from homeassistant.components import bluetooth, websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
 from ..const import DOMAIN
+from ..sbble.devices.optional_encryption import OptionallyEncryptedDevice
 from ..sbble.devices.sensors.thermo_hygrometer_base import DeviceCalibration
 from ..storage import OFFSET_KEYS, entry_store
 from . import WS, entry_command, loaded_entries, notify, panel_data, subscribe_entries
@@ -23,12 +24,16 @@ def has_correction(entry: ConfigEntry) -> bool:
 
 
 def supports_device_calibration(entry: ConfigEntry) -> bool:
-    # a passive model (Hub Mini Matter, Hub 3) is listened to passively but can
-    # still be connected to
+    """Whether the sensor can be reached to store it; else the panel keeps an offset in HA."""
     coordinator = entry.runtime_data
-    return bool(coordinator.connectable or coordinator.spec.connectable) and isinstance(
-        coordinator.device, DeviceCalibration
-    )
+    device = coordinator.device
+    if not isinstance(device, DeviceCalibration) or not coordinator.spec.connectable:
+        return False
+    if isinstance(device, OptionallyEncryptedDevice) and device.key_missing:
+        return False
+    # the meters are listened to passively, maybe by a proxy that cannot connect
+    return bluetooth.async_ble_device_from_address(
+        coordinator.hass, coordinator.ble_device.address, connectable=True) is not None
 
 
 def _payload(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:

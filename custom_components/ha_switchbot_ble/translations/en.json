@@ -60,7 +60,8 @@
                 "menu_options": {
                     "encrypted_auth": "Sign in with e-mail and password",
                     "encrypted_key": "Enter encryption key manually",
-                    "encrypted_oauth": "Sign in with SwitchBot (OAuth, recommended)"
+                    "encrypted_oauth": "Sign in with SwitchBot (OAuth, recommended)",
+                    "encrypted_skip": "Continue without the key (readings only)"
                 }
             },
             "encrypted_key": {
@@ -329,6 +330,15 @@
             },
             "overload": {
                 "name": "Overload"
+            },
+            "tank_empty": {
+                "name": "Water tank empty"
+            },
+            "co2_alarm": {
+                "name": "CO2 alarm"
+            },
+            "child_lock": {
+                "name": "Child lock"
             }
         },
         "button": {
@@ -420,6 +430,14 @@
                         "state": {
                             "press": "Press"
                         }
+                    },
+                    "press_type": {
+                        "name": "Press type",
+                        "state": {
+                            "single": "Single",
+                            "double": "Double",
+                            "long": "Long"
+                        }
                     }
                 }
             },
@@ -429,6 +447,14 @@
                     "event_type": {
                         "state": {
                             "press": "Press"
+                        }
+                    },
+                    "press_type": {
+                        "name": "Press type",
+                        "state": {
+                            "single": "Single",
+                            "double": "Double",
+                            "long": "Long"
                         }
                     }
                 }
@@ -773,6 +799,9 @@
             },
             "press_duration": {
                 "name": "Button press length"
+            },
+            "auto_target": {
+                "name": "Auto mode target humidity"
             }
         },
         "select": {
@@ -1431,6 +1460,9 @@
             },
             "energy_generated": {
                 "name": "Energy generated"
+            },
+            "co2_level": {
+                "name": "CO2 level (0-3)"
             }
         },
         "switch": {
@@ -1563,6 +1595,9 @@
             },
             "obstacle_detection": {
                 "name": "Obstacle detection"
+            },
+            "light": {
+                "name": "Light"
             }
         },
         "time": {
@@ -1605,7 +1640,7 @@
             "message": "SwitchBot {sensor_type} is no longer supported: robot vacuums work only over Wi-Fi and the SwitchBot cloud, not Bluetooth"
         },
         "encryption_key_needed": {
-            "message": "This hub's firmware encrypts its commands. Delete the hub and add it again with its encryption key from the SwitchBot account."
+            "message": "This device's firmware encrypts its commands. Delete the device and add it again with its encryption key from the SwitchBot account."
         },
         "screen_source_in_app": {
             "message": "Showing another meter's reading is set in the SwitchBot app."

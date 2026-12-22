@@ -276,6 +276,7 @@ class ButtonDesc(ButtonEntityDescription, SbDescription):
 class EventDesc(EventEntityDescription, SbDescription):
     platform: ClassVar = Platform.EVENT
     fire_event: str | None = None  # counter events: the event a new count fires
+    attributes_fn: Callable[[int], dict[str, Any]] | None = None  # and its attributes
     # history events: read the device log after a state change
     trigger_fn: Callable[[dict[str, Any]], tuple] | None = None  # watched state
     read_when: Callable[[dict[str, Any]], Any] = lambda _data: True  # after a change

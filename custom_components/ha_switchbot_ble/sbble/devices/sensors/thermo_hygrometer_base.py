@@ -1,13 +1,18 @@
-"""What Meter, Meter Plus and the Indoor/Outdoor Thermo-Hygrometer share.
+"""What the thermo-hygrometers share (docs/meters.md).
 
 Advertisement (manufacturer data, MAC in bytes 0-5):
 
-* mfr[8]  bits 0-3: tenths of a degree
+* mfr[8]  bits 6-7: temperature alarm, bits 4-5: humidity alarm (not on the Meter and
+  Meter Plus), bits 0-3: tenths of a degree
 * mfr[9]  bit 7: sign (1 = positive), bits 0-6: whole degrees Celsius
 * mfr[10] bit 7: display in Fahrenheit, bits 0-6: humidity %
 
 Older firmware without manufacturer data puts the same 3 bytes at service
-data 3-5; the battery is service data byte 2.
+data 3-5; the battery is service data byte 2. The Meter and Meter Plus have their
+alarms in service data 3, in the same bits.
+
+The Meter Pro (CO2) and the Weather Station (``parse_climate_pro``) also carry the
+battery in mfr[7] bits 0-6.
 
 On-device calibration ("compensation" in the app), over a plain connection:
 
@@ -29,6 +34,9 @@ from ...core.device import Device
 READ_CALIBRATION = "570f37"
 WRITE_CALIBRATION = "570f36"
 
+# two-bit alarm state; known from the hubs, for the meters by analogy (?)
+ALERT_STATES = {0: "none", 1: "low", 2: "high", 3: "other"}
+
 MAX_TEMPERATURE_CALIBRATION = 20.0
 MAX_HUMIDITY_CALIBRATION = 50
 
@@ -48,6 +56,12 @@ def decode_climate(raw: bytes, *, drop_zero: bool = True) -> dict[str, Any]:
     return {"temperature": temperature, "humidity": humidity}
 
 
+def climate_alerts(raw: int) -> dict[str, str]:
+    """The alarm bits above the tenths of a degree."""
+    return {"temperature_alert": ALERT_STATES[raw >> 6],
+            "humidity_alert": ALERT_STATES[(raw >> 4) & 0x03]}
+
+
 def parse_climate(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     raw = mfr[8:11] if mfr and len(mfr) >= 11 else None
     if raw is None and service and len(service) >= 6:
@@ -55,6 +69,25 @@ def parse_climate(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
     if raw is None or not (data := decode_climate(raw)):
         return {}
     data["battery"] = service[2] & 0x7F if service and len(service) >= 3 else None
+    return data
+
+
+def parse_meter(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
+    """Meter / Meter Plus: the alarms are in the service data."""
+    data = parse_climate(service, mfr)
+    if data and service and len(service) >= 6:
+        data |= climate_alerts(service[3])
+    return data
+
+
+def parse_climate_pro(service: bytes | None, mfr: bytes | None) -> dict[str, Any]:
+    """Meter Pro (CO2) and Weather Station: alarms and, for a passive scan without
+    service data, the battery in the manufacturer data."""
+    data = parse_climate(service, mfr)
+    if data and mfr and len(mfr) >= 11:
+        data |= climate_alerts(mfr[8])
+        if data["battery"] is None:
+            data["battery"] = mfr[7] & 0x7F
     return data
 
 
@@ -116,6 +149,6 @@ class DeviceCalibration:
 
 
 class ThermoHygrometer(DeviceCalibration, Device):
-    """Thermo-hygrometer with on-device calibration."""
+    """Meter / Meter Plus."""
 
-    parse = staticmethod(parse_climate)
+    parse = staticmethod(parse_meter)

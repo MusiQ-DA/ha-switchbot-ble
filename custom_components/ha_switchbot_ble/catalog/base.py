@@ -86,6 +86,12 @@ class ModelSpec:
         SwitchBot account."""
         return issubclass(self.device_cls, EncryptedDevice)
 
+    @property
+    def key_optional(self) -> bool:
+        """An encrypted model whose entities all come from advertisements: the key only
+        opens the panel's calibration."""
+        return self.encrypted and self.passive and self.refresh is None
+
     def items(self, platform: Platform) -> list[CatalogItem]:
         return self._items.get(platform, [])
 

@@ -786,3 +786,24 @@ def test_hub2_without_a_key_refuses_on_encrypting_firmware() -> None:
         assert client.written == [] and hub.data["status_light"] == "off"
         await hub.disconnect()
     asyncio.run(run())
+
+
+def test_indoor_outdoor_meter_encrypts_when_the_advertisement_says_so() -> None:
+    async def run() -> None:
+        meter = IndoorOutdoorThermoHygrometer(BLE, key_id="ab", encryption_key=KEY)
+        meter.data = {"encrypted": True}
+        client = FakeClient(lambda _frame: bytes.fromhex("01808205"), True)
+        with _connect([client]):
+            assert (await meter.get_calibration()).temperature == 0.5
+            await meter.verify_key()
+        assert client.written[1][1] == 0xAB
+        await meter.disconnect()
+        meter = IndoorOutdoorThermoHygrometer(BLE)  # added without the key
+        meter.data = {"encrypted": True}
+        try:
+            await meter.get_calibration()
+        except OperationError as err:
+            assert err.key == "encryption_key_needed"
+        else:
+            raise AssertionError("no error")
+    asyncio.run(run())
