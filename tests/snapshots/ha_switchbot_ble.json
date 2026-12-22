@@ -1540,6 +1540,15 @@
    "unique_id": "aabbccddeeff-motion_detected"
   },
   {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
    "class": "CounterEvent",
    "device_class": "button",
    "entity_registry_enabled_default": true,
@@ -1562,6 +1571,35 @@
    "platform": "event",
    "translation_key": "on_button",
    "unique_id": "aabbccddeeff-on_button"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "alarm_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "off"
+   ],
+   "platform": "select",
+   "translation_key": "alarm_volume",
+   "unique_id": "aabbccddeeff-alarm_volume"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "detection_distance",
+   "options": [
+    "long",
+    "medium",
+    "short"
+   ],
+   "platform": "select",
+   "translation_key": "detection_distance",
+   "unique_id": "aabbccddeeff-detection_distance"
   },
   {
    "class": "DescribedSensor",
@@ -1635,6 +1673,24 @@
    "platform": "sensor",
    "translation_key": "temperature_alert",
    "unique_id": "aabbccddeeff-temperature_alert"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "backlight",
+   "platform": "switch",
+   "translation_key": "backlight",
+   "unique_id": "aabbccddeeff-backlight"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "sound_enabled",
+   "platform": "switch",
+   "translation_key": "sound_enabled",
+   "unique_id": "aabbccddeeff-sound_enabled"
   }
  ],
  "contact": [
@@ -2199,6 +2255,15 @@
    "unique_id": "aabbccddeeff-refresh_settings"
   },
   {
+   "class": "DescribedButton",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "reset_filter_usage",
+   "platform": "button",
+   "translation_key": "reset_filter_usage",
+   "unique_id": "aabbccddeeff_reset_filter_usage"
+  },
+  {
    "class": "SwitchBotEvaporativeHumidifier",
    "device_class": "humidifier",
    "entity_registry_enabled_default": true,
@@ -2221,6 +2286,20 @@
    "unique_id": "aabbccddeeff-over_humidify_threshold"
   },
   {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "indicator_light",
+   "options": [
+    "bright",
+    "off",
+    "soft"
+   ],
+   "platform": "select",
+   "translation_key": "indicator_light",
+   "unique_id": "aabbccddeeff-indicator_light"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "duration",
    "entity_category": "diagnostic",
@@ -2233,9 +2312,11 @@
   },
   {
    "class": "DescribedSensor",
+   "device_class": "duration",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
    "key": "drying_remaining",
+   "native_unit_of_measurement": "s",
    "platform": "sensor",
    "translation_key": "drying_remaining",
    "unique_id": "aabbccddeeff-drying_remaining"
@@ -2322,6 +2403,15 @@
    "class": "DescribedSwitch",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
+   "key": "auto_dry",
+   "platform": "switch",
+   "translation_key": "auto_dry",
+   "unique_id": "aabbccddeeff-auto_dry"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
    "key": "child_lock",
    "platform": "switch",
    "translation_key": "child_lock",
@@ -2335,6 +2425,15 @@
    "platform": "switch",
    "translation_key": "dnd_enabled",
    "unique_id": "aabbccddeeff-dnd_enabled"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "indicator_in_sleep",
+   "platform": "switch",
+   "translation_key": "indicator_in_sleep",
+   "unique_id": "aabbccddeeff-indicator_in_sleep"
   },
   {
    "class": "DescribedSwitch",
@@ -8120,12 +8219,90 @@
  "meter_pro": [
   {
    "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedButton",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
    "key": "sync_datetime",
    "platform": "button",
    "translation_key": "sync_datetime",
    "unique_id": "aabbccddeeff_sync_datetime"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "display_time_offset",
+   "native_max_value": 279620,
+   "native_min_value": -279620,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "display_time_offset",
+   "unique_id": "aabbccddeeff_display_time_offset"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "alarm_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "off"
+   ],
+   "platform": "select",
+   "translation_key": "alarm_volume",
+   "unique_id": "aabbccddeeff-alarm_volume"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "date_format",
+   "options": [
+    "dd_mm",
+    "mm_dd"
+   ],
+   "platform": "select",
+   "translation_key": "date_format",
+   "unique_id": "aabbccddeeff-date_format"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "update_interval",
+   "options": [
+    "1800",
+    "300",
+    "600"
+   ],
+   "platform": "select",
+   "translation_key": "update_interval",
+   "unique_id": "aabbccddeeff-update_interval"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "time_format",
+   "options": [
+    "12h",
+    "24h"
+   ],
+   "platform": "select",
+   "translation_key": "time_format",
+   "unique_id": "aabbccddeeff_time_format"
   },
   {
    "class": "DescribedSensor",
@@ -8199,6 +8376,24 @@
    "platform": "sensor",
    "translation_key": "temperature_alert",
    "unique_id": "aabbccddeeff-temperature_alert"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "battery_icon",
+   "platform": "switch",
+   "translation_key": "battery_icon",
+   "unique_id": "aabbccddeeff-battery_icon"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "button_changes_unit",
+   "platform": "switch",
+   "translation_key": "button_changes_unit",
+   "unique_id": "aabbccddeeff-button_changes_unit"
   }
  ],
  "meter_pro_co2": [
@@ -8231,6 +8426,48 @@
   },
   {
    "class": "DescribedNumber",
+   "device_class": "carbon_dioxide",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "co2_good_limit",
+   "native_max_value": 2000,
+   "native_min_value": 400,
+   "native_step": 100,
+   "native_unit_of_measurement": "ppm",
+   "platform": "number",
+   "translation_key": "co2_good_limit",
+   "unique_id": "aabbccddeeff-co2_good_limit"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "co2_interval_mains",
+   "native_max_value": 1800,
+   "native_min_value": 1,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "co2_interval_mains",
+   "unique_id": "aabbccddeeff-co2_interval_mains"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "carbon_dioxide",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "co2_moderate_limit",
+   "native_max_value": 2000,
+   "native_min_value": 400,
+   "native_step": 100,
+   "native_unit_of_measurement": "ppm",
+   "platform": "number",
+   "translation_key": "co2_moderate_limit",
+   "unique_id": "aabbccddeeff-co2_moderate_limit"
+  },
+  {
+   "class": "DescribedNumber",
    "device_class": "duration",
    "entity_category": "config",
    "entity_registry_enabled_default": false,
@@ -8242,6 +8479,62 @@
    "platform": "number",
    "translation_key": "display_time_offset",
    "unique_id": "aabbccddeeff_display_time_offset"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "alarm_volume",
+   "options": [
+    "high",
+    "low",
+    "medium",
+    "off"
+   ],
+   "platform": "select",
+   "translation_key": "alarm_volume",
+   "unique_id": "aabbccddeeff-alarm_volume"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "co2_interval_battery",
+   "options": [
+    "1800",
+    "300",
+    "600"
+   ],
+   "platform": "select",
+   "translation_key": "co2_interval_battery",
+   "unique_id": "aabbccddeeff-co2_interval_battery"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "date_format",
+   "options": [
+    "dd_mm",
+    "mm_dd"
+   ],
+   "platform": "select",
+   "translation_key": "date_format",
+   "unique_id": "aabbccddeeff-date_format"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "update_interval",
+   "options": [
+    "1800",
+    "300",
+    "600"
+   ],
+   "platform": "select",
+   "translation_key": "update_interval",
+   "unique_id": "aabbccddeeff-update_interval"
   },
   {
    "class": "DescribedSelect",
@@ -8347,6 +8640,33 @@
    "platform": "sensor",
    "translation_key": "temperature_alert",
    "unique_id": "aabbccddeeff-temperature_alert"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "battery_icon",
+   "platform": "switch",
+   "translation_key": "battery_icon",
+   "unique_id": "aabbccddeeff-battery_icon"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "button_changes_source",
+   "platform": "switch",
+   "translation_key": "button_changes_source",
+   "unique_id": "aabbccddeeff-button_changes_source"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "button_changes_unit",
+   "platform": "switch",
+   "translation_key": "button_changes_unit",
+   "unique_id": "aabbccddeeff-button_changes_unit"
   }
  ],
  "motion": [
@@ -10351,6 +10671,19 @@
    "unique_id": "aabbccddeeff-effect_speed"
   },
   {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_registry_enabled_default": true,
+   "key": "off_timer",
+   "native_max_value": 1440,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "min",
+   "platform": "number",
+   "translation_key": "off_timer",
+   "unique_id": "aabbccddeeff-off_timer"
+  },
+  {
    "class": "DescribedSelect",
    "entity_category": "config",
    "entity_registry_enabled_default": true,
@@ -10363,6 +10696,28 @@
    "platform": "select",
    "translation_key": "power_on_state",
    "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "RestoredSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": false,
+   "key": "timer_fade",
+   "options": [
+    "0",
+    "15",
+    "1800",
+    "2700",
+    "30",
+    "300",
+    "3600",
+    "5",
+    "60",
+    "600",
+    "900"
+   ],
+   "platform": "select",
+   "translation_key": "timer_fade",
+   "unique_id": "aabbccddeeff-timer_fade"
   },
   {
    "class": "RssiSensor",

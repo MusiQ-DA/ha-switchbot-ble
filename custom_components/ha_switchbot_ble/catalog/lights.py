@@ -176,10 +176,8 @@ CEILING = (
 RGBICWW_CEILING = (
     Main(Platform.LIGHT, SwitchbotCeilingMainLightEntity, key="main_light"),
     Main(Platform.LIGHT, SwitchbotCeilingRingEntity, key="ring"),
-    POWER_ON_STATE,
+    *BASE,  # the off timer turns both lights off
     EFFECT_SPEED,
-    # the timer itself is not offered: its commands are unknown
-    TIMER_RUNNING,
 )
 
 

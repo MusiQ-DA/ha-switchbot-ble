@@ -113,7 +113,7 @@ The light has two independent parts: a **white main light** (brightness + colour
 | – | `570F4A01` | status (below) |
 | – | `570F4A0D01 {start} 05`, repeated until all colours are read | read the effect's colours: `[1]` high nibble = colour count (0–10), low nibble = style; then RGB × up to 5 |
 | – | `570F4A0D02` | read the effect: `[1..2]` style id BE, `[3]` speed, `[4]` colour count |
-| `0` epoch s, `1` colour action, `2` colour fade s, `3` white action, `4` white fade s | `570F4905 {epoch 4 B} {colour action} {colour fade 2 B} {white action} {white fade 2 B}` | sleep timer with fade, per part |
+| `0` epoch s, `1` colour action, `2` colour fade s, `3` white action, `4` white fade s | `570F4905 {epoch 4 B} {colour action} {colour fade 2 B} {white action} {white fade 2 B}` | timer with fade, per part. Action: 0 not set, 1 turn on, 2 turn off. The app offers the fades 0, 5, 15, 30, 60, 300, 600, 900, 1800, 2700 and 3600 s, both for on and off. Cancel: epoch 0 with the same actions and fades |
 | – | `570F4A05` | read the timer: epoch `[6..9]`, colour action `[10]`, colour fade `[11..12]`, white action `[13]`, white fade `[14..15]` (offsets as in the codec **(?)**) |
 | read / write | read / write | `570F4A02` → `[1]`; `570F4902 {v}` | power-loss behaviour (same frames as the strips) |
 
@@ -133,7 +133,7 @@ For the colour ring these are the RGBIC strip frames (`570F4901…`, `570F490D�
 
 ### Effects
 
-The style ids and colours come from the cloud preset list, as for the RGBIC strips; the app has no list of its own. The packing is the same as the RGBIC strips (`570F490D01` + speed `570F490D03`), so the 26 effects in [light-strips.md](light-strips.md) section 4 are the likely list **(?)**; the list was not fetched for this type.
+The style ids and colours come from the cloud preset list, as for the RGBIC strips; the app has no list of its own. The packing is the same as the RGBIC strips (`570F490D01` + speed `570F490D03`), so the 26 effects in [light-strips.md](light-strips.md) section 4 are the likely list **(?)**; the list was not fetched for this type. The app's own-effect page offers the same eight animations as for the strips (50, 52, 53, 55, 57, 61, 62, 63).
 
 ## 4. What ha_switchbot_ble does
 
@@ -148,11 +148,12 @@ RGBICWW Ceiling Light:
 - A new key is confirmed with the status read `570F4A01`, as on the Candle Warmer Lamp: the light accepts the key ID from the account but answers `5702` with `05` (firmware V0.8, 2026-12-14).
 - An effect is started at the light's effect speed (the setting, read with `570F4A0D02`) instead of the preset's own speed (100 or 250), which undid the setting with every effect. Before the settings are read, the preset's speed is sent (firmware V0.8, 2026-12-14).
 - The white brightness `09` alone switches an off white light on, at its last colour temperature (firmware V0.8, 2026-12-14).
-- Two lights under one device, *Main light* (`<device>-main_light`, 2700–6500 K) and *Colour ring* (`<device>-ring`, RGB + effects), plus the power-on state, effect speed, timer flag (disabled) and *Refresh settings*.
+- Two lights under one device, *Main light* (`<device>-main_light`, 2700–6500 K) and *Colour ring* (`<device>-ring`, RGB + effects), plus the power-on state, effect speed, off timer with fade, timer flag (disabled) and *Refresh settings*.
+- The off timer writes `570F4905` with action 2 and the same fade for both parts. A timer set in the app that only turns a part on is shown as no off timer. Not tried on a light (beta).
 
 Open **(?)**: whether type `00` leaves the night light; what the advertisement reports as brightness in night mode; the status brightness mask (`& 0x7F`); `5702` as the firmware read; the flag bit in `570F490101` (always 1); accepting 0C and 80–FE on the RGBICWW light; whether the ring brightness command switches the ring on; which parts `5701 01` switches on; the effect list for W1162000.
 
 ## 5. Not implemented
 
 - Ceiling Light / Pro: toggle (`03`), the hub function, auto modes (cloud schedules), Wi-Fi setup.
-- RGBICWW Ceiling Light: the sleep timer with fade (`570F4905` / `570F4A05`, the per-part action codes are not known); Wi-Fi, OTA and Matter.
+- RGBICWW Ceiling Light: a timer that turns a part on, or only one part off; Wi-Fi, OTA and Matter.

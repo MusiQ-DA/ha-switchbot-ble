@@ -529,7 +529,7 @@ def test_evaporative_reads() -> None:
         check_read(_evaporative(), "read_basic_info", [reply])
         check_read(_evaporative(), "get_extra_settings",
                    [random_reply(rnd, 3), random_reply(rnd, 3), random_reply(rnd, 2),
-                    random_reply(rnd, 6)])
+                    random_reply(rnd, 6), random_reply(rnd, 5)])
     assert OK_READS.count("read_basic_info") > 150
 
 
@@ -543,6 +543,7 @@ EVAPORATIVE_OPS = [
     ("set_over_humidify_protection", (True, 70)), ("set_over_humidify_protection", ()),
     ("set_prompt_sound", (True,)), ("set_alarm_sound", (False,)),
     ("set_dnd", (True, "21:30", "06:15")), ("set_dnd", (False,)),
+    ("set_auto_dry", (True,)), ("reset_filter_usage", ()),
 ]
 
 

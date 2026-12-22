@@ -236,6 +236,9 @@
       },
       "off_timer": {
         "default": "mdi:timer-outline"
+      },
+      "co2_interval_mains": {
+        "default": "mdi:update"
       }
     },
     "select": {
@@ -261,6 +264,15 @@
       },
       "music_style": {
         "default": "mdi:music-note"
+      },
+      "date_format": {
+        "default": "mdi:calendar"
+      },
+      "update_interval": {
+        "default": "mdi:update"
+      },
+      "co2_interval_battery": {
+        "default": "mdi:update"
       }
     },
     "sensor": {
@@ -352,6 +364,12 @@
         "state": {
           "off": "mdi:weather-sunny"
         }
+      },
+      "battery_icon": {
+        "default": "mdi:battery"
+      },
+      "auto_dry": {
+        "default": "mdi:air-filter"
       }
     },
     "remote": {

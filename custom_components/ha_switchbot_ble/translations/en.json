@@ -802,6 +802,15 @@
             },
             "auto_target": {
                 "name": "Auto mode target humidity"
+            },
+            "co2_good_limit": {
+                "name": "CO2 good up to"
+            },
+            "co2_moderate_limit": {
+                "name": "CO2 moderate up to"
+            },
+            "co2_interval_mains": {
+                "name": "CO2 update interval on mains power"
             }
         },
         "select": {
@@ -1038,6 +1047,7 @@
             "alarm_volume": {
                 "name": "Alarm volume",
                 "state": {
+                    "off": "Off",
                     "quiet": "Quiet",
                     "low": "Low",
                     "medium": "Medium",
@@ -1135,6 +1145,45 @@
                 "state": {
                     "latching": "Latching switch",
                     "momentary": "Momentary button"
+                }
+            },
+            "date_format": {
+                "name": "Date format",
+                "state": {
+                    "mm_dd": "MM/DD",
+                    "dd_mm": "DD/MM"
+                }
+            },
+            "update_interval": {
+                "name": "Update interval",
+                "state": {
+                    "300": "5 min",
+                    "600": "10 min",
+                    "1800": "30 min"
+                }
+            },
+            "co2_interval_battery": {
+                "name": "CO2 update interval on battery",
+                "state": {
+                    "300": "5 min",
+                    "600": "10 min",
+                    "1800": "30 min"
+                }
+            },
+            "detection_distance": {
+                "name": "Detection distance",
+                "state": {
+                    "long": "Long",
+                    "medium": "Medium",
+                    "short": "Short"
+                }
+            },
+            "indicator_light": {
+                "name": "Indicator light",
+                "state": {
+                    "bright": "Bright",
+                    "soft": "Soft",
+                    "off": "Off"
                 }
             }
         },
@@ -1598,6 +1647,24 @@
             },
             "light": {
                 "name": "Light"
+            },
+            "button_changes_unit": {
+                "name": "Button changes the unit"
+            },
+            "button_changes_source": {
+                "name": "Button changes the data source"
+            },
+            "battery_icon": {
+                "name": "Battery icon"
+            },
+            "backlight": {
+                "name": "Backlight"
+            },
+            "auto_dry": {
+                "name": "Automatic filter drying"
+            },
+            "indicator_in_sleep": {
+                "name": "Indicator light in Sleep mode"
             }
         },
         "time": {

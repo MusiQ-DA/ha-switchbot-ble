@@ -793,6 +793,15 @@
             },
             "auto_target": {
                 "name": "Docelowa wilgotno\u015b\u0107 trybu auto"
+            },
+            "co2_good_limit": {
+                "name": "CO2 dobre do"
+            },
+            "co2_moderate_limit": {
+                "name": "CO2 \u015brednie do"
+            },
+            "co2_interval_mains": {
+                "name": "Od\u015bwie\u017canie CO2 na zasilaniu"
             }
         },
         "select": {
@@ -1029,6 +1038,7 @@
             "alarm_volume": {
                 "name": "G\u0142o\u015bno\u015b\u0107 alarmu",
                 "state": {
+                    "off": "Wy\u0142\u0105czona",
                     "quiet": "Cichy",
                     "low": "Niska",
                     "medium": "\u015arednia",
@@ -1126,6 +1136,45 @@
                 "state": {
                     "latching": "\u0141\u0105cznik bistabilny",
                     "momentary": "Przycisk chwilowy"
+                }
+            },
+            "date_format": {
+                "name": "Format daty",
+                "state": {
+                    "mm_dd": "MM/DD",
+                    "dd_mm": "DD/MM"
+                }
+            },
+            "update_interval": {
+                "name": "Cz\u0119stotliwo\u015b\u0107 od\u015bwie\u017cania",
+                "state": {
+                    "300": "5 min",
+                    "600": "10 min",
+                    "1800": "30 min"
+                }
+            },
+            "co2_interval_battery": {
+                "name": "Od\u015bwie\u017canie CO2 na baterii",
+                "state": {
+                    "300": "5 min",
+                    "600": "10 min",
+                    "1800": "30 min"
+                }
+            },
+            "detection_distance": {
+                "name": "Zasi\u0119g wykrywania",
+                "state": {
+                    "long": "Daleki",
+                    "medium": "\u015aredni",
+                    "short": "Bliski"
+                }
+            },
+            "indicator_light": {
+                "name": "Lampka wska\u017anika",
+                "state": {
+                    "bright": "Jasna",
+                    "soft": "Przygaszona",
+                    "off": "Wy\u0142\u0105czona"
                 }
             }
         },
@@ -1589,6 +1638,24 @@
             },
             "light": {
                 "name": "\u015awiat\u0142o"
+            },
+            "button_changes_unit": {
+                "name": "Przycisk zmienia jednostk\u0119"
+            },
+            "button_changes_source": {
+                "name": "Przycisk zmienia \u017ar\u00f3d\u0142o danych"
+            },
+            "battery_icon": {
+                "name": "Ikona baterii"
+            },
+            "backlight": {
+                "name": "Pod\u015bwietlenie"
+            },
+            "auto_dry": {
+                "name": "Automatyczne suszenie filtra"
+            },
+            "indicator_in_sleep": {
+                "name": "Lampka wska\u017anika w trybie Sen"
             }
         },
         "time": {

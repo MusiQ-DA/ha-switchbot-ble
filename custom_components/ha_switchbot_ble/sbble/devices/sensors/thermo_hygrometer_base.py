@@ -29,13 +29,18 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, ClassVar
 
-from ...core.device import Device
+from ...core.device import Device, code_of
+from ...core.errors import OperationError
 
 READ_CALIBRATION = "570f37"
 WRITE_CALIBRATION = "570f36"
 
 # two-bit alarm state; known from the hubs, for the meters by analogy (?)
 ALERT_STATES = {0: "none", 1: "low", 2: "high", 3: "other"}
+
+# signal of an alarm (Meter Pro, Climate Panel): volume byte; "off" is its mode byte 0
+ALARM_VOLUMES = {2: "low", 3: "medium", 4: "high"}
+ALARM_VOLUME_OPTIONS = ("off", *ALARM_VOLUMES.values())
 
 MAX_TEMPERATURE_CALIBRATION = 20.0
 MAX_HUMIDITY_CALIBRATION = 50
@@ -128,6 +133,13 @@ class DeviceCalibration:
     calibration_frames: ClassVar[tuple[str, str]] = (READ_CALIBRATION, WRITE_CALIBRATION)
     calibration_ok: ClassVar[frozenset[int]] = frozenset({1})
 
+    async def try_read(self, command: str, what: str, min_length: int) -> bytes | None:
+        """A settings read; None when the firmware rejects it (not supported)."""
+        try:
+            return await self.command(command, what, min_length=min_length)  # type: ignore[attr-defined]
+        except OperationError:
+            return None
+
     async def get_calibration(self) -> Calibration:
         reply = await self.command(  # type: ignore[attr-defined]
             self.calibration_frames[0], "reading calibration", ok=self.calibration_ok,
@@ -146,6 +158,24 @@ class DeviceCalibration:
             "writing calibration", ok=self.calibration_ok,
         )
         return await self.get_calibration()
+
+
+class AlarmSignal(DeviceCalibration):
+    """How loud an alarm is: read ``-> 01 {volume} {mode}``, write ``{volume} {mode}``."""
+
+    alarm_signal_frames: ClassVar[tuple[str, str]]
+
+    async def read_alarm_volume(self) -> None:
+        """Mode 0 off, 2 with sound; mode 1 is not known (?) and left out."""
+        if r := await self.try_read(self.alarm_signal_frames[0], "reading the alarm volume", 3):
+            volume = {0: "off", 2: ALARM_VOLUMES.get(r[1])}.get(r[2])
+            self.merge({"alarm_volume": volume})  # type: ignore[attr-defined]
+
+    async def set_alarm_volume(self, volume: str) -> None:
+        value = "ff00" if volume == "off" else f"{code_of(ALARM_VOLUMES, volume):02x}02"
+        await self.command(  # type: ignore[attr-defined]
+            f"{self.alarm_signal_frames[1]}{value}", "setting the alarm volume")
+        self.merge({"alarm_volume": volume})  # type: ignore[attr-defined]
 
 
 class ThermoHygrometer(DeviceCalibration, Device):

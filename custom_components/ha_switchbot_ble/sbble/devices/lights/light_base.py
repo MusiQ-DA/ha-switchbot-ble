@@ -307,6 +307,10 @@ class LightSettings:
             fade = str(value)
         return {"off_timer": -(-seconds // 60), "timer_fade": fade}
 
+    def _timer_action(self, turn_on: bool, fade: int) -> str:
+        """What follows the time in the timer frame."""
+        return f"{int(turn_on):02X}{int(fade > 0):02X}{fade:04X}"
+
     async def set_off_timer(self, minutes: int, fade: int | None = None,
                             turn_on: bool = False) -> None:
         """Sleep timer: after ``minutes`` turn off (or on); 0 cancels. ``fade`` in
@@ -318,8 +322,8 @@ class LightSettings:
             raise ValueError(f"fade must be one of {TIMER_FADES}")
         seconds = minutes * 60
         value = int(time.time()) + seconds if self.timer_end_time and seconds else seconds
-        await self._write(f"{self.write_prefix}05{value:08X}{int(turn_on):02X}"
-                          f"{int(fade > 0):02X}{fade:04X}", "timer")
+        await self._write(f"{self.write_prefix}05{value:08X}"
+                          + self._timer_action(turn_on, fade), "timer")
         self.merge({"off_timer": minutes, "timer_running": bool(minutes)})
 
     async def set_timer_fade(self, fade: str) -> None:

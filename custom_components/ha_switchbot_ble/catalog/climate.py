@@ -8,13 +8,20 @@ from datetime import time
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass as B
 from homeassistant.components.number import NumberDeviceClass, NumberMode
 from homeassistant.components.sensor import SensorDeviceClass as S
-from homeassistant.const import PERCENTAGE, Platform, UnitOfTemperature, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    Platform,
+    UnitOfRatio,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.util import dt as dt_util
 
 from ..climate import SwitchBotClimateEntity
 from ..const import CONF_HUB_REMOTES
 from ..entity import ButtonDesc, NumberDesc, RemoteDesc, SensorDesc, TimeDesc
 from ..sbble import Model as M
+from ..sbble.devices.climate.climate_panel import ClimatePanel
 from ..sbble.devices.climate.radiator_thermostat import (
     CALIBRATION_RANGE,
     DEFAULT_TEMP_RANGE,
@@ -39,9 +46,18 @@ from ..sbble.devices.hubs.hub_base import (
     HubCommands,
     SensorHub,
 )
-from ..sbble.devices.sensors.meter_pro_base import MAX_TIME_OFFSET, MeterProBase
-from ..sbble.devices.sensors.meter_pro_co2 import MeterProCO2
-from ..sbble.devices.sensors.thermo_hygrometer_base import ALERT_STATES
+from ..sbble.devices.sensors.meter_pro_base import (
+    DATE_FORMATS,
+    MAX_TIME_OFFSET,
+    UPDATE_INTERVALS,
+    MeterProBase,
+)
+from ..sbble.devices.sensors.meter_pro_co2 import (
+    LEVEL_RANGE as CO2_LEVEL_RANGE,
+    MAINS_INTERVAL_RANGE,
+)
+from ..sbble.devices.sensors.motion_sensor import DETECTION_DISTANCES
+from ..sbble.devices.sensors.thermo_hygrometer_base import ALARM_VOLUME_OPTIONS, ALERT_STATES
 from .base import (
     CONFIG,
     ModelSpec,
@@ -71,7 +87,7 @@ CO2_ALERTS = dynamic(
     diag("co2_level", on=False),  # 0-3, the scale is not known
 )
 
-# --- Meter Pro (CO2): clock --------------------------------------------------------
+# --- Meter Pro (CO2): clock and settings --------------------------------------------
 
 
 async def _sync_clock(device: MeterProBase) -> None:
@@ -88,11 +104,21 @@ SYNC_CLOCK = ButtonDesc(key="sync_datetime", translation_key="sync_datetime", ui
                         entity_category=CONFIG, add="always", press_fn=_sync_clock)
 
 
-async def _read_display(device: MeterProCO2, _first: bool) -> None:
-    await device.read_display_settings()
+async def _read_settings(device: MeterProBase | ClimatePanel | SensorHub | Hub3,
+                         _first: bool) -> None:
+    await device.read_settings()
 
 
-CO2_DISPLAY = (
+_OFF = {"entity_registry_enabled_default": False}
+_INTERVALS = tuple(str(s) for s in UPDATE_INTERVALS)
+
+ALARM_VOLUME = setting_select("alarm_volume", ALARM_VOLUME_OPTIONS,
+                              lambda d, v: d.set_alarm_volume(v), **_OFF)
+
+# All off by default: reading them every 6 h costs battery, and only an enabled
+# one makes the integration do it. From the app 10.12, not tried on a unit but for
+# the clock (README: beta).
+METER_PRO_SETTINGS = (
     setting_number(
         "display_time_offset", -(MAX_TIME_OFFSET // 60), MAX_TIME_OFFSET // 60,
         lambda d, v: d.set_time_offset(round(v) * 60), unit=UnitOfTime.MINUTES,
@@ -102,6 +128,42 @@ CO2_DISPLAY = (
     setting_select("time_format", ("12h", "24h"),
                    lambda d, v: d.set_time_display_format(v == "12h"),
                    uid="_time_format", entity_registry_enabled_default=False),
+    setting_select("date_format", DATE_FORMATS.values(), lambda d, v: d.set_date_format(v),
+                   **_OFF),
+    setting_select("update_interval", _INTERVALS, lambda d, v: d.set_update_interval(v), **_OFF),
+    setting_switch("button_changes_unit", lambda d, v: d.set_button_changes_unit(v), **_OFF),
+    setting_switch("battery_icon", lambda d, v: d.set_battery_icon(v), **_OFF),
+    ALARM_VOLUME,
+)
+
+
+def _co2_limit(edge: str) -> NumberDesc:
+    return setting_number(f"co2_{edge}_limit", *CO2_LEVEL_RANGE,
+                          lambda d, v: d.set_co2_limits(**{edge: int(v)}), step=100,
+                          unit=UnitOfRatio.PARTS_PER_MILLION, device_class=NumberDeviceClass.CO2,
+                          **_OFF)
+
+
+CO2_SETTINGS = (
+    _co2_limit("good"),
+    _co2_limit("moderate"),
+    setting_select("co2_interval_battery", _INTERVALS,
+                   lambda d, v: d.set_co2_interval_battery(v), **_OFF),
+    setting_number("co2_interval_mains", *MAINS_INTERVAL_RANGE,
+                   lambda d, v: d.set_co2_interval_mains(int(v)), **_OFF),
+    setting_switch("button_changes_source", lambda d, v: d.set_button_changes_source(v), **_OFF),
+)
+
+# --- Climate Panel (docs/climate-panel.md) ------------------------------------------
+# Needs the key; off by default for the same reasons as the Meter Pro's.
+
+CLIMATE_PANEL = (
+    *METER_ALERTS,
+    setting_select("detection_distance", DETECTION_DISTANCES.values(),
+                   lambda d, v: d.set_detection_distance(v), **_OFF),
+    setting_switch("sound_enabled", lambda d, v: d.set_sound(v), **_OFF),
+    setting_switch("backlight", lambda d, v: d.set_backlight(v), **_OFF),
+    ALARM_VOLUME,
 )
 
 # --- hubs (docs/hubs.md) ------------------------------------------------------------
@@ -130,10 +192,6 @@ def _hub_dnd(edge: str) -> TimeDesc:
 
 def _alarm_limit(key: str, device_class: S, unit: str) -> SensorDesc:
     return diag(key, device_class=device_class, native_unit_of_measurement=unit)
-
-
-async def _read_hub(device: SensorHub | Hub3, _first: bool) -> None:
-    await device.read_settings()
 
 
 HUB_CLIMATE = (
@@ -266,16 +324,19 @@ SPECS = (
     ModelSpec("meter", M.METER, METER_ALERTS, passive=True),
     ModelSpec("meter_plus", M.METER_PLUS, METER_ALERTS, passive=True),
     ModelSpec("indoor_outdoor_thermo_hygrometer", M.INDOOR_OUTDOOR_THERMO_HYGROMETER,
-              (*METER_ALERTS, *dynamic(binary("battery_low", B.BATTERY, tk=None))), passive=True),
-    ModelSpec("meter_pro", M.METER_PRO, (SYNC_CLOCK, *METER_ALERTS), passive=True),
+              (*METER_ALERTS, *dynamic(binary("battery_low", B.BATTERY, tk=None))), passive=True,
+              key_optional=True),
+    ModelSpec("meter_pro", M.METER_PRO, (SYNC_CLOCK, *METER_ALERTS, *METER_PRO_SETTINGS),
+              passive=True, refresh=_read_settings),
     ModelSpec("meter_pro_co2", M.METER_PRO_CO2,
-              (SYNC_CLOCK, *METER_ALERTS, *CO2_ALERTS, *CO2_DISPLAY), passive=True,
-              refresh=_read_display),
-    ModelSpec("hub2", M.HUB2, HUB2, refresh=_read_hub),
-    ModelSpec("hub3", M.HUB3, HUB3, passive=True, refresh=_read_hub),
-    ModelSpec("hubmini_matter", M.HUBMINI_MATTER, SENSOR_HUB, passive=True, refresh=_read_hub),
+              (SYNC_CLOCK, *METER_ALERTS, *CO2_ALERTS, *METER_PRO_SETTINGS, *CO2_SETTINGS),
+              passive=True, refresh=_read_settings),
+    ModelSpec("hub2", M.HUB2, HUB2, refresh=_read_settings),
+    ModelSpec("hub3", M.HUB3, HUB3, passive=True, refresh=_read_settings),
+    ModelSpec("hubmini_matter", M.HUBMINI_MATTER, SENSOR_HUB, passive=True, refresh=_read_settings),
     ModelSpec("weather_station", M.WEATHER_STATION, METER_ALERTS, connectable=False, passive=True),
-    ModelSpec("climate_panel", M.CLIMATE_PANEL, METER_ALERTS, passive=True),
+    ModelSpec("climate_panel", M.CLIMATE_PANEL, CLIMATE_PANEL, passive=True,
+              refresh=_read_settings, key_optional=True),
     ModelSpec("smart_thermostat_radiator", M.SMART_THERMOSTAT_RADIATOR, TRV,
               refresh=read_extra_settings, refresh_delay=90),
 )

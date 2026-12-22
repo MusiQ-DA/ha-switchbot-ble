@@ -29,7 +29,6 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from ...core.device import OK, code_of
-from ...core.errors import OperationError
 from ..optional_encryption import OptionallyEncryptedDevice
 from ..sensors.thermo_hygrometer_base import DeviceCalibration, climate_alerts, decode_climate
 
@@ -105,13 +104,6 @@ class HubCommands(DeviceCalibration):
 
     calibration_frames: ClassVar[tuple[str, str]] = ("570f5704", "570f5605")
     calibration_ok: ClassVar[frozenset[int]] = OK
-
-    async def try_read(self, command: str, what: str, min_length: int) -> bytes | None:
-        """A settings read; None when the firmware rejects it (not supported)."""
-        try:
-            return await self.command(command, what, min_length=min_length)  # type: ignore[attr-defined]
-        except OperationError:
-            return None
 
     async def read_common_settings(self) -> dict[str, Any]:
         """Units and do-not-disturb, merged into the data."""

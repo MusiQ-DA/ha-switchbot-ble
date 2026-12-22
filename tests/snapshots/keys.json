@@ -178,7 +178,11 @@
   "vertical_swing_angle"
  ],
  "climate_panel": [
+  "alarm_volume",
+  "backlight",
   "battery",
+  "detection_distance",
+  "encrypted",
   "humidity",
   "humidity_alert",
   "isOn",
@@ -187,6 +191,7 @@
   "off_keystate",
   "on_keystate",
   "sequence_number",
+  "sound_enabled",
   "temperature",
   "temperature_alert"
  ],
@@ -245,6 +250,7 @@
  ],
  "evaporative_humidifier": [
   "alarm_sound",
+  "auto_dry",
   "child_lock",
   "delay_active",
   "delay_remaining",
@@ -257,6 +263,8 @@
   "filter_hours_since_replace",
   "filter_missing",
   "humidity",
+  "indicator_in_sleep",
+  "indicator_light",
   "isOn",
   "is_meter_binded",
   "meter_online",
@@ -264,6 +272,7 @@
   "over_humidify_protection",
   "over_humidify_threshold",
   "prompt_sound",
+  "reset_filter_usage",
   "sequence_number",
   "tank_removed",
   "target_humidity",
@@ -836,25 +845,42 @@
   "temperature_alert"
  ],
  "meter_pro": [
+  "alarm_volume",
   "battery",
-  "humidity",
-  "humidity_alert",
-  "sync_datetime",
-  "temperature",
-  "temperature_alert"
- ],
- "meter_pro_co2": [
-  "battery",
-  "co2",
-  "co2_alarm",
-  "co2_level",
+  "battery_icon",
+  "button_changes_unit",
+  "date_format",
   "display_time_offset",
   "humidity",
   "humidity_alert",
   "sync_datetime",
   "temperature",
   "temperature_alert",
-  "time_format"
+  "time_format",
+  "update_interval"
+ ],
+ "meter_pro_co2": [
+  "alarm_volume",
+  "battery",
+  "battery_icon",
+  "button_changes_source",
+  "button_changes_unit",
+  "co2",
+  "co2_alarm",
+  "co2_good_limit",
+  "co2_interval_battery",
+  "co2_interval_mains",
+  "co2_level",
+  "co2_moderate_limit",
+  "date_format",
+  "display_time_offset",
+  "humidity",
+  "humidity_alert",
+  "sync_datetime",
+  "temperature",
+  "temperature_alert",
+  "time_format",
+  "update_interval"
  ],
  "motion": [
   "battery",
@@ -1061,8 +1087,10 @@
   "isOn",
   "main_brightness",
   "main_isOn",
+  "off_timer",
   "power_on_state",
   "sequence_number",
+  "timer_fade",
   "timer_running"
  ],
  "rgbicww_floor_lamp": [

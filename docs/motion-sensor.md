@@ -2,7 +2,7 @@
 
 Product: SwitchBot Motion Sensor (PIR + light sensor, battery).
 
-Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10. Nothing was tested on a device. **(?)** marks uncertain items.
+Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10; the encryption key (§2) from the app 10.12, 2026-12-22. Nothing was tested on a device. **(?)** marks uncertain items.
 
 It shares its device handling in the app with the Contact and Presence sensors.
 
@@ -17,7 +17,7 @@ It shares its device handling in the app with the Contact and Presence sensors.
 | Cloud type code | **`WoPresence`** (shown as "Motion Sensor"). Not to be confused with `WoPresenceSensor` = W1101000, the mmWave sensor; see `presence-sensor.md`. |
 | BLE id | service data byte 0 & 0x7F = `0x73` **`s`**. Pairing mode: `0x53` **`S`**. |
 | sbble | `MotionSensor`, chars `s` and `S` |
-| Encryption | Plaintext, unless the adv encryption flag is set (service data b1, see §4) **or** the BLE firmware version is ≥ 19. Then the app uses the keypad-style key scheme. Whether 19 means v1.9 **(?)**. |
+| Encryption | Plaintext, unless the adv encryption flag is set (service data b1, see §4) **or** the BLE firmware version is ≥ 19. Then the key comes from the account, see the end of §2. Whether 19 means v1.9 **(?)**. |
 
 ## 2. App BLE commands
 
@@ -36,6 +36,8 @@ Plaintext payloads are shown; the encryption wrapper is added on top when needed
 | `57000D09` | Cloud on | Work mode: cloud service **on**. Comes after two `570012` bind writes (below) |
 | `570012 01 00 11 00 01` + 16 ASCII chars | Cloud on | Bind info, part 1: the user id with the dashes removed |
 | `570012 02 00 07 00 01` + 6-byte hub MAC | Cloud on | Bind info, part 2: the parent hub's MAC |
+
+**The key.** The app gets it from the SwitchBot account with the same request as for the locks and keypads (device address, key type "user"), and the frames are the same AES-CTR frames. So the key our library already fetches for other devices should work here **(?)**. When the account has no key for the sensor yet, the app creates one with the sensor over Bluetooth and stores it in the account; until the app has done that there is nothing to fetch. We do not repeat that step, because it replaces the keys in the sensor.
 
 ### `5703` settings byte
 

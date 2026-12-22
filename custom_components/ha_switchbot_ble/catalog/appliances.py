@@ -30,7 +30,10 @@ from ..light import (
 from ..number import AssumedNumber
 from ..sbble import Model as M
 from ..sbble.devices.air.air_purifier_base import INDICATOR_MODES, OFF_TIMER_MAX_MINUTES
-from ..sbble.devices.air.evaporative_humidifier import PROTECTION_THRESHOLD_RANGE
+from ..sbble.devices.air.evaporative_humidifier import (
+    INDICATOR_LIGHTS,
+    PROTECTION_THRESHOLD_RANGE,
+)
 from ..sbble.devices.air.fan_base import NightLightState
 from ..sbble.devices.air.humidifier import (
     AUTO_TARGET_RANGE,
@@ -79,13 +82,15 @@ KEY_TONE = setting_switch("beep_enabled", _set("set_beep"), translation_key="sou
 CHILD_LOCK = _toggle("child_lock", lambda d: d.is_child_lock_on(),
                      lambda d: d.open_child_lock(), lambda d: d.close_child_lock())
 
+RESET_FILTER_USAGE = ButtonDesc(
+    key="reset_filter_usage", translation_key="reset_filter_usage", uid="_reset_filter_usage",
+    entity_category=CONFIG, add="always", press_fn=lambda d: d.reset_filter_usage())
+
 PURIFIER = (
     main(Platform.FAN, SwitchBotAirPurifierEntity),
     main(Platform.LIGHT, SwitchbotAirPurifierLightEntity),
     CHILD_LOCK,
-    ButtonDesc(key="reset_filter_usage", translation_key="reset_filter_usage",
-               uid="_reset_filter_usage", entity_category=CONFIG, add="always",
-               press_fn=lambda d: d.reset_filter_usage()),
+    RESET_FILTER_USAGE,
     KEY_TONE,
     setting_select("indicator_mode", INDICATOR_MODES.values(), _set("set_indicator_mode")),
     setting_number("off_timer", 0, OFF_TIMER_MAX_MINUTES, lambda d, v: d.set_off_timer(int(v)),
@@ -187,6 +192,12 @@ EVAPORATIVE_HUMIDIFIER = (
                    mode=NumberMode.SLIDER),
     _dnd("start"),
     _dnd("end"),
+    # from the SwitchBot app 10.12, not tried on a unit (README: beta)
+    setting_switch("auto_dry", _set("set_auto_dry")),
+    setting_select("indicator_light", INDICATOR_LIGHTS.values(),
+                   lambda d, v: d.set_indicator(light=v)),
+    setting_switch("indicator_in_sleep", lambda d, v: d.set_indicator(in_sleep=v)),
+    RESET_FILTER_USAGE,
     *dynamic(
         problem("tank_removed", cat=None),
         problem("tilted_alert", cat=None),
@@ -197,7 +208,7 @@ EVAPORATIVE_HUMIDIFIER = (
         binary("delay_active", on=False),
         duration("filter_hours_since_clean", UnitOfTime.HOURS),
         duration("filter_hours_since_replace", UnitOfTime.HOURS),
-        diag("drying_remaining", on=False),  # unit not confirmed by the app
+        duration("drying_remaining", UnitOfTime.SECONDS, on=False),
         duration("delay_remaining", UnitOfTime.SECONDS, on=False),
     ),
 )

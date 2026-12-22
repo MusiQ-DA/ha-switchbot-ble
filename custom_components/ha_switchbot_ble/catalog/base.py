@@ -52,6 +52,9 @@ class ModelSpec:
     poll_interval: timedelta | None = None  # reads what no advertisement announces
     options: tuple[str, ...] = ()  # extra options in the options flow
     panel_kind: str | None = None  # the panel's device group, when not derived
+    # an encrypted model whose readings all come from advertisements: it can be added
+    # without the key, which only opens its settings and the panel's calibration
+    key_optional: bool = False
     _items: dict[Platform, list[CatalogItem]] = field(
         default_factory=dict, init=False, compare=False, repr=False
     )
@@ -85,12 +88,6 @@ class ModelSpec:
         """Commands are (or, on newer firmware, can be) encrypted with the key from the
         SwitchBot account."""
         return issubclass(self.device_cls, EncryptedDevice)
-
-    @property
-    def key_optional(self) -> bool:
-        """An encrypted model whose entities all come from advertisements: the key only
-        opens the panel's calibration."""
-        return self.encrypted and self.passive and self.refresh is None
 
     def items(self, platform: Platform) -> list[CatalogItem]:
         return self._items.get(platform, [])

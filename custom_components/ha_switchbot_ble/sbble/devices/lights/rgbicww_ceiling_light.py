@@ -9,6 +9,8 @@ speed, effect read-back); the white light has its own commands:
 - ``570F490109 {bri}`` white brightness, ``570F490110 {K}`` white colour
   temperature, ``570F490111 {bri} {K}`` both
 - ``5701{01|02}`` the whole light on / off
+- ``570F4905 {end time, Unix s} {ring action} {ring fade s} {white action}
+  {white fade s}``: timer, read with ``570F4A05``; action 0 not set, 1 on, 2 off
 
 This device's own data keys: ``isOn`` / ``brightness`` / ``color_mode`` / RGB /
 ``effect`` are the ring's (as on the strips), ``main_isOn`` /
@@ -20,6 +22,7 @@ accepted is followed by a status read.
 from __future__ import annotations
 
 from dataclasses import replace
+import time
 from typing import Any
 
 from ...core.advertisement import device
@@ -28,6 +31,7 @@ from ...core.errors import OperationError
 from .light_base import (
     MAX_TEMP,
     MIN_TEMP,
+    TIMER_FADES,
     ColorMode,
     _validate_brightness,
     _validate_color_temp,
@@ -81,6 +85,7 @@ class RgbicwwCeilingLight(RgbicLightBase):
     # confirm it with the status read (570F4A01), as the Candle Warmer Lamp does
     # (firmware V0.8, 2026-12-14)
     verify_with_status = True
+    timer_end_time = True  # unlike the encrypted strips
 
     # --- state ------------------------------------------------------------------------
 
@@ -122,12 +127,33 @@ class RgbicwwCeilingLight(RgbicLightBase):
     # --- reading -------------------------------------------------------------------------
 
     async def read_settings(self) -> dict[str, Any]:
-        """Firmware, power-loss behaviour and effect speed. The sleep timer
-        (``570F4905`` / ``570F4A05``) is left out: its action codes are not known."""
+        """Firmware, power-loss behaviour, timer and effect speed."""
         await self.read_firmware()
-        await self.read_power_on_state()
+        await self.read_power_loss_and_timer()
         await self._read_effect_params()
         return self.data
+
+    # --- timer ---------------------------------------------------------------------------
+
+    def _parse_timer(self, reply: bytes) -> dict[str, Any]:
+        """``[6..9]`` end time, then action and fade of the ring and of the white light.
+
+        A timer set in the app can turn a part on: that is no off timer."""
+        if len(reply) < 16:
+            return {}
+        fades = [int.from_bytes(reply[at + 1:at + 3], "big")
+                 for at in (10, 13) if reply[at] == OFF]
+        if not fades:
+            return {"off_timer": 0}
+        seconds = max(0, int.from_bytes(reply[6:10], "big") - int(time.time()))
+        timer: dict[str, Any] = {"off_timer": -(-seconds // 60)}
+        if fades[-1] in TIMER_FADES:
+            timer["timer_fade"] = str(fades[-1])
+        return timer
+
+    def _timer_action(self, turn_on: bool, fade: int) -> str:
+        """The same for both parts."""
+        return f"{ON if turn_on else OFF:02X}{fade:04X}" * 2
 
     # --- operations ----------------------------------------------------------------------
 

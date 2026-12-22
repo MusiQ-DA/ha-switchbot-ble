@@ -2,7 +2,7 @@
 
 Product: SwitchBot Contact Sensor (door/window magnet sensor with motion sensor, light sensor and a button).
 
-Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10. Nothing was tested on a device. **(?)** marks uncertain items.
+Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10; the encryption key (§1) from the app 10.12, 2026-12-22. Nothing was tested on a device. **(?)** marks uncertain items.
 
 The Contact Sensor shares its device handling in the app with the Motion Sensor and the Presence Sensor.
 
@@ -17,7 +17,7 @@ The Contact Sensor shares its device handling in the app with the Motion Sensor 
 | Cloud device type | `WoContact` |
 | Service-data byte 0 (& 0x7F) | `0x64` "d" = normal; `0x44` "D" = pairing mode |
 | Manufacturer id | 2409 (0x0969) |
-| Encrypted commands | Yes from BLE firmware version **≥ 16**, or when the adv flag says so (below). The key comes from the same key setup as the Keypad / Button, not the lock one. |
+| Encrypted commands | Yes from BLE firmware version **≥ 16**, or when the adv flag says so (below). The key comes from the account, see the end of §1. |
 | ha_switchbot_ble | passive (non-connectable), advertisements only |
 
 ## 1. App BLE commands
@@ -62,6 +62,8 @@ The app first reads the current values (`5702`), changes one field, then writes 
 **Byte 5** (BLE variant only):
 - bits 0–1: light-sensor action: 0 = none, **1 = calibrate** ("confirm the current ambient brightness is dim"; it fails if the room is too bright), **2 = reset** to the default threshold.
 - bit 2: **1 = normal mode, 0 = test mode**. The installation guide ("Test", "Open and close the door…") switches to test mode while it polls `570011`, then writes normal mode again.
+
+**The key.** The app gets it from the SwitchBot account with the same request as for the locks and keypads (device address, key type "user"), and the frames are the same AES-CTR frames. So the key our library already fetches for other devices should work here **(?)**. When the account has no key for the sensor yet, the app creates one with the sensor over Bluetooth and stores it in the account; until the app has done that there is nothing to fetch. We do not repeat that step, because it replaces the keys in the sensor.
 
 ## 2. Read reply layouts
 
@@ -166,4 +168,4 @@ Advertisements only: the sensor is passive in HA and no command is sent.
 - Format of the 8-byte timestamp in `5709 01` **(?)**.
 - Does adv b8 really carry the button counter? The app does not read it **(?)**.
 - Is the mfr-data layout sbble uses real, and on which firmware **(?)**?
-- How the fw ≥ 16 encryption key is obtained. It is not the lock key; it may be in the cloud key list for "button"-type devices **(?)**.
+- Whether the account key (§1) is accepted by a real sensor **(?)**.

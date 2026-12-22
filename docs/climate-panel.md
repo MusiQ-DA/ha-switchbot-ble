@@ -2,11 +2,11 @@
 
 Product: Home Climate Panel (temperature, humidity, motion, light and two buttons).
 
-Source: the SwitchBot app 10.12; analysis of 2026-12-22. Nothing was tested on a device; our code was tested with mocks. The panel's own pages are downloaded by the app at run time and were not part of this analysis, so the meaning of several setting values is open. **(?)** marks items that are not proven.
+Source: the SwitchBot app 10.12; analysis of 2026-12-22. Nothing was tested on a device; our code was tested with mocks. **(?)** marks items that are not proven.
 
 **Our code:**
 - Library: `sbble/devices/climate/climate_panel.py`.
-- Integration: `catalog/climate.py` (advertisement-only sensors), `catalog/common.py` (button events).
+- Integration: `catalog/climate.py` (sensors, settings), `catalog/common.py` (button events).
 
 ## 1. Identity
 
@@ -42,12 +42,13 @@ A key state byte is bits 7–5 the press type (0 power-on, 1 single, 2 double, 3
 
 | Frame | Meaning |
 |---|---|
-| `5702` / `5703 {motion} {mode} {beep} {key sound} {unit} {backlight}` | basic settings, one byte each; the values and the layout of the read reply are open |
+| `5702` / `5703 {motion} {mode} {beep} {key sound} {unit} {backlight}` | basic settings, below |
+| `570011` | live motion and light: `[2..5]` time of the last motion (u32 s), `[6]` = 2 bright, `[7]` = 1 motion |
 | `570f7501` | current values → `01 {battery} {[2]} {[3]} {[4]}`: `[2]` bits 0–3 tenths, bits 4–5 comfort; `[3]` bit 7 positive, bits 0–6 whole °C; `[4]` bits 0–6 humidity |
-| `570f7503` / `570f7402 TT HH DD` | on-device calibration; the bytes are probably those of the meters **(?)** |
-| `570f75020101` / `570f740101` + limits | comfort range, layout probably as in `docs/meters.md` **(?)** |
-| `570f45 {part}` / `570f44 {part info} …` | all alarm limits, in two parts; part info = count in bits 4–7, index in bits 0–3; the first part of a write carries 13 bytes |
-| `570f750204` / `570f740104 {volume} {mode}` | alarm volume and light / sound mode |
+| `570f7503` / `570f7402 TT HH DD` | on-device calibration, bytes as in `docs/meters.md` |
+| `570f75020101` / `570f740101` + limits | comfort range, 6 bytes as in `docs/meters.md` section 4 |
+| `570f45 {part}` / `570f44 {part info} …` | all alarm limits, in two parts; part info = count in bits 4–7, index in bits 0–3; the first part of a write carries 13 bytes. Together they are the 17 bytes of the Meter Pro (`docs/meters.md` section 4) |
+| `570f750204` / `570f740104 {volume} {mode}` | alarm signal, values as on the Meter Pro |
 | `570f750205` / `570f740105` | active alarm signal: read / silence |
 | `570f740106` | clear the alarm state |
 | `570f7504` / `570f7403` | update threshold and time |
@@ -58,16 +59,35 @@ A key state byte is bits 7–5 the press type (0 power-on, 1 single, 2 double, 3
 | `57004f…` / `57004e…` | do-not-disturb periods (layout in `docs/meters.md`) |
 | `570f7508`, `570f7507`, `570f751001` / `02` | read: air conditioner, assigned hub, assigned radiator thermostats |
 
+**Basic settings.** In a write `FF` keeps the present value, so one setting can be changed without reading the others (the app does it this way).
+
+| Written byte | Reply of `5702` | Values |
+|---|---|---|
+| 0 motion | `[4]` | as in `docs/motion-sensor.md`: bit 1 test mode, bits 2–3 detection distance (0 long, 1 medium, 2 short), bits 5–6 light-sensor calibration (`40` = take the present light as dark; reply `[1]` 0 = accepted). The app copies the other bits from the last read |
+| 1 mode, 2 beep | open | open; the app never writes them |
+| 3 key sound | `[7]` | 1 on, 0 off |
+| 4 unit | `[8]` | 1 = Fahrenheit, else Celsius. No page of the app writes it, so the written value is a guess **(?)** |
+| 5 backlight | `[12]` | 1 on, 0 off |
+
+The reply also has the battery % `[1]`, the firmware `[2]` **(?)**, a count of paired devices `[5]` **(?)** and do-not-disturb `[11]` (1 = active).
+
 The buttons act on other devices through stored actions: `570500 {button} {part}` / `570600 {button} {part info} …` hold the action, `570501` / `570601` the paired device (its MAC, type and key id), in parts of 12 bytes. The key of an encrypted target is stored with `570f2003`, `570f2004` (two halves) and removed with `570f2002`.
 
 ## 4. What ha_switchbot_ble does
 
-Temperature, humidity, their alarm states, battery, motion, light and the two buttons from advertisements. Each button is an event entity (`press`); its `press_type` attribute says single, double or long. No connection is used and no key is asked for.
+Temperature, humidity, their alarm states, battery, motion, light and the two buttons from advertisements. Each button is an event entity (`press`); its `press_type` attribute says single, double or long. None of them needs the key.
+
+With the key from the account (optional when the panel is added; a panel added before has to be deleted and added again to get it):
+- Settings, off by default: detection distance, key sound, backlight, alarm volume. They are read every 6 h only when one of their entities is enabled.
+- The panel's correction tab writes the on-device calibration; without the key it keeps an offset in Home Assistant.
+- A write of the distance reads the motion byte first, keeps its bits 0, 4 and 7 and clears the test mode and calibration bits, so that it starts neither.
+
+This part is beta: it comes from the app, no panel was tried.
 
 ## 5. Not implemented
 
 - Absolute humidity alarm and comfort state from the advertisement.
-- Every setting; writing needs the key and the open values.
+- The unit (its written value is a guess), the light-sensor calibration, do-not-disturb, the alarm limits and the comfort range.
 
 ## 6. Dangerous commands (never send)
 
@@ -75,4 +95,4 @@ Temperature, humidity, their alarm states, battery, motion, light and the two bu
 
 ## 7. Open questions
 
-Values of the `5703` bytes and the `5702` reply; alarm sound modes; comfort state values.
+The mode and beep bytes of `5703`; bytes `[3]`, `[6]`, `[9]` and `[10]` of the `5702` reply; whether the unit byte is written as it is read; comfort state values.

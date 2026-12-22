@@ -40,6 +40,7 @@ from custom_components.ha_switchbot_ble.sbble.devices.air.humidifier import (
     parse_humidifier,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.climate.climate_panel import (
+    ClimatePanel,
     parse_climate_panel,
     press_type,
 )
@@ -959,6 +960,119 @@ def test_meter_pro_calibration_has_its_own_frames() -> None:
     assert sent(dev) == ["570f6803808205", "570f6903"]
 
 
+# 570f690701: [15..16] interval, [17] date, [18] button, [19] battery icon
+METER_DISPLAY = "01 11 50" + "00" * 12 + "0258 01 01 01"
+
+
+def _meter_replies(firmware: int, **more: str):
+    """Answers of a Meter Pro by frame; what is not listed is refused."""
+    replies = {"5702": f"01 5a {firmware:02x}", "570f690506": "01 00 000e10",
+               "570f6901": "01e402942380 07e90c1e083701", "570f690701": METER_DISPLAY,
+               "570f690204": "01 03 02"} | more
+    return lambda cmd: bytes.fromhex(replies.get(cmd.hex(), "05"))
+
+
+def test_meter_pro_settings() -> None:
+    dev = make(MeterPro, _meter_replies(16), encrypted=False)
+    run(dev.read_settings())
+    assert dev.data == {
+        "battery": 90, "firmware": 1.6, "display_time_offset": 3600, "time_format": "12h",
+        "update_interval": "600", "date_format": "dd_mm", "button_changes_unit": False,
+        "battery_icon": True, "alarm_volume": "medium"}
+    # older firmware: no date format and battery icon; everything refused: nothing known
+    dev = make(MeterPro, _meter_replies(14), encrypted=False)
+    run(dev.read_settings())
+    assert "date_format" not in dev.data and "battery_icon" not in dev.data
+    dev = make(MeterPro, lambda _cmd: b"\x05", {"update_interval": "300"}, encrypted=False)
+    run(dev.read_settings())
+    assert dev.data == {"update_interval": "300"}
+
+
+@pytest.mark.parametrize("method, value, frame, key", [
+    ("set_update_interval", "1800", "570f680701050708", "update_interval"),
+    ("set_date_format", "mm_dd", "570f6807010700", "date_format"),
+    ("set_button_changes_unit", True, "570f6807010600", "button_changes_unit"),
+    ("set_button_changes_unit", False, "570f6807010601", "button_changes_unit"),
+    ("set_battery_icon", True, "570f6807010801", "battery_icon"),
+    ("set_alarm_volume", "off", "570f680204ff00", "alarm_volume"),
+    ("set_alarm_volume", "high", "570f6802040402", "alarm_volume"),
+])
+def test_meter_pro_setting_frames(method: str, value: Any, frame: str, key: str) -> None:
+    dev = make(MeterPro, [b"\x01"], encrypted=False)
+    run(getattr(dev, method)(value))
+    assert sent(dev) == [frame] and dev.data[key] == value
+
+
+def test_meter_pro_co2_settings() -> None:
+    co2 = {"570f69020302": "01 03e8 0578", "570f690b03": "01 003c", "570f690b04": "01 0708",
+           "570f690704": "01 00 01"}
+    dev = make(MeterProCO2, _meter_replies(17, **co2), encrypted=False)
+    run(dev.read_settings())
+    assert {k: dev.data[k] for k in (
+        "co2_good_limit", "co2_moderate_limit", "co2_interval_mains", "co2_interval_battery",
+        "button_changes_unit", "button_changes_source")} == {
+        "co2_good_limit": 1000, "co2_moderate_limit": 1400, "co2_interval_mains": 60,
+        "co2_interval_battery": "1800", "button_changes_unit": True,
+        "button_changes_source": True}
+    dev._exchange = AsyncMock(return_value=b"\x01")
+    run(dev.set_co2_limits(good=900))
+    run(dev.set_co2_limits(moderate=2000))
+    run(dev.set_co2_interval_mains(30))
+    run(dev.set_co2_interval_battery("300"))
+    run(dev.set_button_changes_unit(False))
+    run(dev.set_button_changes_source(False))
+    frames = ["570f6802030203840578", "570f68020302038407d0", "570f68070b01001e",
+              "570f68070b06012c", "570f680701060101", "570f680701060100"]
+    assert sent(dev) == frames
+    for bad in ({"good": 2000}, {"moderate": 900}, {"good": 300}):
+        with pytest.raises(ValueError):
+            run(dev.set_co2_limits(**bad))
+    assert sent(dev) == frames
+    # before firmware 17 the button is the Meter Pro's
+    dev = make(MeterProCO2, _meter_replies(15, **co2), encrypted=False)
+    run(dev.read_settings())
+    assert "button_changes_source" not in dev.data and "co2_interval_mains" not in dev.data
+    dev._exchange = AsyncMock(return_value=b"\x01")
+    run(dev.set_button_changes_unit(True))
+    assert sent(dev) == ["570f6807010600"]
+
+
+# motion byte e6: bit 7, both calibration bits, test mode, medium distance
+CLIMATE_PANEL_SETTINGS = bytes.fromhex("01 5a 0a 00 e6 00 00 01 00 00 00 00 00")
+
+
+def test_climate_panel_settings() -> None:
+    replies = [CLIMATE_PANEL_SETTINGS, bytes.fromhex("01 04 02")]
+    dev = make(ClimatePanel, replies)
+    run(dev.read_settings())
+    assert sent(dev) == ["5702", "570f750204"]
+    assert dev.data == {"battery": 90, "firmware": 1.0, "detection_distance": "medium",
+                        "sound_enabled": True, "backlight": False, "alarm_volume": "high"}
+    dev = make(ClimatePanel, [b"\x01", b"\x01", CLIMATE_PANEL_SETTINGS, b"\x01", b"\x01"])
+    run(dev.set_sound(False))
+    run(dev.set_backlight(True))
+    # neither the test mode nor a calibration is started, the other bits are kept
+    run(dev.set_detection_distance("short"))
+    run(dev.set_alarm_volume("low"))
+    assert sent(dev) == ["5703ffffff00ffff", "5703ffffffffff01", "5702", "570388ffffffffff",
+                         "570f7401040202"]
+    dev = make(ClimatePanel, [b"\x01", bytes.fromhex("01808205")])
+    assert run(dev.set_calibration(0.5, 2)) == Calibration(0.5, 2)
+    assert sent(dev) == ["570f7402808205", "570f7503"]
+
+
+def test_climate_panel_without_key_sends_nothing() -> None:
+    dev = ClimatePanel(BLE)
+    dev.data = parse_climate_panel(None, MAC + bytes.fromhex("01 5a 95 94 2d 00 00 22 41 80"))
+    before = dict(dev.data)
+    assert dev.key_missing
+    run(dev.read_settings())
+    assert dev.data == before
+    with pytest.raises(OperationError) as err:
+        run(dev.set_backlight(True))
+    assert err.value.key == "encryption_key_needed"
+
+
 def test_climate_panel_alarms_and_press_type() -> None:
     d = parse_climate_panel(None, MAC + bytes.fromhex("01 5a 95 94 2d 00 00 22 41 80"))
     assert (d["temperature_alert"], d["humidity_alert"]) == ("high", "low")
@@ -1243,6 +1357,7 @@ def test_humidifier_settings() -> None:
             b"\x01\x03\x01",
             b"\x01\x00",
             b"\x01\x01\x16\x00\x05\x1e",
+            b"\x01\x02\x00\x00\x00",
             b"\x01", b"\x01", b"\x01", b"\x01", b"\x01",
         ],
     )
@@ -1260,22 +1375,42 @@ def test_humidifier_settings() -> None:
         "over_humidify_protection": True,
         "over_humidify_threshold": 70,
         "prompt_sound": True,
+        "indicator_light": None,
+        "indicator_in_sleep": True,
         "alarm_sound": False,
         "dnd_enabled": True,
         "dnd_start_utc": "22:00",
         "dnd_end_utc": "05:30",
+        "auto_dry": False,
     }
     assert sent(dev) == [
         "570f4402",
         "570f4409",
         "570f440d",
         "570f440e",
+        "570f440c",
         "570f43030141",
         "570f430800",
         "570f430b01",
         "570f430e01151e051e",
         "570f430e00151e051e",
     ]
+
+
+def test_humidifier_light_drying_and_filter() -> None:
+    # the light and its Sleep-mode bit share a byte: read before each write
+    dev = _dev(EvaporativeHumidifier, [b"\x01\x0a\x01", b"\x01", b"\x01\x09\x01", b"\x01"])
+    run(dev.set_indicator(light="soft"))
+    run(dev.set_indicator(in_sleep=True))
+    assert sent(dev) == ["570f4409", "570f430709", "570f4409", "570f430701"]
+    assert dev.data["indicator_light"] == "soft" and dev.data["indicator_in_sleep"] is True
+    dev = _dev(EvaporativeHumidifier, [b"\x01"] * 3)
+    dev.data = {"filter_hours_since_clean": 241}
+    run(dev.set_auto_dry(True))
+    run(dev.set_auto_dry(False))
+    run(dev.reset_filter_usage())
+    assert sent(dev) == ["570f430a01", "570f430a02", "570f430902"]
+    assert dev.data == {"filter_hours_since_clean": 0, "auto_dry": False}
 
 
 # ============================================================================
@@ -2578,11 +2713,12 @@ def test_rgbicww_ceiling_effects_and_settings() -> None:
     dev = _cl2([b"\x01"] * 3 + [CL2_STATUS[:10] + b"\x07"], {"effect_speed": 3})
     run(dev.set_effect("dream"))
     assert sent(dev)[-2:] == ["570f490d0303", "570f4a01"]
-    # settings: firmware, power-loss, effect speed (no music, no timer)
-    dev = _cl2([bytes.fromhex("01 00 0b"), bytes.fromhex("01 01"),
+    # settings: firmware, power-loss, timer (refused here), effect speed (no music)
+    dev = _cl2([bytes.fromhex("01 00 0b"), bytes.fromhex("01 01"), b"\x05",
                 bytes.fromhex("01 0035 80 01")])
     run(dev.read_settings())
-    assert sent(dev) == ["570003", "570f4a02", "570f4a0d02"]
+    assert sent(dev) == ["570003", "570f4a02", "570f4a05", "570f4a0d02"]
+    assert "off_timer" not in dev.data
     assert (dev.data["firmware"], dev.data["power_on_state"], dev.data["effect_speed"]) == (
         1.1, "on", 128)
     dev = _cl2([b"\x01"] * 2)
@@ -2590,6 +2726,24 @@ def test_rgbicww_ceiling_effects_and_settings() -> None:
     run(dev.set_effect_speed(200))
     assert sent(dev) == ["570f490202", "570f490d03c8"]
 
+
+def test_rgbicww_ceiling_timer() -> None:
+    """End time, then action (1 on, 2 off) and fade of the ring and of the white light."""
+    now = 1_800_000_000
+    with patch("time.time", return_value=now):
+        dev = _cl2([b"\x01"] * 2, {"timer_fade": "300"})
+        run(dev.set_off_timer(10))
+        run(dev.set_off_timer(0))
+        assert sent(dev) == [f"570f4905{now + 600:08x}02012c02012c", "570f49050000000002012c02012c"]
+        assert dev.data["off_timer"] == 0 and dev.data["timer_running"] is False
+
+        def read(end: int, parts: str) -> dict[str, Any]:
+            return _cl2()._parse_timer(bytes.fromhex(f"01 0000000000 {end:08x} {parts}"))
+
+        assert read(now + 61, "02 0000 02 001e") == {"off_timer": 2, "timer_fade": "30"}
+        assert read(now + 60, "02 003c 01 0000") == {"off_timer": 1, "timer_fade": "60"}
+        assert read(now + 60, "01 0000 00 0000") == {"off_timer": 0}  # turns the ring on
+        assert read(now - 60, "02 0000 02 0000") == {"off_timer": 0, "timer_fade": "0"}
 
 
 # ============================================================================

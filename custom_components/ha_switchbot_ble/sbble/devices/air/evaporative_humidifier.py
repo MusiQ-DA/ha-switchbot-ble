@@ -11,7 +11,7 @@ from typing import Any
 
 from ...core.advertisement import device
 from ...core.const import Model
-from ...core.device import EncryptedDevice
+from ...core.device import EncryptedDevice, code_of
 from ...core.errors import OperationError
 from .air_base import Operated
 
@@ -69,6 +69,11 @@ SET_ALARM_SOUND = "570f430b"
 READ_ALARM_SOUND = "570f440d"  # the read id differs from the write
 SET_DND = "570f430e"  # + enabled + start h m + end h m (UTC)
 READ_DND = "570f440e"
+SET_LIGHT = "570f4307"  # + bits 0-2 light, bit 3 off in Sleep mode
+RESET_CLEANING_TIME = "570f430902"
+SET_AUTO_DRY = "570f430a"  # + 01 on / 02 off
+READ_AUTO_DRY = "570f440c"  # -> st, 1 on / 2 off / 3 on a schedule, schedule
+INDICATOR_LIGHTS = {0: "bright", 1: "soft", 2: "off"}
 PROTECTION_THRESHOLD_RANGE = (1, 99)  # the app's range was not found; the device checks
 
 
@@ -228,12 +233,17 @@ class EvaporativeHumidifier(Operated, EncryptedDevice):
             s["over_humidify_threshold"] = r[2]
         if (r := await self.try_setting(READ_LIGHT_SOUND, "reading sound")) and len(r) > 2:
             s["prompt_sound"] = r[2] == 1
+            s["indicator_light"] = INDICATOR_LIGHTS.get(r[1] & 0x07)
+            s["indicator_in_sleep"] = not r[1] & 0x08
         if (r := await self.try_setting(READ_ALARM_SOUND, "reading the alarm")) and len(r) > 1:
             s["alarm_sound"] = r[1] == 1
         if (r := await self.try_setting(READ_DND, "reading do-not-disturb")) and len(r) > 5:
             s["dnd_enabled"] = r[1] == 1
             s["dnd_start_utc"] = f"{r[2]:02d}:{r[3]:02d}"
             s["dnd_end_utc"] = f"{r[4]:02d}:{r[5]:02d}"
+        if (r := await self.try_setting(READ_AUTO_DRY, "reading auto dry")) and len(r) > 1:
+            # not known (no entity) with a schedule, which a write would replace
+            s["auto_dry"] = {1: True, 2: False}.get(r[1])
         self.merge(s)
         return s
 
@@ -259,6 +269,28 @@ class EvaporativeHumidifier(Operated, EncryptedDevice):
     async def set_alarm_sound(self, enabled: bool) -> None:
         await self.setting(f"{SET_ALARM_SOUND}{int(enabled):02x}", "setting the alarm sound",
                            {"alarm_sound": enabled})
+
+    async def set_auto_dry(self, enabled: bool) -> None:
+        """Dry the filter whenever the humidifier is turned off."""
+        await self.setting(f"{SET_AUTO_DRY}{1 if enabled else 2:02x}", "setting auto dry",
+                           {"auto_dry": enabled})
+
+    async def set_indicator(self, light: str | None = None, in_sleep: bool | None = None) -> None:
+        """The light, or whether it stays on (soft) in Sleep mode. Both share a byte."""
+        value = (await self.setting(READ_LIGHT_SOUND, "reading the light"))[1] & 0x0F
+        updates: dict[str, Any] = {}
+        if light is not None:
+            value = value & 0x08 | code_of(INDICATOR_LIGHTS, light)
+            updates["indicator_light"] = light
+        if in_sleep is not None:
+            value = value & 0x07 | (0 if in_sleep else 0x08)
+            updates["indicator_in_sleep"] = in_sleep
+        await self.setting(f"{SET_LIGHT}{value:02x}", "setting the light", updates)
+
+    async def reset_filter_usage(self) -> None:
+        """Start counting the time since the last filter cleaning again."""
+        await self.setting(RESET_CLEANING_TIME, "resetting the filter usage",
+                           {"filter_hours_since_clean": 0})
 
     async def set_dnd(self, enabled: bool | None = None, start_utc: str | None = None,
                       end_utc: str | None = None) -> None:
