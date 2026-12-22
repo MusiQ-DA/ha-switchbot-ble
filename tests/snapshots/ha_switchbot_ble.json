@@ -2480,11 +2480,54 @@
    "unique_id": "aabbccddeeff-door_open"
   },
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff_refresh_settings"
+  },
+  {
    "class": "SwitchbotGarageDoorOpenerEntity",
    "device_class": "garage",
    "entity_registry_enabled_default": true,
    "platform": "cover",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "press_duration",
+   "native_max_value": 3,
+   "native_min_value": 1,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "press_duration",
+   "unique_id": "aabbccddeeff-press_duration"
   },
   {
    "class": "RssiSensor",
@@ -8073,6 +8116,167 @@
    "unique_id": "aabbccddeeff-rssi"
   }
  ],
+ "outdoor_plug_eu": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy_generated",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "translation_key": "energy_generated",
+   "unique_id": "aabbccddeeff-energy_generated"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "power",
+   "native_unit_of_measurement": "W",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-power"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "power_generated",
+   "native_unit_of_measurement": "W",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "power_generated",
+   "unique_id": "aabbccddeeff-power_generated"
+  },
+  {
+   "class": "RssiSensor",
+   "device_class": "signal_strength",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rssi",
+   "native_unit_of_measurement": "dBm",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "bluetooth_signal",
+   "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage"
+  },
+  {
+   "attributes": [
+    "switch_mode"
+   ],
+   "class": "BotSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "platform": "switch",
+   "translation_key": "bot",
+   "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "led_enabled",
+   "platform": "switch",
+   "translation_key": "led_enabled",
+   "unique_id": "aabbccddeeff-led_enabled"
+  }
+ ],
  "permanent_outdoor_light": [
   {
    "class": "DescribedBinarySensor",
@@ -8227,6 +8431,26 @@
  ],
  "plug_mini_eu": [
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
    "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
@@ -8251,6 +8475,37 @@
   },
   {
    "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday"
+  },
+  {
+   "class": "DescribedSensor",
    "device_class": "power",
    "entity_registry_enabled_default": true,
    "key": "power",
@@ -8270,6 +8525,166 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage"
+  },
+  {
+   "attributes": [
+    "switch_mode"
+   ],
+   "class": "BotSwitch",
+   "device_class": "switch",
+   "entity_registry_enabled_default": true,
+   "platform": "switch",
+   "translation_key": "bot",
+   "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "led_enabled",
+   "platform": "switch",
+   "translation_key": "led_enabled",
+   "unique_id": "aabbccddeeff-led_enabled"
+  }
+ ],
+ "plug_mini_it": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "power",
+   "entity_registry_enabled_default": true,
+   "key": "power",
+   "native_unit_of_measurement": "W",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-power"
+  },
+  {
+   "class": "RssiSensor",
+   "device_class": "signal_strength",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "rssi",
+   "native_unit_of_measurement": "dBm",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "translation_key": "bluetooth_signal",
+   "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage"
   },
   {
    "attributes": [
@@ -8294,6 +8709,56 @@
  ],
  "plug_mini_jp": [
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "power",
    "entity_registry_enabled_default": true,
@@ -8317,6 +8782,27 @@
   },
   {
    "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage"
+  },
+  {
+   "class": "DescribedSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
@@ -8337,10 +8823,69 @@
    "platform": "switch",
    "translation_key": "bot",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "led_enabled",
+   "platform": "switch",
+   "translation_key": "led_enabled",
+   "unique_id": "aabbccddeeff-led_enabled"
   }
  ],
  "plug_mini_us": [
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "power",
    "entity_registry_enabled_default": true,
@@ -8364,6 +8909,27 @@
   },
   {
    "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage"
+  },
+  {
+   "class": "DescribedSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": false,
@@ -8384,6 +8950,15 @@
    "platform": "switch",
    "translation_key": "bot",
    "unique_id": "aabbccddeeff"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "led_enabled",
+   "platform": "switch",
+   "translation_key": "led_enabled",
+   "unique_id": "aabbccddeeff-led_enabled"
   }
  ],
  "presence_sensor": [
@@ -8465,6 +9040,78 @@
  ],
  "relay_switch_1": [
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_off",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "auto_off",
+   "unique_id": "aabbccddeeff-auto_off"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "relay_mode",
+   "options": [
+    "detached",
+    "edge",
+    "momentary",
+    "toggle"
+   ],
+   "platform": "select",
+   "translation_key": "relay_mode",
+   "unique_id": "aabbccddeeff-relay_mode"
+  },
+  {
    "class": "RssiSensor",
    "device_class": "signal_strength",
    "entity_category": "diagnostic",
@@ -8490,6 +9137,109 @@
  ],
  "relay_switch_1pm": [
   {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_off",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "auto_off",
+   "unique_id": "aabbccddeeff-auto_off"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "relay_mode",
+   "options": [
+    "detached",
+    "edge",
+    "momentary",
+    "toggle"
+   ],
+   "platform": "select",
+   "translation_key": "relay_mode",
+   "unique_id": "aabbccddeeff-relay_mode"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday"
+  },
+  {
    "class": "DescribedSensor",
    "device_class": "power",
    "entity_registry_enabled_default": true,
@@ -8512,6 +9262,27 @@
    "unique_id": "aabbccddeeff-rssi"
   },
   {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage"
+  },
+  {
    "attributes": [
     "switch_mode"
    ],
@@ -8524,6 +9295,193 @@
   }
  ],
  "relay_switch_2pm": [
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "heat",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overheating",
+   "platform": "binary_sensor",
+   "translation_key": "overheating",
+   "unique_id": "aabbccddeeff-overheating"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload-1"
+  },
+  {
+   "class": "DescribedBinarySensor",
+   "device_class": "problem",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "overload",
+   "platform": "binary_sensor",
+   "translation_key": "overload",
+   "unique_id": "aabbccddeeff-overload-2"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_off",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "auto_off",
+   "unique_id": "aabbccddeeff-auto_off-1"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "auto_off",
+   "native_max_value": 60,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "auto_off",
+   "unique_id": "aabbccddeeff-auto_off-2"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state-1"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "power_on_state",
+   "options": [
+    "last_state",
+    "off",
+    "on"
+   ],
+   "platform": "select",
+   "translation_key": "power_on_state",
+   "unique_id": "aabbccddeeff-power_on_state-2"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "relay_mode",
+   "options": [
+    "detached",
+    "edge",
+    "momentary",
+    "toggle"
+   ],
+   "platform": "select",
+   "translation_key": "relay_mode",
+   "unique_id": "aabbccddeeff-relay_mode-1"
+  },
+  {
+   "class": "DescribedSelect",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "relay_mode",
+   "options": [
+    "detached",
+    "edge",
+    "momentary",
+    "toggle"
+   ],
+   "platform": "select",
+   "translation_key": "relay_mode",
+   "unique_id": "aabbccddeeff-relay_mode-2"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current-1"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "current",
+   "entity_registry_enabled_default": true,
+   "key": "current",
+   "native_unit_of_measurement": "A",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-current-2"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy-1"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_registry_enabled_default": true,
+   "key": "energy",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "state_class": "total_increasing",
+   "unique_id": "aabbccddeeff-energy-2"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday-1"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "energy",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "energy_yesterday",
+   "native_unit_of_measurement": "kWh",
+   "platform": "sensor",
+   "translation_key": "energy_yesterday",
+   "unique_id": "aabbccddeeff-energy_yesterday-2"
+  },
   {
    "class": "DescribedSensor",
    "device_class": "power",
@@ -8555,6 +9513,48 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on-1"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "duration",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": false,
+   "key": "time_on",
+   "native_unit_of_measurement": "min",
+   "platform": "sensor",
+   "translation_key": "time_on",
+   "unique_id": "aabbccddeeff-time_on-2"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage-1"
+  },
+  {
+   "class": "DescribedSensor",
+   "device_class": "voltage",
+   "entity_registry_enabled_default": true,
+   "key": "voltage",
+   "native_unit_of_measurement": "V",
+   "platform": "sensor",
+   "state_class": "measurement",
+   "unique_id": "aabbccddeeff-voltage-2"
   },
   {
    "class": "ChannelSwitch",

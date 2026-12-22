@@ -47,7 +47,11 @@ def _kind(entry: ConfigEntry) -> str:
 
 def _device(entry: ConfigEntry, devices: dr.DeviceRegistry) -> dict[str, Any]:
     coordinator = entry.runtime_data
-    device = next(iter(dr.async_entries_for_config_entry(devices, entry.entry_id)), None)
+    registered = dr.async_entries_for_config_entry(devices, entry.entry_id)
+    if coordinator.spec.channels > 1 and coordinator.channels == (None,):
+        # one unit now: not a channel device left from before
+        registered = [d for d in registered if d.connections]
+    device = next(iter(registered), None)
     model, kind = coordinator.model, _kind(entry)
     return {
         "entry_id": entry.entry_id,

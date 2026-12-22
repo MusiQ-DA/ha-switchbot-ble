@@ -69,11 +69,16 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
         self.model = model
         self.config_entry = config_entry
         self.spec = spec
-        self.channels: tuple[int | None, ...] = (
-            tuple(range(1, spec.channels + 1)) if spec.channels > 1 else (None,)
-        )
+        self.channels = self._current_channels()
         self._ready_event = asyncio.Event()
         self._was_unavailable = True
+
+    def _current_channels(self) -> tuple[int | None, ...]:
+        """The channels that have entities: (None,) for a device that works as one unit."""
+        spec = self.spec
+        if spec.channels == 1 or (spec.one_unit is not None and spec.one_unit(self.device)):
+            return (None,)
+        return tuple(range(1, spec.channels + 1))
 
     @callback
     def _needs_poll(
@@ -125,6 +130,7 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
             )
         ):
             return
+        known = self._ready_event.is_set()
         self._ready_event.set()
         _LOGGER.debug(
             "%s: Switchbot data: %s", self.ble_device.address, self.device.data
@@ -135,6 +141,12 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
             self._was_unavailable = False
             _LOGGER.info("Device %s is online", self.device_name)
         self.device.update_from_advertisement(adv)
+        if (channels := self._current_channels()) != self.channels:
+            self.channels = channels
+            if known:
+                _LOGGER.info("%s: working mode changed, reloading", self.device_name)
+                self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+                return
         super()._async_handle_bluetooth_event(service_info, change)
 
     def data_for(self, channel: int | None) -> dict[str, Any]:
@@ -170,6 +182,22 @@ class SwitchbotDataUpdateCoordinator(ActiveBluetoothDataUpdateCoordinator[None])
         entry.async_on_unload(async_at_started(self.hass, _schedule_first))
         entry.async_on_unload(
             async_track_time_interval(self.hass, _refresh, SETTINGS_REFRESH_INTERVAL)
+        )
+
+    @callback
+    def async_start_polling(self) -> None:
+        """Read the device every ``spec.poll_interval`` (metering), when it can be reached."""
+        if self.spec.poll_interval is None:
+            return
+
+        async def _poll(_now: object) -> None:
+            if self.available and bluetooth.async_ble_device_from_address(
+                self.hass, self.ble_device.address, connectable=True
+            ):
+                await self.device.refresh_quietly()
+
+        self.config_entry.async_on_unload(
+            async_track_time_interval(self.hass, _poll, self.spec.poll_interval)
         )
 
     def _settings_wanted(self) -> bool:

@@ -43,6 +43,7 @@ ENCRYPTED = {
     M.KEYPAD_VISION_PRO, M.SMART_THERMOSTAT_RADIATOR, M.AIR_PURIFIER_JP, M.AIR_PURIFIER_US,
     M.AIR_PURIFIER_TABLE_JP, M.AIR_PURIFIER_TABLE_US, M.CIRCULATOR_FAN_PRO,
     M.EVAPORATIVE_HUMIDIFIER, M.RELAY_SWITCH_1, M.RELAY_SWITCH_1PM, M.PLUG_MINI_EU,
+    M.PLUG_MINI_IT, M.OUTDOOR_PLUG_EU,
     M.RELAY_SWITCH_2PM, M.FLOOR_LAMP, M.STRIP_LIGHT_3, M.NEON_LAMP, M.RGBICWW_STRIP_LIGHT,
     M.RGBICWW_FLOOR_LAMP, M.RGBICWW_LIGHT_BARS, M.PERMANENT_OUTDOOR_LIGHT,
     M.CANDLE_WARMER_LAMP, M.RGBIC_NEON_ROPE_LIGHT, M.RGBIC_NEON_WIRE_ROPE_LIGHT,
@@ -138,10 +139,15 @@ def _entry(entry_id: str, sensor_type: str, data: dict, connectable: bool = True
     spec = MODELS[sensor_type]
     device = MagicMock(spec=spec.device_cls)
     device.data = data
+    steps = getattr(spec.device_cls, "calibration_steps", {})
+    if isinstance(steps, property):  # depends on what the device drives
+        steps = {} if not data.get("roller_mode") else {"start_auto": ()}
+    device.calibration_steps = steps
     coordinator = SimpleNamespace(
         model=spec.model, spec=spec, device=device, device_name=f"name {entry_id}",
         ble_device=BLEDevice(f"AA:BB:CC:DD:EE:{entry_id[-2:]}", entry_id, {}),
         connectable=connectable, available=True,
+        channels=(None,) if spec.channels == 1 or data.get("roller_mode") else (1, 2),
     )
     return SimpleNamespace(entry_id=entry_id, state=ConfigEntryState.LOADED,
                            runtime_data=coordinator, data={"sensor_type": sensor_type})
@@ -170,6 +176,9 @@ def test_panel_device_kinds_and_features() -> None:
         _entry("lock18", "lock_vision", {"status": None}),
         _entry("kpvi19", "keypad_vision", {"battery": 80}),
         _entry("kpvp20", "keypad_vision_pro", {"battery": 80}),
+        _entry("r2pm21", "relay_switch_2pm", {"roller_mode": False}),
+        _entry("r2pm22", "relay_switch_2pm", {"roller_mode": True}),
+        _entry("oplg23", "outdoor_plug_eu", {"isOn": True}),
     ]
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = entries
@@ -177,7 +186,10 @@ def test_panel_device_kinds_and_features() -> None:
     with (
         patch.object(panel_devices.dr, "async_get"),
         patch.object(panel_devices.dr, "async_entries_for_config_entry",
-                     side_effect=lambda _reg, entry_id: [SimpleNamespace(id=f"dev-{entry_id}")]),
+                     side_effect=lambda _reg, entry_id: [
+                         SimpleNamespace(id=f"channel-{entry_id}", connections=set()),
+                         SimpleNamespace(id=f"dev-{entry_id}", connections={("bluetooth", "x")}),
+                     ]),
     ):
         panel_devices.ws_devices(hass, connection, {"id": 1})
     result = connection.send_result.call_args.args[1]
@@ -190,10 +202,13 @@ def test_panel_device_kinds_and_features() -> None:
         "blnd13": "cover", "trk414": "cover", "gara15": "switch",
         "lock16": "lock", "lock17": "lock", "lock18": "other",  # Lock Vision: no wizard
         "kpvi19": "keypad", "kpvp20": "keypad",  # the Vision family is a keypad
+        "r2pm21": "switch", "r2pm22": "switch", "oplg23": "plug",
     }
     calibratable = {k for k, d in by_id.items() if d["features"]["cover_calibration"]}
-    assert calibratable == {"curt11", "roll12", "blnd13", "trk414"}  # not the first Curtain
-    assert by_id["lock01"]["device_id"] == "dev-lock01"
+    assert calibratable == {"curt11", "roll12", "blnd13", "trk414", "r2pm22"}  # not the first Curtain
+    # driving a shade, the relay is one device: not a channel device left from before
+    assert by_id["r2pm22"]["device_id"] == "dev-r2pm22"
+    assert by_id["r2pm21"]["device_id"] == "channel-r2pm21"
     # product names, not the library ids (WoLockPro, WoKeypad, WoIOSensorTH)
     assert {k: by_id[k]["model_name"] for k in ("lock02", "kpad03", "meter4", "lock16")} == {
         "lock02": "Lock Pro", "kpad03": "Keypad", "meter4": "Indoor/Outdoor Thermo-Hygrometer",
@@ -350,10 +365,11 @@ def test_lock_ultra_position_buttons_wait_for_half_lock_calibration() -> None:
         data={"half_lock_calibration": False},
         subscribe=lambda cb: listeners.append(cb) or (lambda: None),
     )
-    coordinator = SimpleNamespace(device=device)
+    coordinator = SimpleNamespace(device=device, channels=(None,),
+                                  data_for=lambda _channel: device.data)
     entry = SimpleNamespace(async_on_unload=lambda _unsub: None)
     added: list = []
-    cls = MagicMock(side_effect=lambda _coord, item: item.key)
+    cls = MagicMock(side_effect=lambda _coord, item, _channel: item.key)
     entity_mod._async_add_when_reported(coordinator, entry, items, cls,
                                         lambda ents: added.extend(ents))
     assert added == []
@@ -387,6 +403,103 @@ def test_operation_error_with_key_gets_its_own_translation() -> None:
     for lang in ("en", "pl"):
         exceptions = json.loads((root / f"{lang}.json").read_text())["exceptions"]
         assert exceptions["half_lock_from_full_lock"]["message"]
+
+
+def _relay_2pm_coordinator(roller: bool):
+    from custom_components.ha_switchbot_ble import coordinator as coord
+
+    spec = MODELS["relay_switch_2pm"]
+    device = spec.device_cls(BLEDevice("AA:BB:CC:DD:EE:FF", "2pm", {}), key_id="ab",
+                             encryption_key="00" * 16)
+    mfr = bytes.fromhex("aabbccddeeff" "07" "80") + (
+        bytes.fromhex("4804" "00000000" "1e") if roller else bytes.fromhex("0030" "0000000000"))
+    device.data = device._with_meter(device.parse(None, mfr))
+    fake = SimpleNamespace(
+        spec=spec, device=device, base_unique_id="aabbccddeeff", model=spec.model,
+        device_name="2PM", ble_device=device.ble_device, available=True)
+    fake.channels = coord.SwitchbotDataUpdateCoordinator._current_channels(fake)
+    fake.data_for = lambda ch: coord.SwitchbotDataUpdateCoordinator.data_for(fake, ch)
+    return fake
+
+
+def _added(coordinator, platform) -> dict:
+    """Entities a platform creates now, by unique id."""
+    from custom_components.ha_switchbot_ble import entity as entity_mod
+    from custom_components.ha_switchbot_ble.binary_sensor import DescribedBinarySensor
+    from custom_components.ha_switchbot_ble.number import DescribedNumber
+    from custom_components.ha_switchbot_ble.select import DescribedSelect
+    from custom_components.ha_switchbot_ble.sensor import DescribedSensor
+    from custom_components.ha_switchbot_ble.switch import DescribedSwitch
+
+    default = {"binary_sensor": DescribedBinarySensor, "number": DescribedNumber,
+               "select": DescribedSelect, "sensor": DescribedSensor,
+               "switch": DescribedSwitch}.get(platform.value)
+    added: list = []
+    entity_mod.async_add_catalog_entities(
+        coordinator, SimpleNamespace(async_on_unload=lambda _unsub: None), platform, default,
+        lambda ents: added.extend(ents))
+    return {e.unique_id.removeprefix("aabbccddeeff"): e for e in added}
+
+
+def test_relay_2pm_entities_follow_the_mode() -> None:
+    """Two switches in channel mode, one cover when it drives a roller shade."""
+    channels = _relay_2pm_coordinator(roller=False)
+    assert set(_added(channels, Platform.SWITCH)) == {"-1", "-2"}
+    assert not _added(channels, Platform.COVER)
+    channels.device.merge({1: {"power_on_state": "on"}, 2: {"power_on_state": "off",
+                                                            "auto_off": 5}})
+    selects = _added(channels, Platform.SELECT)
+    assert set(selects) == {f"-{key}-{ch}" for key in ("relay_mode", "power_on_state")
+                            for ch in (1, 2)}
+    # following the wall switch needs toggle mode; auto-off can only start off
+    assert selects["-power_on_state-1"].options == ["on", "off", "last_state", "follow_switch"]
+    assert selects["-power_on_state-2"].options == ["off"]
+    assert selects["-relay_mode-2"].current_option == "momentary"
+    assert "-power-1" in _added(channels, Platform.SENSOR)
+
+    roller = _relay_2pm_coordinator(roller=True)
+    assert not _added(roller, Platform.SWITCH) and not _added(roller, Platform.SELECT)
+    (cover,) = _added(roller, Platform.COVER).values()
+    cover._handle_coordinator_update = None
+    assert cover.unique_id == "aabbccddeeff"
+    assert cover.supported_features & cover.supported_features.SET_POSITION
+    roller.device.data["calibration"] = False
+    assert not cover.supported_features & cover.supported_features.SET_POSITION
+    assert "-power" in _added(roller, Platform.SENSOR)
+
+
+def test_mode_change_reloads_the_entry() -> None:
+    import asyncio
+
+    from custom_components.ha_switchbot_ble import coordinator as coord
+
+    cls = coord.SwitchbotDataUpdateCoordinator
+    fake = _relay_2pm_coordinator(roller=False)
+    fake._ready_event = asyncio.Event()
+    fake._ready_event.set()
+    fake._was_unavailable = False
+    fake.config_entry = SimpleNamespace(entry_id="e1")
+    fake.hass = MagicMock()
+    fake._current_channels = lambda: cls._current_channels(fake)
+    device = fake.device
+    device.parse_advertisement = lambda *_: object()
+    device.advertisement_changed = lambda _adv: True
+    device.update_from_advertisement = lambda _adv: device.merge({"roller_mode": True})
+    info = SimpleNamespace(device=device.ble_device, advertisement=None)
+    cls._async_handle_bluetooth_event(fake, info, None)
+    fake.hass.config_entries.async_schedule_reload.assert_called_once_with("e1")
+    assert fake.channels == (None,)
+
+
+def test_garage_door_state_is_unknown_until_reported() -> None:
+    from custom_components.ha_switchbot_ble.cover import SwitchbotGarageDoorOpenerEntity as Garage
+
+    def closed(state):
+        return Garage.is_closed.fget(SimpleNamespace(
+            _device=SimpleNamespace(door_open=lambda: state)))
+
+    assert closed(None) is None
+    assert closed(True) is False and closed(False) is True
 
 
 def test_dropped_model_fails_setup_with_a_repair() -> None:
@@ -487,7 +600,7 @@ def test_vision_catalog_extends_the_keypad() -> None:
         assert "french" not in language.options and "chinese" in language.options
         # each unit offers only its own languages: Chinese instead of Japanese on hw 25
         unit = SimpleNamespace(languages={1: "english", 2: "japanese", 4: "german", 6: "italian"})
-        assert language.options_fn(unit) == ["english", "japanese", "german", "italian"]
+        assert language.options_fn(unit, {}) == ["english", "japanese", "german", "italian"]
         # one setting, one entity: the 1.1.2 Pro sensors are now selects with the same uid
         assert not {i.key for i in spec.items(Platform.SENSOR)} & {
             i.key for i in spec.items(Platform.SELECT)}

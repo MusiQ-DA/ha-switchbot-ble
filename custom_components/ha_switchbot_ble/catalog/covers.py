@@ -26,6 +26,7 @@ from ..sbble.devices.covers.cover_base import CHARGE_STATUS
 from ..select import RestoredSelect
 from .base import (
     CONFIG,
+    RELAY_ALARMS,
     ModelSpec,
     battery,
     binary,
@@ -35,6 +36,7 @@ from .base import (
     enum,
     main,
     problem,
+    setting_number,
     setting_select,
     setting_switch,
 )
@@ -134,5 +136,7 @@ SPECS = (
     _cover("blind_tilt", M.BLIND_TILT, SwitchBotBlindTiltEntity, BLIND, refresh=_read_settings),
     # a relay with a door sensor: the panel lists it with the switches
     _cover("garage_door_opener", M.GARAGE_DOOR_OPENER, SwitchbotGarageDoorOpenerEntity,
-           panel_kind="switch"),
+           (*RELAY_ALARMS,
+            setting_number("press_duration", 1, 3, lambda d, v: d.set_press_duration(v))),
+           refresh=_read_settings, panel_kind="switch"),
 )

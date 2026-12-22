@@ -28,7 +28,7 @@ ALL = "all"
 PATHS: list[tuple[str, tuple[str, ...]]] = [
     ("components/lock/", ("locks",)),
     ("components/keypad/", ("keypads",)),
-    ("components/cover/", ("covers",)),
+    ("components/cover/", ("covers", "plugs")),
     ("components/light/", ("lights",)),
     ("components/sensor/", ("sensors",)),
     ("components/climate/", ("climate",)),
@@ -39,7 +39,7 @@ PATHS: list[tuple[str, tuple[str, ...]]] = [
     ("components/sb-history.ts", ("locks", "keypads")),
     ("demo/demo-locks.ts", ("locks", "keypads")),  # the keypad demo unlocks a demo lock
     ("demo/demo-keypads.ts", ("keypads",)),
-    ("demo/demo-covers.ts", ("covers",)),
+    ("demo/demo-covers.ts", ("covers", "plugs")),  # the shade on a Relay Switch 2PM
     ("demo/demo-lights.ts", ("lights",)),
     ("demo/demo-sensors.ts", ("sensors", "hubs")),  # its sensor simulator serves the hubs' correction tab
     ("demo/demo-hubs.ts", ("hubs",)),
@@ -57,7 +57,7 @@ TEXT_SECTIONS: dict[str, tuple[str, ...]] = {
     "lock": ("locks",),
     "history": ("locks", "keypads"),
     "keypad": ("keypads",),
-    "cover": ("covers",),
+    "cover": ("covers", "plugs"),
     "remote": ("buttons",),
 }
 

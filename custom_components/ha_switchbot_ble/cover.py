@@ -30,6 +30,7 @@ from .sbble.devices.covers.cover_base import CoverBase
 from .sbble.devices.covers.curtain_3_base import Curtain3Base
 from .sbble.devices.covers.roller_shade import RollerShade
 from .sbble.devices.plugs.garage_door_opener import GarageDoorOpener
+from .sbble.devices.plugs.relay_switch_2pm import RelaySwitch2PM
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -154,6 +155,20 @@ class SwitchBotRollerShadeEntity(_MovingCover):
         return kwargs.get(ATTR_SPEED)
 
 
+class RelayRollerEntity(_MovingCover):
+    """A roller shade motor on a Relay Switch 2PM; positions need a calibration."""
+
+    _device: RelaySwitch2PM
+    _attr_device_class = CoverDeviceClass.SHADE
+
+    @property
+    @override
+    def supported_features(self) -> CoverEntityFeature:
+        if self.parsed_data.get("calibration"):
+            return POSITION_FEATURES
+        return POSITION_FEATURES & ~CoverEntityFeature.SET_POSITION
+
+
 class SwitchBotBlindTiltEntity(SwitchbotEntity, CoverEntity, RestoreEntity):
     """Blind Tilt: tilt 0 closed down / left, 50 open, 100 closed up / right."""
 
@@ -240,8 +255,9 @@ class SwitchbotGarageDoorOpenerEntity(SwitchbotEntity, CoverEntity):
     @property
     @override
     def is_closed(self) -> bool | None:
-        """Return true if cover is closed, else False."""
-        return not self._device.door_open()
+        """Return true if cover is closed, else False; None while the state is unknown."""
+        door_open = self._device.door_open()
+        return None if door_open is None else not door_open
 
     @exception_handler
     @override

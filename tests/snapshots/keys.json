@@ -286,6 +286,9 @@
  "garage_door_opener": [
   "door_open",
   "isOn",
+  "overheating",
+  "overload",
+  "press_duration",
   "sequence_number",
   "switchMode"
  ],
@@ -836,6 +839,23 @@
   "led_enabled",
   "motion_detected"
  ],
+ "outdoor_plug_eu": [
+  "current",
+  "energy",
+  "energy_generated",
+  "energy_yesterday",
+  "isOn",
+  "led_enabled",
+  "overheating",
+  "overload",
+  "power",
+  "power_generated",
+  "power_on_state",
+  "sequence_number",
+  "switchMode",
+  "time_on",
+  "voltage"
+ ],
  "permanent_outdoor_light": [
   "bead_count",
   "brightness",
@@ -852,23 +872,59 @@
   "timer_running"
  ],
  "plug_mini_eu": [
+  "current",
+  "energy",
+  "energy_yesterday",
   "isOn",
   "led_enabled",
+  "overheating",
+  "overload",
   "power",
   "power_on_state",
   "sequence_number",
-  "switchMode"
+  "switchMode",
+  "time_on",
+  "voltage"
+ ],
+ "plug_mini_it": [
+  "current",
+  "energy",
+  "energy_yesterday",
+  "isOn",
+  "led_enabled",
+  "overheating",
+  "overload",
+  "power",
+  "power_on_state",
+  "sequence_number",
+  "switchMode",
+  "time_on",
+  "voltage"
  ],
  "plug_mini_jp": [
+  "current",
+  "energy",
+  "energy_yesterday",
   "isOn",
+  "led_enabled",
+  "overload",
   "power",
   "switchMode",
+  "time_on",
+  "voltage",
   "wifi_rssi"
  ],
  "plug_mini_us": [
+  "current",
+  "energy",
+  "energy_yesterday",
   "isOn",
+  "led_enabled",
+  "overload",
   "power",
   "switchMode",
+  "time_on",
+  "voltage",
   "wifi_rssi"
  ],
  "presence_sensor": [
@@ -881,22 +937,53 @@
   "sequence_number"
  ],
  "relay_switch_1": [
+  "auto_off",
   "isOn",
+  "overheating",
+  "overload",
+  "power_on_state",
+  "relay_mode",
   "sequence_number",
   "switchMode"
  ],
  "relay_switch_1pm": [
+  "auto_off",
+  "current",
+  "energy",
+  "energy_yesterday",
   "isOn",
+  "overheating",
+  "overload",
   "power",
+  "power_on_state",
+  "relay_mode",
   "sequence_number",
-  "switchMode"
+  "switchMode",
+  "time_on",
+  "voltage"
  ],
  "relay_switch_2pm": [
+  "auto_off",
   "channel",
+  "current",
+  "energy",
+  "energy_yesterday",
   "isOn",
+  "obstacle_action",
+  "obstacle_detection",
+  "obstacle_power",
+  "overheating",
+  "overload",
   "power",
+  "power_on_state",
+  "relay_mode",
+  "roller_mode",
   "sequence_number",
-  "switchMode"
+  "stuck",
+  "switchMode",
+  "time_on",
+  "voltage",
+  "wall_switch_type"
  ],
  "remote": [
   "battery"

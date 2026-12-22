@@ -929,10 +929,8 @@ def _plug(replies):
 
 def test_read_settings() -> None:
     plug = _plug([b"\x01\x01", b"\x01\x02\xff"])
-    assert run(plug.get_plug_settings()) == {
-        "led_enabled": True,
-        "power_on_state": "last_state",
-    }
+    run(plug.read_settings())
+    assert plug.data["led_enabled"] is True and plug.data["power_on_state"] == "last_state"
     assert sent(plug) == ["570f7102", "570f7110"]
 
 
@@ -945,15 +943,15 @@ def test_write_settings() -> None:
         await plug.set_power_on_state("off")
 
     run(writes())
-    assert sent(plug) == ["570f700202", "570f700201", "570f701000ff"]
+    assert sent(plug) == ["570f700202", "570f700201", "570f701001ff"]
     assert plug.data["power_on_state"] == "off"
 
 
 def test_settings_survive_next_advertisement() -> None:
     from custom_components.ha_switchbot_ble.sbble import Advertisement
 
-    plug = _plug([b"\x01\x00", b"\x01\x01\xff"])
-    run(plug.get_plug_settings())
+    plug = _plug([b"\x01\x00", b"\x01\x00\xff"])  # 0 = on after a power cut
+    run(plug.read_settings())
     plug.update_from_advertisement(Advertisement(
         BLE.address, Model.PLUG_MINI_EU, "Plug Mini (EU)",
         {"isOn": True, "power": 5.0, "sequence_number": 1}, -60, True, BLE,

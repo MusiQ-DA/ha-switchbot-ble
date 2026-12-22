@@ -18,7 +18,7 @@ class DescribedSelect(DescribedEntity, SelectEntity):
     @override
     def options(self) -> list[str]:
         if (options_fn := self.entity_description.options_fn) is not None:
-            return options_fn(self._device)
+            return options_fn(self._device, self.parsed_data)
         return super().options
 
     @property

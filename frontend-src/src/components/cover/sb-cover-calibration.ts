@@ -33,12 +33,14 @@ const MODE_ICONS: Record<CoverMode, string> = {
   full: COVER_ICONS.manual,
   route: COVER_ICONS.up,
   tilt: COVER_ICONS.hand,
+  relay_auto: COVER_ICONS.auto,
+  relay_manual: COVER_ICONS.manual,
 };
 const STUCK_REASONS = new Set(["stuck", "step_timeout"]);
 
 const freshContext = (): CoverContext => ({ side: "left", logo: "inside", roll: "standard", jogged: false, nextOk: false });
 
-/** "Calibration" section of a curtain, roller shade or blind tilt. */
+/** "Calibration" section of a curtain, roller shade, blind tilt or a relay driving a shade. */
 @safeElement("sb-cover-calibration")
 export class SbCoverCalibration extends SbCalibrationBase<CoverStatus> implements CoverHost {
   protected readonly demoKind = "cover";
@@ -110,7 +112,7 @@ export class SbCoverCalibration extends SbCalibrationBase<CoverStatus> implement
     if (res?.status) this.onStatus(res.status);
     if (!res?.success) throw new Error(this.t("cover.err_command"));
     if (["start", "start_auto", "start_manual", "start_new_auto", "smart_correction", "route_start"].includes(action)) this._started = true;
-    if (["exit", "complete", "route_confirm", "finished", "abort"].includes(action)) this._started = false;
+    if (["exit", "complete", "route_confirm", "confirm_open", "finished", "abort"].includes(action)) this._started = false;
   }
 
   async read(what: string): Promise<any> {
@@ -254,7 +256,7 @@ export class SbCoverCalibration extends SbCalibrationBase<CoverStatus> implement
                 <span class="chip"><b>${this.t(tilt ? "cover.tilt" : "cover.position")}</b>
                   <span id="c-pos">${this._value(tilt ? st.tilt : st.position, (v) => `${v}%`)}</span></span>
                 <span class="chip"><b>${this.t("cover.calibrated")}</b> ${this._value(st.calibration, (c) => this.t(c ? "common.yes" : "common.no"))}</span>
-                <span class="chip"><b>${this.t("cover.battery")}</b> ${this._value(st.battery, (b) => `${b}%`)}</span>
+                ${this.device.kind === "cover" ? html`<span class="chip"><b>${this.t("cover.battery")}</b> ${this._value(st.battery, (b) => `${b}%`)}</span>` : nothing}
                 ${st.firmware ? html`<span class="chip"><b>${this.t("cover.firmware")}</b> ${st.firmware}</span>` : nothing}
                 ${st.mount_type ? html`<span class="chip"><b>${this.t("cover.mount")}</b> ${this.t(`cover.mounts.${st.mount_type}` as StringKey)}</span>` : nothing}
                 ${st.slat_direction ? html`<span class="chip"><b>${this.t("cover.slats")}</b> ${this.t(`cover.slat.${st.slat_direction}` as StringKey)}</span>` : nothing}

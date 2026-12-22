@@ -1409,9 +1409,83 @@ async def main(out: Path, only: list[str] | None = None) -> int:
                   f"tabs sit under the toolbar, nothing overflows ({geo})", failures)
             await back(p)
 
+        async def relay_shade_wizard(page, theme):  # a shade motor on a Relay Switch 2PM
+            await open_wizard(page, "demo_r2pm", "relay_auto", theme)
+            await wait_step(page, "autoReady")
+            check(not await page.locator(f"{W} [data-act=next]").is_enabled(), "motor starts after the tick only", failures)
+            await shot(page, f"33_demo_r2pm_ready_{theme}")
+            await c(page, ".check input")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "autoRun")
+            await page.wait_for_timeout(700)
+            await shot(page, f"33_demo_r2pm_running_{theme}")
+            await wait_step(page, "autoEnd")
+            await c(page, "[data-choice='0']")
+            await finish_home(page, "demo_r2pm", "relay_auto", theme)
+            if theme != "light":
+                await back(page)
+                return
+            # the run takes too long: allow more time, then it works
+            await demo(page, "timeout")
+            await c(page, "[data-mode=relay_auto]")
+            await c(page, ".check input")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "autoTimeout")
+            await shot(page, "33_demo_r2pm_timeout_light")
+            await c(page, "[data-choice='0']")
+            await wait_step(page, "autoReady")
+            await c(page, ".check input")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "autoEnd")
+            await c(page, "[data-choice='0']")
+            await finish_home(page, "demo_r2pm", "after more time", theme)
+            # manual: direction, both ends by hand, wall switch
+            await c(page, "[data-mode=relay_manual]")
+            await wait_step(page, "manualDirection")
+            await c(page, "[data-jog=down]")
+            await page.wait_for_timeout(900)
+            await shot(page, "33_demo_r2pm_direction_light")
+            await c(page, "[data-choice='0']")
+            await page.wait_for_timeout(300)
+            check(await cstep(page) == "manualDirection", "swapping the direction keeps the step", failures)
+            await c(page, "[data-choice='1']")
+            await wait_step(page, "manualOpen")
+            check(not await page.locator(f"{W} [data-act=next]").is_enabled(), "open position needs a jog first", failures)
+            await c(page, "[data-jog=up]")
+            await page.wait_for_timeout(700)
+            await c(page, "[data-jog=up]")
+            await wait_enabled(page, "[data-act=next]")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "manualClose")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "manualClosing")
+            await page.wait_for_timeout(1500)
+            await c(page, "[data-act=pause]")
+            await wait_step(page, "manualClosed")
+            await shot(page, "33_demo_r2pm_closed_light")
+            await c(page, "[data-choice='0']")  # not there yet: again
+            await wait_step(page, "manualOpen")
+            await c(page, "[data-jog=up]")
+            await page.wait_for_timeout(500)
+            await c(page, "[data-jog=up]")
+            await wait_enabled(page, "[data-act=next]")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "manualClose")
+            await c(page, "[data-act=next]")
+            await wait_step(page, "manualClosed")
+            await c(page, "[data-choice='1']")
+            await wait_step(page, "manualConfirm")
+            await c(page, "[data-choice='1']")
+            await wait_step(page, "manualButtons")
+            await shot(page, "33_demo_r2pm_buttons_light")
+            await c(page, "[data-choice='0']")
+            await c(page, "[data-choice='1']")
+            await finish_home(page, "demo_r2pm", "relay_manual", theme)
+            await back(page)
+
         async def demo_covers(p):  # every cover model / variant: overview (moving), settings
             for entry in ("demo_c3u", "demo_c3i", "demo_c3rod", "demo_t4solar", "demo_t4bat", "demo_t4pair",
-                          "demo_roller", "demo_blindh", "demo_blindv"):
+                          "demo_roller", "demo_blindh", "demo_blindv", "demo_r2pm"):
                 await open_device(p, entry)
                 await p.locator('#p sb-entity-row button[aria-label="Close"]').first.click()
                 await p.wait_for_timeout(700)
@@ -1613,7 +1687,7 @@ async def main(out: Path, only: list[str] | None = None) -> int:
             "locks": {"harness": [harness_lock], "demo": [demo_lockpro], "themed": [lock_wizards],
                       "dark": [dark_lock_auto]},
             "keypads": {"harness": [harness_keypad], "themed": [keypad_vision_demos]},
-            "plugs": {"harness": [harness_plug], "demo": [demo_plug]},
+            "plugs": {"harness": [harness_plug], "demo": [demo_plug], "themed": [relay_shade_wizard]},
             "buttons": {"demo": [demo_bot], "themed": [remote_demos]},
             "covers": {"demo": [demo_covers], "themed": [cover_wizards]},
             "lights": {"themed": [light_demos]},

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
@@ -45,6 +46,10 @@ class ModelSpec:
     # unique_id suffix of the "Refresh settings" button every model with ``refresh`` gets
     refresh_uid: str = "-refresh_settings"
     channels: int = 1
+    # whether a multi-channel device works as one unit now (2PM driving a roller
+    # shade): one set of entities, reloaded when this changes
+    one_unit: Callable[[Any], bool] | None = None
+    poll_interval: timedelta | None = None  # reads what no advertisement announces
     options: tuple[str, ...] = ()  # extra options in the options flow
     panel_kind: str | None = None  # the panel's device group, when not derived
     _items: dict[Platform, list[CatalogItem]] = field(
@@ -103,8 +108,8 @@ def always(*items: SbDescription) -> tuple[SbDescription, ...]:
     return tuple(replace(item, add="always") for item in items)
 
 
-def main(platform: Platform, cls) -> Main:
-    return Main(platform, cls)
+def main(platform: Platform, cls, **kw: Any) -> Main:
+    return Main(platform, cls, **kw)
 
 
 # --- read-only ------------------------------------------------------------------
@@ -162,6 +167,10 @@ def problem(key: str, *, cat: EntityCategory | None = DIAG, on: bool = True) -> 
 
 def charging(key: str = "battery_charging", **kw: Any) -> BinaryDesc:
     return binary(key, BinarySensorDeviceClass.BATTERY_CHARGING, tk=None, **kw)
+
+
+# what every plug and relay reports besides on / off
+RELAY_ALARMS = (problem("overload"), binary("overheating", BinarySensorDeviceClass.HEAT))
 
 
 # --- settings written over Bluetooth (created when the device reports them) -----

@@ -28,12 +28,16 @@ function setup() {
     { device_class: "energy", unit_of_measurement: "kWh", state_class: "total_increasing" });
   entity("switch.plug_mini_demo_led", "demo-plug", ["LED", "Dioda LED"], "on", {}, "config");
   entity("select.plug_mini_demo_power_on_state", "demo-plug", ["Power-on state", "Stan po zaniku zasilania"], "last_state",
-    { options: ["off", "on", "last_state"] }, "config", { off: ["Off", "Wyłączone"], on: ["On", "Włączone"], last_state: ["Last state", "Ostatni stan"] });
+    { options: ["on", "off", "last_state"] }, "config", { off: ["Off", "Wyłączone"], on: ["On", "Włączone"], last_state: ["Last state", "Ostatni stan"] });
   entity("cover.garage_demo", "demo-garage", "", "closed", { supported_features: 3, device_class: "garage" });
   entity("switch.relay_demo", "demo-relay", "", "on");
   entity("sensor.relay_demo_power", "demo-relay", ["Power", "Moc"], "1240", { device_class: "power", unit_of_measurement: "W" });
   entity("sensor.relay_demo_voltage", "demo-relay", ["Voltage", "Napięcie"], "229", { device_class: "voltage", unit_of_measurement: "V" });
   entity("sensor.relay_demo_current", "demo-relay", ["Current", "Prąd"], "5.4", { device_class: "current", unit_of_measurement: "A" });
+  entity("select.relay_demo_relay_mode", "demo-relay", ["Relay mode", "Tryb przekaźnika"], "toggle",
+    { options: ["toggle", "edge", "detached", "momentary"] }, "config", {
+      toggle: ["Toggle switch", "Łącznik bistabilny"], edge: ["Edge switch", "Każda zmiana łącznika"],
+      detached: ["Detached switch", "Łącznik odłączony od przekaźnika"], momentary: ["Momentary switch", "Przycisk (chwilowy)"] });
   entity("sensor.relay_demo_energy", "demo-relay", ["Energy", "Energia"], "87.1", { device_class: "energy", unit_of_measurement: "kWh" });
 }
 

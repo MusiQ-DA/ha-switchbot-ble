@@ -1,7 +1,8 @@
-"""Cover calibration: Curtain 3, Curtain Track 4, Roller Shade, Blind Tilt.
+"""Cover calibration: Curtain 3, Curtain Track 4, Roller Shade, Blind Tilt, and the
+Relay Switch 2PM driving a roller shade.
 
 The panel runs the app's wizards (docs/curtain-3.md, curtain-track-4.md,
-roller-shade.md, blind-tilt.md, sections "Calibration"); this side offers the
+roller-shade.md, blind-tilt.md, plugs-relays.md, sections "Calibration"); this side offers the
 device's calibration steps, a few reads and a live status polled every second
 (as the app does). A wizard left half-way — cancel, panel closed, websocket
 gone — sends the model's exit frames.
@@ -31,17 +32,17 @@ STATUS_KEYS = (
     "move_state", "motor_stop_reason", "stuck", "mount_type", "slat_direction",
     "roll_direction", "logo_outside", "solar_panel", "extended_battery_installed",
     "calibration_step", "calibration_next", "calibration_exited", "calibration_wrong_way",
-    "magnet_detected", "calibration_distance", "last_calibration_auto", "chain_length",
+    "calibration_result", "magnet_detected", "calibration_distance", "last_calibration_auto", "chain_length",
 )
 STARTS = {"start", "start_auto", "start_manual", "start_new_auto", "smart_correction",
           "route_start"}
-ENDS = {"exit", "complete", "route_confirm"}
+ENDS = {"exit", "complete", "route_confirm", "confirm_open"}
 READS = ("distance", "last_auto", "magnet", "state")
 
 
 def is_calibratable_cover(entry: ConfigEntry) -> bool:
     device = entry.runtime_data.device
-    return isinstance(device, CoverBase) and bool(device.__class__.calibration_steps)
+    return isinstance(device, CoverBase) and bool(device.calibration_steps)
 
 
 def _session(hass: HomeAssistant, entry_id: str) -> LiveSession:

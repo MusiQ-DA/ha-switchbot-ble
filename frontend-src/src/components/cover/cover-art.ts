@@ -19,6 +19,7 @@ export type CoverVariant =
   | "track4_battery"
   | "track4_pair"
   | "roller"
+  | "relay_roller"
   | "blind_h"
   | "blind_v";
 
@@ -328,6 +329,21 @@ function rollerFront(s: CoverScene, dim = false) {
     ${s.arrow ? arrowArt(s.arrow, 296, Math.min(top + down * h, 170)) : null}</g>`;
 }
 
+/** A roller shade motor wired to a relay module in the wall, with its up / down wall switch. */
+function relayRoller(s: CoverScene, dim: boolean) {
+  const lit = (dir: "up" | "down") => (s.moving === (dir === "up" ? "opening" : "closing") ? "logo" : "wand");
+  return svg`${rollerFront(s, dim)}
+    <g class=${dim ? "dim" : ""}>
+      <path d="M17 34 V88 M29 24 H40" class="turn"/>
+      <rect x="5" y="12" width="24" height="24" rx="3" class="device ${s.stuck ? "stuck" : ""}"/>
+      <path d="M10 18 H24 M10 22 H24" class="ladder"/>
+      <circle cx="17" cy="30" r="2" class="logo"/>
+      <rect x="4" y="88" width="26" height="42" rx="4" class="device"/>
+      <path d="M17 94 l6 9 h-12 Z" class=${lit("up")}/>
+      <path d="M17 124 l6 -9 h-12 Z" class=${lit("down")}/>
+    </g>`;
+}
+
 function rollerSide(s: CoverScene) {
   const reverse = s.roll === "reverse";
   const cx = 170;
@@ -393,6 +409,10 @@ function blindArt(variant: CoverVariant, s: CoverScene, dim = false) {
 export function coverArt(variant: CoverVariant, scene: CoverScene): SVGTemplateResult {
   const cls = `coverart ${variant} ${scene.view} ${scene.moving ? "moving" : ""} ${scene.stuck ? "is-stuck" : ""}`;
   let content;
+  if (variant === "relay_roller") {
+    const result = scene.view === "result";
+    return svg`<svg viewBox="0 0 320 200" class=${cls} role="img">${relayRoller(scene, result)}${result ? badge(scene.ok !== false) : null}</svg>`;
+  }
   const curtain = !["roller", "blind_h", "blind_v"].includes(variant);
   switch (scene.view) {
     case "profile":

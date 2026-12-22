@@ -140,7 +140,7 @@ export interface CoverStatus {
   calibration?: boolean | null;
   position?: number | null; // HA scale: 0 closed .. 100 open
   tilt?: number | null;
-  motion?: "stopped" | "opening" | "closing" | null; // roller shade
+  motion?: "stopped" | "opening" | "closing" | null; // roller shade, Relay Switch 2PM
   motion_status?: "stopped" | "opening" | "closing" | null; // curtains
   move_state?: "stopped" | "moving" | "stuck" | null; // blind tilt
   motor_stop_reason?: string | null;
@@ -155,6 +155,8 @@ export interface CoverStatus {
   calibration_next?: boolean | null;
   calibration_exited?: boolean | null;
   calibration_wrong_way?: boolean | null;
+  /** Relay Switch 2PM: outcome of its automatic calibration */
+  calibration_result?: "running" | "done" | "timeout" | "failed" | null;
   magnet_detected?: boolean | null;
   calibration_distance?: { distance_cm: number; steps: number; route_too_short: boolean } | null;
   last_calibration_auto?: boolean | null;

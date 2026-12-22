@@ -128,7 +128,8 @@ async def main() -> None:
         else:  # a new or changed model: its parser and its own entities
             keys = sorted(_parser_keys(model) | {
                 item.dkey for item in spec.entities if isinstance(item, SbDescription)
-            })
+            } | ({"power", "voltage", "current", "energy"}  # named before the first read
+                 if getattr(device, "metering", False) else set()))
         keys_out[sensor_type] = keys
         data = {k: 1 for k in keys}
         if spec.channels > 1:

@@ -1,7 +1,8 @@
 /**
  * Demo covers: one simulated device per model and variant (Curtain 3 on U / I
  * rail and on a rod, Curtain Track 4 with solar panel / Extended Battery / as a
- * pair, Roller Shade, Blind Tilt with horizontal and vertical slats), their
+ * pair, Roller Shade, Blind Tilt with horizontal and vertical slats, a shade
+ * motor on a Relay Switch 2PM), their
  * entities, a motion simulator (speed by motion mode) and a calibration
  * simulator answering covers/subscribe and covers/action like panel/covers.py.
  */
@@ -16,7 +17,7 @@ interface Sim {
   entry: string;
   device: string; // device_id
   slug: string;
-  type: "curtain_3" | "curtain_track_4" | "roller_shade" | "blind_tilt";
+  type: "curtain_3" | "curtain_track_4" | "roller_shade" | "blind_tilt" | "relay_switch_2pm";
   st: CoverStatus;
   timer?: number;
   scenarios: Set<CoverScenario>;
@@ -42,6 +43,7 @@ const VARIANTS: [id: string, name: string, type: Sim["type"], extra: Partial<Cov
   ["roller", "Roller Shade", "roller_shade", { roll_direction: "standard" }],
   ["blindh", "Blind Tilt horizontal", "blind_tilt", { slat_direction: "horizontal" }],
   ["blindv", "Blind Tilt vertical", "blind_tilt", { slat_direction: "vertical" }],
+  ["r2pm", "Relay Switch 2PM shade", "relay_switch_2pm", { battery: null, new_auto: false, steps: ["start_auto", "start_manual"] }],
 ];
 
 /** The library's model value of each type, as the backend sends it. */
@@ -50,12 +52,14 @@ const MODELS: Record<Sim["type"], [model: string, name: string]> = {
   curtain_track_4: ["Curtain Track 4", "Curtain Track 4"],
   roller_shade: ["Roller Shade", "Roller Shade"],
   blind_tilt: ["WoBlindTilt", "Blind Tilt"],
+  relay_switch_2pm: ["Relay Switch 2PM", "Relay Switch 2PM"],
 };
 
 const COVER_DEVICES: SwitchbotDevice[] = VARIANTS.map(([id, name, type], i) => ({
   entry_id: `demo_${id}`, device_id: `demo-${id}`, name: `${name} (demo)`, type,
   model: MODELS[type][0], model_name: MODELS[type][1],
-  address: `DE:MO:00:00:02:${String(i).padStart(2, "0")}`, available: true, kind: "cover", features: FEATURES,
+  address: `DE:MO:00:00:02:${String(i).padStart(2, "0")}`, available: true,
+  kind: type === "relay_switch_2pm" ? "switch" : "cover", features: FEATURES,
 }));
 
 const sims: Record<string, Sim> = {};
@@ -93,8 +97,9 @@ function setupCoverDemo(demo: DemoApi): void {
       e(`cover.${slug}`, dev, "", "open", { supported_features: 240, current_tilt_position: 50, device_class: "blind" });
     } else {
       e(`cover.${slug}`, dev, "", "open", { supported_features: 15, current_position: 60,
-        device_class: type === "roller_shade" ? "shade" : "curtain" });
+        device_class: type === "roller_shade" || type === "relay_switch_2pm" ? "shade" : "curtain" });
     }
+    if (type === "relay_switch_2pm") return setupRelay(slug, dev);
     e(`sensor.${slug}_battery`, dev, ["Battery", "Bateria"], "70", BATTERY, "diagnostic");
     e(`binary_sensor.${slug}_calibration`, dev, ["Calibration", "Kalibracja"], "on", {}, "diagnostic");
     e(`sensor.${slug}_charge_status`, dev, ["Charging state", "Stan ładowania"],
@@ -145,6 +150,22 @@ function setupCoverDemo(demo: DemoApi): void {
   });
 }
 
+function setupRelay(slug: string, dev: string) {
+  const e = api.entity;
+  e(`sensor.${slug}_power`, dev, ["Power", "Moc"], "0", { device_class: "power", unit_of_measurement: "W" });
+  e(`sensor.${slug}_energy`, dev, ["Energy", "Energia"], "0.04", { device_class: "energy", unit_of_measurement: "kWh" });
+  e(`binary_sensor.${slug}_stuck`, dev, ["Stuck", "Zablokowanie"], "off", PROBLEM);
+  e(`binary_sensor.${slug}_overload`, dev, ["Overload", "Przeciążenie"], "off", PROBLEM, "diagnostic");
+  e(`binary_sensor.${slug}_calibration`, dev, ["Calibration", "Kalibracja"], "on", {}, "diagnostic");
+  e(`switch.${slug}_obstacle_detection`, dev, ["Obstacle detection", "Wykrywanie przeszkód"], "on", {}, "config");
+  e(`select.${slug}_obstacle_action`, dev, ["Action on obstacle", "Reakcja na przeszkodę"], "stop", { options: ["stop", "reverse"] }, "config",
+    { stop: ["Stop", "Zatrzymanie"], reverse: ["Reverse", "Cofnięcie"] });
+  e(`number.${slug}_obstacle_power`, dev, ["Obstacle power threshold", "Próg mocy przeszkody"], "1000",
+    { min: 31, max: 2400, step: 1, mode: "box", unit_of_measurement: "W" }, "config");
+  e(`select.${slug}_wall_switch_type`, dev, ["Wall switch type", "Rodzaj łącznika ściennego"], "latching", { options: ["latching", "momentary"] }, "config",
+    { latching: ["Latching switch", "Łącznik bistabilny"], momentary: ["Momentary button", "Przycisk chwilowy"] });
+}
+
 /* ---------------------------------------------------------------- motion */
 
 const simByEntity = (id: string) => Object.values(sims).find((s) => id.startsWith(`cover.${s.slug}`) || id.startsWith(`button.${s.slug}`));
@@ -160,8 +181,9 @@ function syncEntities(s: Sim) {
   const state = moving ? s.st.motion! : s.type === "blind_tilt" ? (v < 20 || v > 80 ? "closed" : "open") : v === 0 ? "closed" : "open";
   api.setEntity(`cover.${s.slug}`, state, s.type === "blind_tilt" ? { current_tilt_position: v } : { current_position: v });
   api.setEntity(`binary_sensor.${s.slug}_calibration`, s.st.calibration ? "on" : "off");
-  api.setEntity(`sensor.${s.slug}_battery`, String(s.st.battery));
-  if (s.type === "roller_shade" || s.type === "blind_tilt") api.setEntity(`binary_sensor.${s.slug}_stuck`, s.st.stuck ? "on" : "off");
+  if (s.type === "relay_switch_2pm") api.setEntity(`sensor.${s.slug}_power`, moving ? "142" : "0");
+  else api.setEntity(`sensor.${s.slug}_battery`, String(s.st.battery));
+  if (["roller_shade", "blind_tilt", "relay_switch_2pm"].includes(s.type)) api.setEntity(`binary_sensor.${s.slug}_stuck`, s.st.stuck ? "on" : "off");
   if (s.type === "roller_shade" && s.st.motor_stop_reason) api.setEntity(`sensor.${s.slug}_motor_stop_reason`, s.st.motor_stop_reason);
   push(s);
 }
@@ -307,6 +329,7 @@ function coverAction(msg: Record<string, any>): { success: boolean; result?: any
   }
   if (s.type === "blind_tilt") return blindAction(s, a, v, ok);
   if (s.type === "roller_shade") return rollerAction(s, a, ok);
+  if (s.type === "relay_switch_2pm") return relayAction(s, a, ok);
   return curtainAction(s, a, ok);
 }
 
@@ -397,6 +420,55 @@ function rollerAction(s: Sim, a: string, ok: Ok) {
   return ok();
 }
 
+function relayAction(s: Sim, a: string, ok: Ok) {
+  const run = (target: number, next?: () => void) => move(s, target, CAL_SPEED, next);
+  switch (a) {
+    case "start_auto":
+      s.st.calibration_result = "running";
+      if (s.scenarios.has("timeout")) {
+        window.setTimeout(() => {
+          s.st.calibration_result = "timeout";
+          stop(s);
+        }, 1500);
+        break;
+      }
+      run(0, () => run(100, () => {
+        s.st.calibration_result = "done";
+        syncEntities(s);
+      }));
+      break;
+    case "jog_up":
+      move(s, 100, 1.5);
+      break;
+    case "jog_down":
+    case "start_closing":
+      move(s, 0, 1.5);
+      break;
+    case "start_opening":
+      run(100);
+      break;
+    case "pause":
+      stop(s);
+      break;
+    case "confirm_open":
+      s.started = false;
+      s.st.calibration = true;
+      break;
+    case "start_manual":
+    case "set_end":
+    case "more_time":
+    case "swap_direction":
+    case "swap_wall_buttons":
+    case "set_open":
+    case "set_closed":
+      if (a === "more_time") s.scenarios.delete("timeout");
+      break;
+    default:
+      throw new Error(`ValueError: ${a} is not a calibration step`);
+  }
+  return ok();
+}
+
 const BLIND_TARGETS: Record<number, number> = { 0: 0, 1: 50, 2: 100, 3: 50 }; // after saving point i, turn towards the next
 
 function blindAction(s: Sim, a: string, v: number | undefined, ok: Ok) {
@@ -431,6 +503,7 @@ export function coverEvents(entryId?: string): CoverEvent[] {
   if (!s) return [];
   if (s.type === "blind_tilt") return ["turn", "wrong_way", "block", "lowbatt"];
   if (s.type === "roller_shade") return ["block", "timeout", "short", "lowbatt"];
+  if (s.type === "relay_switch_2pm") return ["block", "timeout"];
   return ["pull", "block", "timeout", "short", ...(s.type === "curtain_3" ? (["nomagnet"] as CoverEvent[]) : []), "lowbatt"];
 }
 

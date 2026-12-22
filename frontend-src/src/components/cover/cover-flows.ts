@@ -3,7 +3,7 @@
  *
  * Curtain 3 / Curtain Track 4: docs/curtain-3.md section 4, docs/curtain-track-4.md
  * section 4. Roller Shade: docs/roller-shade.md section 4. Blind Tilt:
- * docs/blind-tilt.md section 4. The backend (panel/covers.py)
+ * docs/blind-tilt.md section 4. Relay Switch 2PM: docs/plugs-relays.md section 4. The backend (panel/covers.py)
  * only sends single steps and streams the status (polled every second).
  */
 
@@ -11,12 +11,15 @@ import type { StringKey } from "../../localize";
 import type { CoverStatus } from "../../types";
 import type { CoverScene, CoverVariant } from "./cover-art";
 
-export type CoverMode = "smart" | "custom" | "correction" | "full" | "route" | "tilt";
+export type CoverMode = "smart" | "custom" | "correction" | "full" | "route" | "tilt" | "relay_auto" | "relay_manual";
 
 export const MIN_BATTERY = 10; // below: no calibration (the app's low-battery limit) (?)
 const C3_LIMIT = 120_000; // 120 polls of 1 s
 const T4_LIMIT = 115_000;
 const ROLLER_LIMIT = 300_000; // the roller page polls up to 5 min
+const RELAY_LIMIT = 900_000; // the 2PM ends a run itself, after its own time limit
+
+const RELAY = "relay_switch_2pm"; // driving a roller shade
 
 export interface CoverStep {
   /** key prefix in cover.steps (default: the step id) */
@@ -30,7 +33,7 @@ export interface CoverStep {
   hint?(): string;
   /** jog buttons: curtains left/right, roller up/down */
   jog?: "horizontal" | "vertical";
-  choices?: { text: StringKey; icon?: string; primary?: boolean; run(): Promise<string> }[];
+  choices?: { text: StringKey; icon?: string; primary?: boolean; run(): Promise<string | void> }[];
   /** a confirmation the user ticks before Next */
   check?: StringKey;
   /** a "pause" button while the step runs (roller roll-up) */
@@ -91,12 +94,13 @@ export function variantOf(model: string, st?: CoverStatus): CoverVariant {
     return st?.solar_panel ? "track4_solar" : "track4";
   }
   if (model === "roller_shade") return "roller";
+  if (model === RELAY) return "relay_roller";
   return st?.slat_direction === "vertical" ? "blind_v" : "blind_h";
 }
 
 export function isMoving(model: string, st?: CoverStatus): boolean {
   if (!st) return false;
-  if (model === "roller_shade") return !!st.motion && st.motion !== "stopped";
+  if (model === "roller_shade" || model === RELAY) return !!st.motion && st.motion !== "stopped";
   if (model === "blind_tilt") return st.move_state === "moving";
   return !!st.motion_status && st.motion_status !== "stopped";
 }
@@ -111,6 +115,8 @@ export function availableModes(model: string, st?: CoverStatus): CoverMode[] {
       return ["smart", "custom", ...(st?.calibration && st?.last_calibration_auto && st?.new_auto ? (["correction"] as CoverMode[]) : [])];
     case "roller_shade":
       return ["full", ...(st?.calibration ? (["route"] as CoverMode[]) : [])];
+    case RELAY: // manual calibration: newer firmware
+      return ["relay_auto", ...(st?.steps?.includes("start_manual") ? (["relay_manual"] as CoverMode[]) : [])];
     default:
       return ["tilt"];
   }
@@ -126,6 +132,8 @@ export function buildFlow(h: CoverHost, mode: CoverMode): CoverFlow {
       return track4(h, mode);
     case "roller_shade":
       return roller(h, mode);
+    case RELAY:
+      return relayRoller(h, mode);
     default:
       return blindTilt(h);
   }
@@ -481,6 +489,169 @@ function roller(h: CoverHost, mode: CoverMode): CoverFlow {
   return { steps: () => (route ? ["routeUp", "stuckSel"] : ["direction", "rollUp", "stuckSel", "setOpen", "setClosed"]), defs };
 }
 
+/** Relay Switch 2PM driving a roller shade: the motor's own run, or every end set by hand. */
+function relayRoller(h: CoverHost, mode: CoverMode): CoverFlow {
+  const shade = (extra: Partial<CoverScene> = {}): CoverScene => ({
+    view: "front",
+    open: openShare(h.status),
+    moving: h.status?.motion === "opening" ? "opening" : h.status?.motion === "closing" ? "closing" : null,
+    stuck: !!h.status?.stuck,
+    ...extra,
+  });
+  /** a choice that starts the manual calibration again, at the fully open position */
+  const again = {
+    text: "cover.recalibrate" as StringKey,
+    async run() {
+      await h.act("pause");
+      await h.act("start_manual");
+      return "manualOpen";
+    },
+  };
+  const defs: Record<string, CoverStep> = {
+    autoReady: {
+      scene: () => shade(),
+      check: "cover.path_clear",
+      nextText: "cover.start_calibration",
+      next: async () => "autoRun",
+    },
+    autoRun: {
+      scene: () => shade(),
+      async enter() {
+        h.busy("cover.relay_running");
+        await h.act("start_auto");
+        const st = await h.waitFor((s) => !!s.calibration_result && s.calibration_result !== "running", RELAY_LIMIT);
+        if (st.calibration_result === "done") return "autoEnd";
+        if (st.calibration_result === "timeout") return "autoTimeout";
+        throw new CoverError(h.t("cover.err_calibration"));
+      },
+    },
+    // the device does not know which end it stopped at
+    autoEnd: {
+      scene: () => shade({ open: 1 }),
+      choices: ([["cover.is_open", 0], ["cover.is_closed", 1]] as [StringKey, number][]).map(([text, value]) => ({
+        text,
+        primary: value === 0,
+        async run() {
+          await h.act("set_end", value);
+          await h.act("finished");
+          return "done";
+        },
+      })),
+    },
+    autoTimeout: {
+      scene: () => shade(),
+      choices: [
+        {
+          text: "cover.more_time",
+          primary: true,
+          async run() {
+            await h.act("more_time");
+            return "autoReady";
+          },
+        },
+      ],
+    },
+    manualDirection: {
+      scene: () => shade(),
+      jog: "vertical",
+      choices: [
+        {
+          text: "cover.swap_directions",
+          icon: "swap",
+          async run() {
+            await h.act("pause");
+            await h.act("swap_direction");
+          },
+        },
+        {
+          text: "cover.next",
+          primary: true,
+          async run() {
+            await h.act("pause");
+            return "manualOpen";
+          },
+        },
+      ],
+    },
+    manualOpen: {
+      scene: () => shade({ arrow: "up" }),
+      jog: "vertical",
+      async enter() {
+        h.ctx.jogged = false;
+      },
+      canNext: () => h.ctx.jogged,
+      hint: () => h.t("cover.jog_first"),
+      async next() {
+        await h.act("set_open");
+        return "manualClose";
+      },
+    },
+    // the closing run is timed: once started it must reach the closed position in one go
+    manualClose: {
+      scene: () => shade({ arrow: "down" }),
+      nextText: "cover.start_closing",
+      next: async () => "manualClosing",
+    },
+    manualClosing: {
+      scene: () => shade(),
+      pause: true,
+      async enter() {
+        h.busy("cover.driving_closed");
+        await h.act("start_closing");
+        await untilStopped(h, RELAY_LIMIT);
+        return "manualClosed";
+      },
+    },
+    manualClosed: {
+      scene: () => shade(),
+      choices: [
+        again,
+        {
+          text: "cover.is_closed",
+          primary: true,
+          async run() {
+            await h.act("set_closed");
+            return "manualReturn";
+          },
+        },
+      ],
+    },
+    manualReturn: {
+      scene: () => shade(),
+      async enter() {
+        h.busy("cover.driving_open");
+        await h.act("start_opening");
+        await untilStopped(h, RELAY_LIMIT);
+        return "manualConfirm";
+      },
+    },
+    manualConfirm: {
+      scene: () => shade(),
+      choices: [
+        again,
+        {
+          text: "cover.is_open",
+          primary: true,
+          async run() {
+            await h.act("confirm_open");
+            return "manualButtons";
+          },
+        },
+      ],
+    },
+    manualButtons: {
+      scene: () => shade(),
+      choices: [
+        { text: "cover.swap_directions", icon: "swap", run: () => h.act("swap_wall_buttons") },
+        { text: "cover.finish", primary: true, run: async () => "done" },
+      ],
+    },
+  };
+  const manual = ["manualDirection", "manualOpen", "manualClose", "manualClosing", "manualClosed", "manualReturn",
+    "manualConfirm", "manualButtons"];
+  return { steps: () => (mode === "relay_manual" ? manual : ["autoReady", "autoRun", "autoEnd"]), defs };
+}
+
 function blindTilt(h: CoverHost): CoverFlow {
   const vertical = () => h.variant === "blind_v";
   // closed down / open / closed up / open from above: points 1, 2, 3, 5
@@ -521,5 +692,6 @@ export function startAction(model: string, mode: CoverMode, st?: CoverStatus): s
   if (model === "curtain_3") return mode === "smart" && st?.new_auto ? "start_new_auto" : null;
   if (model === "roller_shade") return mode === "route" ? "route_start" : null;
   if (model === "blind_tilt") return "start";
+  if (model === RELAY) return mode === "relay_manual" ? "start_manual" : null;
   return null; // Track 4: after the mounting side
 }

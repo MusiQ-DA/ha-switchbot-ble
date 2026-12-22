@@ -187,7 +187,7 @@ type AddRule = Literal["data", "dynamic", "always"] | Callable[
     [SwitchbotDataUpdateCoordinator], bool
 ]
 type ValueFn = Callable[[Any, Any], Any]  # (device, raw value) -> state
-type SetFn = Callable[[Any, Any], Awaitable[Any]]  # (device, value)
+type SetFn = Callable[..., Awaitable[Any]]  # (device, value[, channel])
 
 
 def _raw(_device: Any, value: Any) -> Any:
@@ -246,8 +246,9 @@ class SwitchDesc(SwitchEntityDescription, SbDescription):
 @dataclass(frozen=True, kw_only=True)
 class SelectDesc(SelectEntityDescription, SbDescription):
     platform: ClassVar = Platform.SELECT
-    # the options this unit offers (e.g. by hardware revision); default ``options``
-    options_fn: Callable[[Any], list[str]] | None = None
+    # (device, data) -> the options this unit offers (e.g. by hardware revision or
+    # another setting); default ``options``
+    options_fn: Callable[[Any, dict[str, Any]], list[str]] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -291,6 +292,7 @@ class Main:
     platform: Platform
     cls: Callable[[SwitchbotDataUpdateCoordinator], Entity]
     key: str = ""  # catalog override key
+    when: Callable[[SwitchbotDataUpdateCoordinator], bool] | None = None  # default: always
 
 
 type CatalogItem = SbDescription | Main
@@ -339,7 +341,8 @@ class DescribedEntity(SwitchbotEntity):
         """Send a setting to the device (the description's set_fn)."""
         desc = self.entity_description
         assert desc.set_fn is not None
-        await desc.set_fn(self._device, value)
+        channel = () if self._channel is None else (self._channel,)
+        await desc.set_fn(self._device, value, *channel)
         if desc.assumed:
             self._stored = value
         self.async_write_ha_state()
@@ -371,7 +374,8 @@ def async_add_catalog_entities(
     dynamic: list[SbDescription] = []
     for item in spec.items(platform):
         if isinstance(item, Main):
-            entities.append(item.cls(coordinator))
+            if item.when is None or item.when(coordinator):
+                entities.append(item.cls(coordinator))
             continue
         if item.add == "dynamic":
             dynamic.append(item)
@@ -397,17 +401,21 @@ def _async_add_when_reported(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add each entity once its key has a value or its ``add_when`` holds (now or later)."""
-    waiting = {item.key: item for item in pending}
+    waiting = {
+        (item.key, channel): item
+        for item in pending
+        for channel in (coordinator.channels if item.per_channel else (None,))
+    }
 
     def _ready(item: SbDescription, data: dict[str, Any]) -> bool:
         return item.add_when(data) if item.add_when else data.get(item.dkey) is not None
 
     @callback
     def _add_new() -> None:
-        data = coordinator.device.data
-        if new := [key for key, item in waiting.items() if _ready(item, data)]:
+        if new := [key for key, item in waiting.items()
+                   if _ready(item, coordinator.data_for(key[1]))]:
             async_add_entities(
-                (waiting[key].cls or default_cls)(coordinator, waiting.pop(key))
+                (waiting[key].cls or default_cls)(coordinator, waiting.pop(key), key[1])
                 for key in new
             )
 

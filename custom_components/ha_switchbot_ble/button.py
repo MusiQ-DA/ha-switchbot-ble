@@ -17,7 +17,8 @@ PARALLEL_UPDATES = 0
 def refresh_button(uid: str, read: Callable[[Any], Awaitable[Any]]) -> ButtonDesc:
     """Re-read the settings over Bluetooth."""
     return ButtonDesc(key="refresh_settings", translation_key="refresh_settings", uid=uid,
-                      entity_category=EntityCategory.DIAGNOSTIC, add="always", press_fn=read)
+                      entity_category=EntityCategory.DIAGNOSTIC, add="always",
+                      per_channel=False, press_fn=read)
 
 
 class DescribedButton(DescribedEntity, ButtonEntity):

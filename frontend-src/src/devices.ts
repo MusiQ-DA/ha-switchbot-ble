@@ -19,6 +19,7 @@ import {
   mdiMotionSensor,
   mdiOutdoorLamp,
   mdiPowerSocketEu,
+  mdiPowerSocketIt,
   mdiRadiator,
   mdiRobot,
   mdiRollerShade,
@@ -60,6 +61,7 @@ const TYPE_ICONS: [RegExp, string][] = [
   [/^(motion|presence_sensor)$/, mdiMotionSensor],
   [/^leak$/, mdiWaterAlert],
   [/^garage_door_opener$/, mdiGarage],
+  [/^plug_mini_it$/, mdiPowerSocketIt],
   [/strip|rope|light_bars/, mdiLedStrip],
   [/floor_lamp/, mdiFloorLamp],
   [/^permanent_outdoor_light$/, mdiOutdoorLamp],
@@ -148,7 +150,7 @@ export function primaryState(hass: HomeAssistant, device: SwitchbotDevice): stri
     keypad: [],
     cover: ["cover"],
     light: ["light"],
-    switch: ["switch", "cover"], // cover: the garage door opener
+    switch: ["switch", "cover"], // cover: the garage door opener, a 2PM driving a shade
     plug: ["switch"],
     appliance: ["humidifier", "fan", "climate"],
     sensor: ["sensor", "binary_sensor"],

@@ -317,6 +317,9 @@
             },
             "humidity_alarm_enabled": {
                 "name": "Alarm wilgotno\u015bci w\u0142\u0105czony"
+            },
+            "overload": {
+                "name": "Przeci\u0105\u017cenie"
             }
         },
         "button": {
@@ -752,6 +755,15 @@
             },
             "button_brightness": {
                 "name": "Jasno\u015b\u0107 przycisk\u00f3w"
+            },
+            "auto_off": {
+                "name": "Czas do samoczynnego wy\u0142\u0105czenia"
+            },
+            "obstacle_power": {
+                "name": "Pr\u00f3g mocy przeszkody"
+            },
+            "press_duration": {
+                "name": "D\u0142ugo\u015b\u0107 naci\u015bni\u0119cia przycisku"
             }
         },
         "select": {
@@ -845,7 +857,8 @@
                 "state": {
                     "off": "Wy\u0142\u0105czona",
                     "on": "W\u0142\u0105czona",
-                    "last_state": "Ostatni stan"
+                    "last_state": "Ostatni stan",
+                    "follow_switch": "Wed\u0142ug \u0142\u0105cznika \u015bciennego"
                 }
             },
             "voice_language": {
@@ -1061,6 +1074,29 @@
                     "60": "60 s",
                     "120": "120 s",
                     "never": "Nigdy"
+                }
+            },
+            "relay_mode": {
+                "name": "Tryb przeka\u017anika",
+                "state": {
+                    "toggle": "\u0141\u0105cznik bistabilny",
+                    "edge": "Ka\u017cda zmiana \u0142\u0105cznika",
+                    "detached": "\u0141\u0105cznik od\u0142\u0105czony od przeka\u017anika",
+                    "momentary": "Przycisk (chwilowy)"
+                }
+            },
+            "obstacle_action": {
+                "name": "Reakcja na przeszkod\u0119",
+                "state": {
+                    "stop": "Zatrzymanie",
+                    "reverse": "Cofni\u0119cie"
+                }
+            },
+            "wall_switch_type": {
+                "name": "Rodzaj \u0142\u0105cznika \u015bciennego",
+                "state": {
+                    "latching": "\u0141\u0105cznik bistabilny",
+                    "momentary": "Przycisk chwilowy"
                 }
             }
         },
@@ -1374,6 +1410,18 @@
             },
             "alarm_signal": {
                 "name": "D\u017awi\u0119k i \u015bwiat\u0142o alarmu (surowa warto\u015b\u0107)"
+            },
+            "energy_yesterday": {
+                "name": "Energia wczoraj"
+            },
+            "time_on": {
+                "name": "Czas w\u0142\u0105czenia dzisiaj"
+            },
+            "power_generated": {
+                "name": "Moc oddawana"
+            },
+            "energy_generated": {
+                "name": "Energia oddana"
             }
         },
         "switch": {
@@ -1503,6 +1551,9 @@
             },
             "dim_in_dark": {
                 "name": "Przyciemnianie w ciemno\u015bci"
+            },
+            "obstacle_detection": {
+                "name": "Wykrywanie przeszk\u00f3d"
             }
         },
         "time": {

@@ -326,6 +326,9 @@
             },
             "humidity_alarm_enabled": {
                 "name": "Humidity alert enabled"
+            },
+            "overload": {
+                "name": "Overload"
             }
         },
         "button": {
@@ -761,6 +764,15 @@
             },
             "button_brightness": {
                 "name": "Button brightness"
+            },
+            "auto_off": {
+                "name": "Auto-off time"
+            },
+            "obstacle_power": {
+                "name": "Obstacle power threshold"
+            },
+            "press_duration": {
+                "name": "Button press length"
             }
         },
         "select": {
@@ -861,7 +873,8 @@
                 "state": {
                     "off": "Off",
                     "on": "On",
-                    "last_state": "Last state"
+                    "last_state": "Last state",
+                    "follow_switch": "Follow the wall switch"
                 }
             },
             "voice_language": {
@@ -1070,6 +1083,29 @@
                     "60": "60 s",
                     "120": "120 s",
                     "never": "Never"
+                }
+            },
+            "relay_mode": {
+                "name": "Relay mode",
+                "state": {
+                    "toggle": "Toggle switch",
+                    "edge": "Edge switch",
+                    "detached": "Detached switch",
+                    "momentary": "Momentary switch"
+                }
+            },
+            "obstacle_action": {
+                "name": "Action on obstacle",
+                "state": {
+                    "stop": "Stop",
+                    "reverse": "Reverse"
+                }
+            },
+            "wall_switch_type": {
+                "name": "Wall switch type",
+                "state": {
+                    "latching": "Latching switch",
+                    "momentary": "Momentary button"
                 }
             }
         },
@@ -1383,6 +1419,18 @@
             },
             "alarm_signal": {
                 "name": "Alert sound and light (raw)"
+            },
+            "energy_yesterday": {
+                "name": "Energy yesterday"
+            },
+            "time_on": {
+                "name": "Time on today"
+            },
+            "power_generated": {
+                "name": "Power generated"
+            },
+            "energy_generated": {
+                "name": "Energy generated"
             }
         },
         "switch": {
@@ -1512,6 +1560,9 @@
             },
             "dim_in_dark": {
                 "name": "Dim in the dark"
+            },
+            "obstacle_detection": {
+                "name": "Obstacle detection"
             }
         },
         "time": {

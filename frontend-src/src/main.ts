@@ -225,7 +225,7 @@ export class SwitchbotPanel extends SbElement {
               )}
             </div>`
           : nothing}
-        ${device?.kind === "cover" && coverEvents(device.entry_id).length
+        ${device?.features.cover_calibration && coverEvents(device.entry_id).length
           ? html`<div class="sims">
               ${coverEvents(device.entry_id).map(
                 (ev) => html`<button class="btn small ${coverScenarioOn(device.entry_id, ev) ? "filled" : "outlined"}" data-demo=${ev}
