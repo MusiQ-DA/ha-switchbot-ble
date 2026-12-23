@@ -56,7 +56,7 @@ ENCRYPTED = {
     # only newer firmware encrypts (advertisement flag)
     M.HUB2, M.HUBMINI_MATTER, M.INDOOR_OUTDOOR_THERMO_HYGROMETER,
     # needed for the settings only
-    M.CLIMATE_PANEL,
+    M.CLIMATE_PANEL, M.PRESENCE_SENSOR,
 }
 
 

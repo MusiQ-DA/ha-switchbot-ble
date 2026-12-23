@@ -9592,21 +9592,47 @@
   },
   {
    "class": "DescribedBinarySensor",
-   "device_class": "light",
-   "entity_category": "diagnostic",
-   "entity_registry_enabled_default": false,
-   "key": "led_state",
-   "platform": "binary_sensor",
-   "translation_key": "led_enabled",
-   "unique_id": "aabbccddeeff-led_state"
-  },
-  {
-   "class": "DescribedBinarySensor",
    "device_class": "occupancy",
    "entity_registry_enabled_default": true,
    "key": "motion_detected",
    "platform": "binary_sensor",
    "unique_id": "aabbccddeeff-motion_detected"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
+   "key": "refresh_settings",
+   "platform": "button",
+   "translation_key": "refresh_settings",
+   "unique_id": "aabbccddeeff-refresh_settings"
+  },
+  {
+   "class": "DescribedNumber",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "detection_range",
+   "native_max_value": 8000,
+   "native_min_value": 250,
+   "native_step": 250,
+   "native_unit_of_measurement": "mm",
+   "platform": "number",
+   "translation_key": "detection_range",
+   "unique_id": "aabbccddeeff-detection_range"
+  },
+  {
+   "class": "DescribedNumber",
+   "device_class": "duration",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "unoccupied_timeout",
+   "native_max_value": 239,
+   "native_min_value": 0,
+   "native_step": 1,
+   "native_unit_of_measurement": "s",
+   "platform": "number",
+   "translation_key": "unoccupied_timeout",
+   "unique_id": "aabbccddeeff-unoccupied_timeout"
   },
   {
    "class": "DescribedSensor",
@@ -9655,6 +9681,15 @@
    "state_class": "measurement",
    "translation_key": "bluetooth_signal",
    "unique_id": "aabbccddeeff-rssi"
+  },
+  {
+   "class": "DescribedSwitch",
+   "entity_category": "config",
+   "entity_registry_enabled_default": true,
+   "key": "led_state",
+   "platform": "switch",
+   "translation_key": "led_enabled",
+   "unique_id": "aabbccddeeff-led_state"
   }
  ],
  "relay_switch_1": [

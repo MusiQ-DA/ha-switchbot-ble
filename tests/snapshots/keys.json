@@ -981,10 +981,12 @@
   "adaptive_state",
   "battery",
   "battery_range",
+  "detection_range",
   "led_state",
   "lightLevel",
   "motion_detected",
-  "sequence_number"
+  "sequence_number",
+  "unoccupied_timeout"
  ],
  "relay_switch_1": [
   "auto_off",

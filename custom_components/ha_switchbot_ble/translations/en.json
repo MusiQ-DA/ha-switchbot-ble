@@ -811,6 +811,12 @@
             },
             "co2_interval_mains": {
                 "name": "CO2 update interval on mains power"
+            },
+            "unoccupied_timeout": {
+                "name": "Unoccupied timer"
+            },
+            "detection_range": {
+                "name": "Detection range"
             }
         },
         "select": {
