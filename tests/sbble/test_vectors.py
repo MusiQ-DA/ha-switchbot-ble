@@ -172,6 +172,7 @@ from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter_pro import M
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter_pro_co2 import MeterProCO2
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.motion_sensor import parse_motion
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.presence_sensor import (
+    PresenceSensor,
     parse_presence,
 )
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.thermo_hygrometer_base import (
@@ -1527,6 +1528,12 @@ def test_motion_settings() -> None:
     assert data["led_enabled"] is True
     assert data["detection_distance"] == "medium"
     assert data["is_light"] is True
+
+
+def test_presence_status_layout() -> None:
+    reply = bytes([0x01, 63, 0x0D, 0x05, 0x00, 0x00, 0xEF, 0, 0, 0, 0, 0x03])
+    assert PresenceSensor.parse_status(reply) == {
+        "battery": 63, "led_state": True, "adaptive_state": True, "unoccupied_timeout": 239}
 
 
 def test_presence_flags() -> None:

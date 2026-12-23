@@ -12,8 +12,11 @@ import pytest
 from custom_components.ha_switchbot_ble.sbble import MODELS, Model
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter_pro import MeterPro
 from custom_components.ha_switchbot_ble.sbble.devices.sensors.meter_pro_co2 import MeterProCO2
+from custom_components.ha_switchbot_ble.sbble.devices.sensors.presence_sensor import (
+    PresenceSensor,
+)
 
-from .common import BLE, run, sent
+from .common import BLE, KEY, run, sent
 from .record import check, seed
 
 MODELS_HERE = (Model.METER_PRO, Model.METER_PRO_CO2, Model.WEATHER_STATION,
@@ -83,3 +86,54 @@ def test_meter_pro_rejected_reply_raises() -> None:
     device.request = AsyncMock(return_value=b"\x05")
     with pytest.raises(OperationError):
         asyncio.run(device.get_time_offset())
+
+
+# --- Presence Sensor commands (encrypted; the key is the dummy one from common) --------------
+
+STATUS_REPLY = bytes([0x01, 63, 0x0D, 0x05, 0x00, 0x00, 0xEF, 0x00, 0x00, 0x00, 0x00, 0x03])
+
+
+def _presence(reply: bytes = b"\x01", **data):
+    device = PresenceSensor(BLE, key_id="ab", encryption_key=KEY)
+    device.request = AsyncMock(return_value=reply)
+    device.data = dict(data)
+    return device
+
+
+def test_presence_status() -> None:
+    device = _presence(STATUS_REPLY)
+    check([asyncio.run(device.read_basic_info()), sent(device.request)])
+
+
+def test_presence_read_settings() -> None:
+    device = _presence()
+    device.request = AsyncMock(side_effect=[STATUS_REPLY, bytes.fromhex("0105dc")])
+    check([asyncio.run(device.read_settings()), sent(device.request), device.data])
+
+
+@pytest.mark.parametrize("method, args", [
+    ("set_unoccupied_timeout", (60,)),
+    ("set_unoccupied_timeout", (0,)),
+    ("set_detection_range", (1500,)),
+    ("set_detection_range", (8000,)),
+    ("set_led", (True,)),
+    ("set_led", (False,)),
+])
+def test_presence_settings_writes(method, args) -> None:
+    device = _presence()
+    asyncio.run(getattr(device, method)(*args))
+    check([sent(device.request), device.data])
+
+
+@pytest.mark.parametrize("method, args", [
+    ("set_unoccupied_timeout", (240,)),
+    ("set_unoccupied_timeout", (-1,)),
+    ("set_detection_range", (249,)),
+    ("set_detection_range", (8001,)),
+    ("set_detection_range", (300,)),
+])
+def test_presence_rejects_out_of_range(method, args) -> None:
+    device = _presence()
+    with pytest.raises(ValueError):
+        asyncio.run(getattr(device, method)(*args))
+    device.request.assert_not_called()
