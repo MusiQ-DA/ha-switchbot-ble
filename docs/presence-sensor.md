@@ -2,11 +2,11 @@
 
 Product: SwitchBot mmWave Presence Sensor (battery, 24 GHz radar + light sensor).
 
-Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including its settings screens for this sensor. Nothing was tested on a device. **(?)** marks uncertain items.
+Analysis of 2026-11-16, from the behaviour of the SwitchBot app 10.10, including its settings screens for this sensor. The encrypted session, the status read and the unoccupied timer write were tested on a real device on 2026-12-24; the detection range and LED writes were not. **(?)** marks uncertain items.
 
 **Our code:**
-- Library: `sbble/devices/sensors/presence_sensor.py` (ids `00 10 CC C8` / `01 10 CC C8`).
-- Integration: `catalog/sensors.py` (passive, advertisements only; `battery_range`, `led_state`, `adaptive_state`), `catalog/common.py` (`motion_detected` with device class occupancy, `lightLevel`, battery).
+- Library: `sbble/devices/sensors/presence_sensor.py` (ids `00 10 CC C8` / `01 10 CC C8`; settings over an encrypted connection).
+- Integration: `catalog/sensors.py` (advertisement values; `battery_range`, `adaptive_state`; the settings `unoccupied_timeout`, `detection_range` and the `led_state` switch), `catalog/common.py` (`motion_detected` with device class occupancy, `lightLevel`, battery).
 
 ## 1. Identity
 
@@ -139,7 +139,7 @@ All settings are **BLE only** (encrypted connection); none goes through the clou
 
 ## 6. What ha_switchbot_ble does
 
-Advertisements only: the sensor is passive in HA, never connected to, and the config flow asks for no encryption key.
+The live values come from advertisements. The sensor is an encrypted model like the keypads: adding it asks for its key (SwitchBot account sign-in, or the key pair typed in), because the settings are only reachable over an encrypted connection. The settings are read after startup and every 6 h, and written as they are changed in Home Assistant.
 
 | App feature | Source | Entity | Notes |
 |---|---|---|---|
@@ -147,14 +147,17 @@ Advertisements only: the sensor is passive in HA, never connected to, and the co
 | Light level 0-31 | adv b11 0-4 | sensor `lightLevel` (no unit, measurement) | |
 | Battery % | service data b2 | sensor (when service data was seen) | The app uses `570f7781` b1; the two have not been compared **(?)** |
 | Battery range | adv b7 2-3 | diagnostic enum sensor | Not read by the app **(?)** |
-| LED state | adv b11.7 | diagnostic binary sensor `led_state`, disabled by default | |
 | Auto-adjust done | adv b7.7 | diagnostic binary sensor `adaptive_state` | |
 | Seconds since last change | adv b7.0 + b8-b9 (17 bits) | no | HA's own `last_changed` covers it |
 | Trigger flags per segment | adv b10 | no | Meaning unconfirmed **(?)** |
-| Status read `570f7781`, radar firmware, time sync | | no | Need an encrypted connection |
-| Indicator LED, unoccupied timeout, detection range, auto-adjust | `570F7606`, `570F7605`, `570F7604 01` / `570F770401`, `570F7601` + `570F7701` | no | Payloads known (§5); each needs an encrypted connection (keypad-style key, §8) |
+| Indicator LED | adv b11.7, `570f7781` b3 bit 0 | switch `led_state` (configuration) | Written with `570F7606`; the write is not yet confirmed on a unit |
+| Unoccupied timeout | `570f7781` b5-b6 | number `unoccupied_timeout` (configuration), 0-239 s | Written with `570F7605`; the write was confirmed on a real unit (2026-12-24) |
+| Detection range | `570F770401` | number `detection_range` (configuration), 250-8000 mm in steps of 250 | Written with `570F7604 01`; the write is not yet confirmed on a unit |
+| Status read `570f7781` | connection | the settings above | Also what key verification reads |
+| Auto-adjust | `570F7601` + `570F7701` | no | A wizard that needs the room empty for ~3.5 min; left out |
 | Sensitivity thresholds, distance spectrum, bin-mode range | `7603xx`, `7602`, `7607`, `7702` | no | Unused by the app; do not expose |
 | Local linkage, logs | | no | Out of scope |
+| Radar firmware, time sync | | no | |
 
 ## 7. Notes
 
@@ -186,4 +189,4 @@ No problems were found in the occupancy, light level or LED bit positions; they 
 - Does `battery_range` (b7 bits 2-3) really exist? Is service data b2 the battery?
 - What are the two cloud values that nothing in the app sets?
 - Do the eight trigger flags (adv b10) map to distance segments or to radar bins? The thresholds use 14 segments, so adv b10 cannot be one bit per threshold segment **(?)**.
-- Can the keypad key from the SwitchBot account be reused unchanged for this model?
+- ~~Can the keypad key from the SwitchBot account be reused unchanged for this model?~~ Yes: the account key opened an encrypted session on a real unit (2026-12-24); the status read and the unoccupied timer write worked with it.
