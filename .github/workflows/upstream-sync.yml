@@ -1,0 +1,82 @@
+name: Upstream sync
+
+# This fork follows KifKick/ha-switchbot-ble: once a day (and on demand)
+# upstream/main is merged into main and pushed. A merge conflict stops the
+# run and opens an issue instead of pushing anything.
+#
+# Note: the default GITHUB_TOKEN cannot push changes to files under
+# .github/workflows/. If an upstream merge touches those files, the push
+# step fails; merge upstream/main by hand once (with a token that has the
+# workflow scope) and the daily runs take over again.
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge upstream/main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream/main
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/KifKick/ha-switchbot-ble.git
+          git fetch upstream main
+          before="$(git rev-parse HEAD)"
+          if git merge --no-edit upstream/main; then
+            if [ "$before" = "$(git rev-parse HEAD)" ]; then
+              echo "result=up-to-date" >> "$GITHUB_OUTPUT"
+            else
+              echo "result=merged" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            git merge --abort
+            echo "result=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push
+        if: steps.merge.outputs.result == 'merged'
+        run: git push origin main
+
+      - name: Report the conflict as an issue
+        if: steps.merge.outputs.result == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Upstream sync conflict"
+          body="Merging upstream/main (KifKick/ha-switchbot-ble) into this fork conflicted, so nothing was pushed. The daily sync keeps retrying and will close this issue once a merge goes through.
+
+          To resolve by hand: fetch upstream, merge upstream/main, resolve the conflicts, commit and push."
+          open="$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still conflicting on $(date -u +%F)."
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+          exit 1
+
+      - name: Close the conflict issue after a successful merge
+        if: steps.merge.outputs.result == 'merged'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open="$(gh issue list --search "Upstream sync conflict in:title" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "Upstream merged and pushed; the sync is through again."
+          fi
