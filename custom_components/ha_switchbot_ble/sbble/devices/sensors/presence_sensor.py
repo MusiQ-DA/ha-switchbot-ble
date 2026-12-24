@@ -25,7 +25,8 @@ READ_RANGE = "570f770401"  # -> detection range in mm
 SET_RANGE = "570f7604"     # + 01 + the range in mm as uint16
 SET_TIMEOUT = "570f7605"   # + the unoccupied timer in seconds as uint16
 SET_LED = "570f7606"       # + 01 (on) / 00 (off)
-AUTO_ADJUST = "570f7601"   # -> the radar re-learns its baseline (auto-adjust)
+AUTO_ADJUST = "570f760101000f20"  # 570f7601 + fixed payload 01 000f20 (01 = start):
+#                                   the radar re-learns its baseline (auto-adjust)
 
 TIMEOUT_RANGE = (0, 239)    # seconds; the app's picker goes to 3 min 59 s
 RANGE_LIMITS = (250, 8000)  # mm, in steps of RANGE_STEP
