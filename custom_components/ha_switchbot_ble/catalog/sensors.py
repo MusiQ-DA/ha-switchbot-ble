@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass as B
 from homeassistant.components.number import NumberMode
-from homeassistant.const import UnitOfLength, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfLength, UnitOfTime
 
 from ..entity import ButtonDesc
 from ..sbble import Model as M
@@ -76,6 +76,9 @@ SPECS = (
                            mode=NumberMode.SLIDER),
             setting_switch("led_state", lambda d, v: d.set_led(v),
                            translation_key="led_enabled"),
+            ButtonDesc(key="auto_adjust", translation_key="auto_adjust",
+                       entity_category=EntityCategory.DIAGNOSTIC, add="always",
+                       per_channel=False, press_fn=lambda d: d.auto_adjust()),
             *always(COMMON_SENSORS["battery_range"]),
             *dynamic(binary("adaptive_state")),
         ),
