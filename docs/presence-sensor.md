@@ -148,6 +148,7 @@ The live values come from advertisements. The sensor is an encrypted model like 
 | Battery % | service data b2 | sensor (when service data was seen) | The app uses `570f7781` b1; the two have not been compared **(?)** |
 | Battery range | adv b7 2-3 | diagnostic enum sensor | Not read by the app **(?)** |
 | Auto-adjust done | adv b7.7 | diagnostic binary sensor `adaptive_state` | |
+| Auto-adjust (start) | `570F7601` | button `auto_adjust` | only starts it; the adjust status is not polled |
 | Seconds since last change | adv b7.0 + b8-b9 (17 bits) | no | HA's own `last_changed` covers it |
 | Trigger flags per segment | adv b10 | no | Meaning unconfirmed **(?)** |
 | Indicator LED | adv b11.7, `570f7781` b3 bit 0 | switch `led_state` (configuration) | Written with `570F7606`; the write is not yet confirmed on a unit |
