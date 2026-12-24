@@ -118,6 +118,7 @@ def test_presence_read_settings() -> None:
     ("set_detection_range", (8000,)),
     ("set_led", (True,)),
     ("set_led", (False,)),
+    ("auto_adjust", ()),
 ])
 def test_presence_settings_writes(method, args) -> None:
     device = _presence()
