@@ -9602,6 +9602,15 @@
    "class": "DescribedButton",
    "entity_category": "diagnostic",
    "entity_registry_enabled_default": true,
+   "key": "auto_adjust",
+   "platform": "button",
+   "translation_key": "auto_adjust",
+   "unique_id": "aabbccddeeff-auto_adjust"
+  },
+  {
+   "class": "DescribedButton",
+   "entity_category": "diagnostic",
+   "entity_registry_enabled_default": true,
    "key": "refresh_settings",
    "platform": "button",
    "translation_key": "refresh_settings",

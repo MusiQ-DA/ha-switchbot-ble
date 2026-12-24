@@ -979,6 +979,7 @@
  ],
  "presence_sensor": [
   "adaptive_state",
+  "auto_adjust",
   "battery",
   "battery_range",
   "detection_range",

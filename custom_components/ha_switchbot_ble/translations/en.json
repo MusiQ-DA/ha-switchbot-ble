@@ -360,6 +360,9 @@
             "refresh_settings": {
                 "name": "Refresh settings"
             },
+            "auto_adjust": {
+                "name": "Auto adjust"
+            },
             "cancel_passcode_lockout": {
                 "name": "Lift passcode lockout"
             },
