@@ -25,6 +25,7 @@ READ_RANGE = "570f770401"  # -> detection range in mm
 SET_RANGE = "570f7604"     # + 01 + the range in mm as uint16
 SET_TIMEOUT = "570f7605"   # + the unoccupied timer in seconds as uint16
 SET_LED = "570f7606"       # + 01 (on) / 00 (off)
+AUTO_ADJUST = "570f7601"   # -> the radar re-learns its baseline (auto-adjust)
 
 TIMEOUT_RANGE = (0, 239)    # seconds; the app's picker goes to 3 min 59 s
 RANGE_LIMITS = (250, 8000)  # mm, in steps of RANGE_STEP
@@ -95,6 +96,15 @@ class PresenceSensor(EncryptedDevice):
     async def set_led(self, enabled: bool) -> None:
         await self.command(f"{SET_LED}{1 if enabled else 0:02x}", "setting the indicator light")
         self.merge({"led_state": enabled})
+
+    async def auto_adjust(self) -> None:
+        """Start auto-adjust: the radar re-learns its baseline.
+
+        Nothing is read back (the app polls an adjust status; the
+        integration does not): the outcome shows in the adaptive_state
+        of the advertisements.
+        """
+        await self.command(AUTO_ADJUST, "starting auto-adjust")
 
 
 def _check_range(what: str, value: int, limits: tuple[int, int]) -> None:
